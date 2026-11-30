@@ -13,6 +13,10 @@ describe('authenticated user profile status association', () => {
     { field: 'previousStatusInfo', value: { key: 'disabled' } },
     { field: 'statusExpireAt', value: '2030-01-01T00:00:00.000Z' },
     { field: 'statusReason', value: 'Profile supplied reason' },
+    {
+      field: 'statusHistories',
+      value: [{ fromStatus: 'active', toStatus: 'disabled', reason: 'Forged profile history' }],
+    },
   ])('does not allow profile updates to change managed status through $field', async ({ field, value }) => {
     app = await createMockServer({
       acl: true,

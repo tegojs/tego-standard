@@ -87,6 +87,10 @@ describe('shared user profile actions', () => {
     { field: 'previousStatusInfo', value: { key: 'disabled' } },
     { field: 'statusExpireAt', value: '2030-01-01T00:00:00.000Z' },
     { field: 'statusReason', value: 'Profile supplied reason' },
+    {
+      field: 'statusHistories',
+      value: [{ fromStatus: 'active', toStatus: 'disabled', reason: 'Forged profile history' }],
+    },
   ])('does not allow a profile update to change managed status through $field', async ({ field, value }) => {
     const statuses = app.db.getRepository('userStatuses');
     await statuses.create({ values: { key: 'active', title: 'Active', allowLogin: true, isSystemDefined: true } });

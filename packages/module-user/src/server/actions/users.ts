@@ -24,6 +24,7 @@ export async function updateProfile(ctx: Context, next: Next) {
     blacklist: [
       'roles',
       'tenants',
+      'statusHistories',
       'specialRole',
       'status',
       'statusInfo',

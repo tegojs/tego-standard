@@ -81,6 +81,52 @@ describe('shared user profile actions', () => {
     expect(persisted).toMatchObject({ nickname: 'Profile edited', status: 'active' });
   });
 
+  it.each([
+    { field: 'statusInfo', value: { key: 'disabled' } },
+    { field: 'previousStatus', value: 'disabled' },
+    { field: 'previousStatusInfo', value: { key: 'disabled' } },
+    { field: 'statusExpireAt', value: '2030-01-01T00:00:00.000Z' },
+    { field: 'statusReason', value: 'Profile supplied reason' },
+  ])('does not allow a profile update to change managed status through $field', async ({ field, value }) => {
+    const statuses = app.db.getRepository('userStatuses');
+    await statuses.create({ values: { key: 'active', title: 'Active', allowLogin: true, isSystemDefined: true } });
+    await statuses.create({ values: { key: 'disabled', title: 'Disabled', allowLogin: false, isSystemDefined: true } });
+
+    const account = 'profile-managed-status-user';
+    const password = 'profile-managed-status-password';
+    const user = await app.db.getRepository('users').create({
+      values: {
+        username: account,
+        email: 'profile-managed-status-user@example.com',
+        nickname: 'Ordinary user',
+        password,
+        status: 'active',
+        previousStatus: 'active',
+      },
+    });
+    const histories = app.db.getRepository('userStatusHistories');
+    const historiesBefore = await histories.find({ raw: true, sort: ['id'] });
+
+    const login = await app.agent().post('/auth:signIn').set('X-Authenticator', 'basic').send({ account, password });
+    expect(login.status).toBe(200);
+    const saved = await app
+      .agent()
+      .set('Authorization', `Bearer ${login.body.data.token}`)
+      .set('X-Authenticator', 'basic')
+      .resource('users')
+      .updateProfile({ values: { nickname: 'Profile edited', [field]: value } });
+
+    expect(saved.status).toBe(200);
+    expect(await app.db.getRepository('users').findOne({ filterByTk: user.id, raw: true })).toMatchObject({
+      nickname: 'Profile edited',
+      status: 'active',
+      previousStatus: 'active',
+      statusExpireAt: null,
+      statusReason: null,
+    });
+    expect(await histories.find({ raw: true, sort: ['id'] })).toEqual(historiesBefore);
+  });
+
   it('does not allow a profile update to replace the password without the password-change flow', async () => {
     const account = 'profile-password-user';
     const password = 'profile-password-old';

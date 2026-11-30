@@ -175,9 +175,11 @@ describe('static schedule discovery lifecycle', () => {
         expect(enteredAt).toBeGreaterThanOrEqual(due);
         expect(enteredAt).toBeLessThan(due + 1000);
         expect(Date.now()).toBeLessThan(due + 1000);
-        await new Promise((resolve) => setTimeout(resolve, Math.max(0, due + 1100 - Date.now())));
-        expect(Date.now()).toBeGreaterThanOrEqual(due + 1100);
-        expect(Date.now()).toBeLessThan(due + 1900);
+        await waitForFastAssertion(() => {
+          const now = Date.now();
+          expect(now).toBeGreaterThanOrEqual(due + 1100);
+          expect(now).toBeLessThan(due + 1900);
+        }, 1500);
         release();
         await calls[0];
         await waitForFastAssertion(() => expect(Date.now()).toBeGreaterThan(due + 2600));

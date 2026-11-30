@@ -175,6 +175,15 @@ describe.each(['sqlite', ...(postgresUrl ? ['postgres'] : [])])('request filteri
     });
     expect(await rows({ 'projects.company.name': { $includes: 'Owned' } })).toEqual([1]);
   });
+  it('intersects multiple operators on a root field', async () => {
+    await docs.model.bulkCreate([
+      { id: 6, tenantId: 'B', name: 'Apple', amount: 60 },
+      { id: 7, tenantId: 'B', name: 'Apricot', amount: 70 },
+    ]);
+
+    expect(await rows({ name: { $startsWith: 'A', $endWith: 'e' } })).toEqual([6]);
+    expect(await rows({ name: { $endWith: 'e', $startsWith: 'A' } })).toEqual([6]);
+  });
   it('preserves root and nested logical groups under G/V scopes', async () => {
     expect(await rows({ $or: [{ name: 'Hidden' }, { 'projects.company.name': 'Owned' }] })).toEqual([1]);
     expect(await rows({ $not: { 'projects.company.name': 'Owned' } })).toEqual([2, 4, 5]);

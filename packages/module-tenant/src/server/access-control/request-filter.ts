@@ -386,9 +386,9 @@ export class AccessRequestFilterParser {
           normalized[key] = operand;
         }
       }
-      // Core field-operator merging can overwrite shared symbols such as Op.and.
-      // Keep each date predicate intact when intersecting it with other operators.
-      if (keys.length > 1 && keys.some((key) => (dateFilterOperators as readonly string[]).includes(key as string)))
+      // Core field-operator merging can overwrite shared Sequelize symbols. Parse each
+      // operator separately so same-field predicates are intersected without changing date normalization.
+      if (keys.length > 1)
         return {
           [Op.and]: Object.entries(normalized).map(([key, operand]) =>
             this.parseField(collection, field, { [key]: operand }, dateTimezone),

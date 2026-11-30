@@ -945,6 +945,9 @@ importers:
       '@tachybase/client':
         specifier: workspace:*
         version: link:../client
+      '@tachybase/module-tenant':
+        specifier: workspace:*
+        version: link:../module-tenant
       '@tachybase/module-workflow':
         specifier: workspace:*
         version: link:../module-workflow

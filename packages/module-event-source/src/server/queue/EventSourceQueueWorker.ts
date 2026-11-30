@@ -1,3 +1,4 @@
+import { getDescendantIds } from '@tachybase/module-tenant';
 import { Application } from '@tego/server';
 
 import { EVENT_SOURCE_QUEUE_COLLECTION, EVENT_SOURCE_QUEUE_STATUS } from '../constants';
@@ -164,14 +165,20 @@ export class EventSourceQueueWorker {
       });
       currentUser = currentUser?.toJSON?.() || currentUser;
     }
+    const tenantId = contextLite?.tenantId;
+    const currentTenantDescendantIds =
+      tenantId === null || tenantId === undefined
+        ? []
+        : await getDescendantIds(this.app.db.getRepository('tenants'), String(tenantId));
     return {
       db: this.app.db,
       tego: this.app,
       state: {
         currentUser,
         currentRole: contextLite?.roleName || null,
-        currentTenantId: contextLite?.tenantId,
-        currentTenant: contextLite?.tenantId == null ? undefined : { id: contextLite.tenantId },
+        currentTenantId: tenantId,
+        currentTenant: tenantId == null ? undefined : { id: tenantId },
+        currentTenantDescendantIds,
       },
     };
   }

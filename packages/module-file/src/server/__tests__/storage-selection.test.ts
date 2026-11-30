@@ -4,6 +4,7 @@ import path from 'node:path';
 import { mockDatabase, Transaction, type Collection, type Database, type Field } from '@tego/server';
 
 import * as files from '..';
+import { withAmbientTransactions } from '../../../../module-tenant/src/server/__tests__/access-control/ambient-transactions';
 import { isolatedPostgresDatabase } from '../../../../module-tenant/src/server/__tests__/access-control/database';
 import storages from '../collections/storages';
 
@@ -538,6 +539,49 @@ describe.each(['sqlite', ...(postgresUrl ? ['postgres'] : [])])(
           await expect(storedSelection(key)).rejects.toBeInstanceOf(TypeError);
         },
       );
+
+      it('does not inherit an ambient CLS transaction for stored storage selection and recheck', async () => {
+        const observedTransactions: unknown[] = [];
+        const hookName = 'captureStoredStorageSelectionTransactions';
+
+        await withAmbientTransactions(db, async () => {
+          await db.sequelize.transaction(async (ambientTransaction) => {
+            db.sequelize.addHook('beforeQuery', hookName, (options) => {
+              observedTransactions.push(options.transaction);
+            });
+            try {
+              const selected = await storedSelection(18);
+              await selected.assertCurrent();
+
+              expect(observedTransactions).toEqual([null, null]);
+              expect(ambientTransaction.finished).toBeFalsy();
+            } finally {
+              db.sequelize.removeHook('beforeQuery', hookName);
+            }
+          });
+        });
+      });
+
+      it('uses the explicitly supplied transaction for a stored storage recheck', async () => {
+        const selected = await storedSelection(18);
+        transaction = await db.sequelize.transaction();
+        const observedTransactions: unknown[] = [];
+        const hookName = 'captureExplicitStoredStorageTransaction';
+
+        await withAmbientTransactions(db, async () => {
+          db.sequelize.addHook('beforeQuery', hookName, (options) => {
+            observedTransactions.push(options.transaction);
+          });
+          try {
+            await selected.assertCurrent(transaction);
+
+            expect(observedTransactions).toEqual([transaction]);
+            expect(transaction.finished).toBeFalsy();
+          } finally {
+            db.sequelize.removeHook('beforeQuery', hookName);
+          }
+        });
+      });
 
       it('detects changed persisted storage configuration on a fresh master read', async () => {
         const selected = await storedSelection(18);

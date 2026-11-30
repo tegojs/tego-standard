@@ -236,7 +236,7 @@ async function resolveStorageSelection(
       limit: 2,
       hooks: false,
       useMaster: true,
-      ...(transaction ? { transaction, ...(reading ? {} : { lock: transaction.LOCK.UPDATE }) } : {}),
+      ...(transaction ? { transaction, ...(reading ? {} : { lock: transaction.LOCK.UPDATE }) } : { transaction: null }),
     };
     const records = await target.unscoped().findAll(options);
     current();

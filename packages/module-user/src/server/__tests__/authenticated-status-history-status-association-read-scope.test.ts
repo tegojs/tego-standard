@@ -48,7 +48,7 @@ describe('authenticated status history status association read scope', () => {
           roleName: role,
           name: 'userStatuses',
           usingActionsConfig: true,
-          actions: [{ name: 'list', fields: ['key', 'title'], scope: { id: statusScope.id } }],
+          actions: [{ name: 'list', fields: ['key'], scope: { id: statusScope.id } }],
         },
         {
           dataSourceKey: 'main',
@@ -62,6 +62,13 @@ describe('authenticated status history status association read scope', () => {
               scope: { id: historyScope.id },
             },
           ],
+        },
+        {
+          dataSourceKey: 'main',
+          roleName: role,
+          name: 'users',
+          usingActionsConfig: true,
+          actions: [{ name: 'list', fields: ['id', 'statusHistories'] }],
         },
       ],
     });
@@ -88,19 +95,50 @@ describe('authenticated status history status association read scope', () => {
     expect(visibleStatuses.body.data.map(({ key }) => key)).toEqual(['active']);
 
     const historiesBefore = await histories.find({ raw: true, sort: ['id'] });
-    const response = await agent.resource('userStatusHistories').list({
+    const expectVisibleStatusFields = (status) => {
+      expect.soft(status).toBeDefined();
+      if (!status) {
+        return;
+      }
+      expect.soft(Object.keys(status).sort()).toEqual(['createdAt', 'key', 'updatedAt']);
+      expect.soft(status.key).toBe('active');
+    };
+
+    const associatedHistories = await agent.resource('users.statusHistories', target.id).list({
       fields: ['id', 'fromStatusInfo', 'toStatusInfo'],
       appends: ['fromStatusInfo', 'toStatusInfo'],
       pagination: false,
     });
 
-    expect(response.status).toBe(200);
-    expect(response.body.data).toHaveLength(2);
-    const rows = new Map(response.body.data.map((row) => [row.id, row]));
-    expect(rows.get(fromHidden.id)?.fromStatusInfo).toMatchObject({ key: 'active', title: 'Active' });
-    expect(rows.get(fromHidden.id)).not.toHaveProperty('toStatusInfo');
-    expect(rows.get(toHidden.id)).not.toHaveProperty('fromStatusInfo');
-    expect(rows.get(toHidden.id)?.toStatusInfo).toMatchObject({ key: 'active', title: 'Active' });
+    expect(associatedHistories.status).toBe(200);
+    expect(associatedHistories.body.data).toHaveLength(2);
+    const associatedRows = new Map(associatedHistories.body.data.map((row) => [row.id, row]));
+    expect.soft(associatedRows.get(fromHidden.id)).not.toHaveProperty('toStatusInfo');
+    expect.soft(associatedRows.get(toHidden.id)).not.toHaveProperty('fromStatusInfo');
+    expectVisibleStatusFields(associatedRows.get(fromHidden.id)?.fromStatusInfo);
+    expectVisibleStatusFields(associatedRows.get(toHidden.id)?.toStatusInfo);
+
+    const usersList = await agent.resource('users').list({
+      fields: ['id', 'statusHistories'],
+      appends: ['statusHistories.fromStatusInfo', 'statusHistories.toStatusInfo'],
+      filter: { id: target.id },
+      pagination: false,
+    });
+
+    expect(usersList.status).toBe(200);
+    expect(usersList.body.data).toHaveLength(1);
+    const nestedHistories = usersList.body.data[0].statusHistories;
+    expect(nestedHistories).toHaveLength(2);
+    const nestedStatuses = nestedHistories.flatMap(({ fromStatusInfo, toStatusInfo }) =>
+      [fromStatusInfo, toStatusInfo].filter(Boolean),
+    );
+    expect.soft(nestedStatuses).toHaveLength(2);
+    expect.soft(nestedStatuses.some(({ key }) => key === 'disabled')).toBe(false);
+    expect.soft(nestedStatuses.map(({ key }) => key)).toEqual(['active', 'active']);
+    for (const status of nestedStatuses) {
+      expectVisibleStatusFields(status);
+    }
+
     expect(await histories.find({ raw: true, sort: ['id'] })).toEqual(historiesBefore);
   });
 });

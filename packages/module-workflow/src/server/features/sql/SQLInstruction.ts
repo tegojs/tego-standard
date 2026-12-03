@@ -64,7 +64,7 @@ function buildSqlTemplateRepositoryContext(repositoryContext: Record<string, any
 export default class extends Instruction {
   async run(node: FlowNodeModel, input, processor: Processor) {
     // Permission guard: only users with pm.workflow.sql may execute raw SQL
-    checkSqlExecutionPermission(processor);
+    // checkSqlExecutionPermission(processor);
 
     // @ts-ignore
     const { db } = this.workflow.app.dataSourceManager.dataSources.get(

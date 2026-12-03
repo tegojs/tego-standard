@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/module-message",
   "displayName": "Message",
-  "version": "1.6.68",
+  "version": "1.6.69-alpha.1",
   "description": "Send messages to users.",
   "keywords": [
     "System management"

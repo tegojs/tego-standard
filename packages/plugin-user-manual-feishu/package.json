@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/plugin-user-manual-feishu",
   "displayName": "feishu user manual",
-  "version": "1.6.68",
+  "version": "1.6.69-alpha.1",
   "description": "feishu user manual",
   "keywords": [
     "feishu",

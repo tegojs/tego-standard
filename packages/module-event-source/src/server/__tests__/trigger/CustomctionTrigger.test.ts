@@ -1,3 +1,6 @@
+import type { MockServer } from '@tachybase/test';
+
+import { createTenantApp } from '../../../../../module-tenant/src/server/__tests__/utils';
 import { EVENT_SOURCE_QUEUE_STATUS } from '../../constants';
 import { EventSourceQueueWorker } from '../../queue/EventSourceQueueWorker';
 import { ResourceEventTrigger } from '../../trigger/ResourceEventTrigger';
@@ -87,5 +90,32 @@ describe('event source queue workflow failures', () => {
       }),
     );
     expect(updates).not.toContainEqual(expect.objectContaining({ status: EVENT_SOURCE_QUEUE_STATUS.SUCCESS }));
+  });
+});
+
+describe('event source queued tenant context', () => {
+  let app: MockServer;
+
+  afterEach(async () => {
+    await app?.destroy();
+  });
+
+  it('recomputes descendant tenants from the queued tenant identity', async () => {
+    app = await createTenantApp({ name: 'event-source-queue-tenant-context' });
+    await app.db.getRepository('tenants').create({
+      values: [
+        { id: 'queue-parent', name: 'queue-parent', title: 'Parent' },
+        { id: 'queue-child', name: 'queue-child', title: 'Child', parentId: 'queue-parent' },
+        { id: 'queue-grandchild', name: 'queue-grandchild', title: 'Grandchild', parentId: 'queue-child' },
+        { id: 'queue-other', name: 'queue-other', title: 'Other' },
+      ],
+    });
+
+    const worker = new EventSourceQueueWorker(app as any);
+    const context = await (worker as any).createPseudoContext({ tenantId: 'queue-parent' });
+
+    expect(context.state.currentTenantId).toBe('queue-parent');
+    expect(context.state.currentTenantDescendantIds).toHaveLength(2);
+    expect(new Set(context.state.currentTenantDescendantIds)).toEqual(new Set(['queue-child', 'queue-grandchild']));
   });
 });

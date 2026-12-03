@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/module-multi-app",
   "displayName": "Multi-app manager",
-  "version": "1.6.68",
+  "version": "1.6.69-alpha.1",
   "description": "Dynamically create multiple apps without separate deployments.",
   "keywords": [
     "System management"
@@ -25,10 +25,11 @@
     "@tachybase/test": "catalog:",
     "@tego/client": "catalog:",
     "@tego/server": "catalog:",
-    "@types/lodash": "^4.17.27",
+    "@types/lodash": "catalog:",
     "antd": "catalog:",
     "async-mutex": "^0.5.0",
-    "lodash": "4.18.1",
+    "lodash": "catalog:",
+    "mariadb": "^3.4.5",
     "mysql2": "^3.24.6",
     "pg": "^8.16.3",
     "qs": "^6.14.0",

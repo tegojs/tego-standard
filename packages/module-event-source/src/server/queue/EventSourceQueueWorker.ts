@@ -1,3 +1,4 @@
+import { getDescendantIds } from '@tachybase/module-tenant';
 import { Application } from '@tego/server';
 
 import { EVENT_SOURCE_QUEUE_COLLECTION, EVENT_SOURCE_QUEUE_STATUS } from '../constants';
@@ -16,6 +17,7 @@ type QueueJobInput = {
   contextLite?: {
     userId?: number;
     roleName?: string;
+    tenantId?: string | number;
   };
   maxAttempts?: number;
   retryBackoffMs?: number;
@@ -121,6 +123,7 @@ export class EventSourceQueueWorker {
           },
         },
         job.payload,
+        { state: pseudoCtx.state },
       );
       const lastSavedJob = processor ? processor.lastSavedJob : null;
       if (lastSavedJob?.get('status') < 0) {
@@ -153,7 +156,7 @@ export class EventSourceQueueWorker {
     }
   }
 
-  private async createPseudoContext(contextLite?: { userId?: number; roleName?: string }) {
+  private async createPseudoContext(contextLite?: QueueJobInput['contextLite']) {
     let currentUser = null;
     if (contextLite?.userId) {
       const userRepo = this.app.db.getRepository('users');
@@ -162,12 +165,20 @@ export class EventSourceQueueWorker {
       });
       currentUser = currentUser?.toJSON?.() || currentUser;
     }
+    const tenantId = contextLite?.tenantId;
+    const currentTenantDescendantIds =
+      tenantId === null || tenantId === undefined
+        ? []
+        : await getDescendantIds(this.app.db.getRepository('tenants'), String(tenantId));
     return {
       db: this.app.db,
       tego: this.app,
       state: {
         currentUser,
         currentRole: contextLite?.roleName || null,
+        currentTenantId: tenantId,
+        currentTenant: tenantId == null ? undefined : { id: tenantId },
+        currentTenantDescendantIds,
       },
     };
   }

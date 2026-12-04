@@ -1,15 +1,14 @@
 import {
   ButtonEditor,
   SchemaSettings,
-  SchemaSettingsDefaultValue,
   SchemaSettingsLinkageRules,
   useCollection_deprecated,
-  useCurrentUserVariable,
   useDesignable,
+  useRecord,
   useSchemaToolbar,
   useTranslation,
 } from '@tachybase/client';
-import { Field, ISchema, uid, useField, useFieldSchema } from '@tachybase/schema';
+import { ISchema, useFieldSchema } from '@tachybase/schema';
 
 export const createCheckActionSettings = new SchemaSettings({
   name: 'actionsSettings:workflowsApproval',
@@ -40,9 +39,10 @@ export const createCheckActionSettings = new SchemaSettings({
       useComponentProps() {
         const { t } = useTranslation();
         const { dn } = useDesignable();
-        const field = useField<Field>();
         const fieldSchema = useFieldSchema();
-        const title = fieldSchema.title;
+        const record = useRecord();
+        const voucherTypeSchema = fieldSchema.properties?.modal?.properties?.voucherType;
+        const defaultValue = voucherTypeSchema?.default ?? fieldSchema.default;
         return {
           title: t('Set default value'),
           schema: {
@@ -50,24 +50,44 @@ export const createCheckActionSettings = new SchemaSettings({
             title: t('Set default value'),
             properties: {
               default: {
-                title,
+                title: fieldSchema.title,
+                type: 'number',
+                default: defaultValue,
                 'x-decorator': 'FormItem',
-                'x-component': FilterCustomVariableInput,
+                'x-component': 'RemoteSelect',
                 'x-component-props': {
-                  fieldSchema,
+                  allowClear: true,
+                  manual: false,
+                  fieldNames: { label: 'title', value: 'id' },
+                  service: {
+                    resource: 'workflows',
+                    params: {
+                      filter: {
+                        'config.centralized': true,
+                        enabled: true,
+                        'config.collection': record.collectionName || record['__collectionName'],
+                      },
+                    },
+                  },
                 },
               },
             },
           } as ISchema,
-          onSubmit({ default: { value = null } }) {
-            field.setValue(value);
-            fieldSchema['default'] = value;
-            fieldSchema['x-component-props']['defaultValue'] = value;
+          onSubmit({ default: value = null }) {
+            if (!voucherTypeSchema) {
+              return;
+            }
+            voucherTypeSchema.default = value;
+            voucherTypeSchema['x-component-props'] = {
+              ...voucherTypeSchema['x-component-props'],
+              defaultValue: value,
+              manual: false,
+            };
             dn.emit('patch', {
               schema: {
-                'x-uid': fieldSchema['x-uid'],
-                ['x-component-props']: fieldSchema['x-component-props'],
-                default: fieldSchema.default,
+                'x-uid': voucherTypeSchema['x-uid'],
+                'x-component-props': voucherTypeSchema['x-component-props'],
+                default: value,
               },
             });
             dn.refresh();
@@ -86,48 +106,3 @@ export const createCheckActionSettings = new SchemaSettings({
     },
   ],
 });
-export const FilterCustomVariableInput = (props: any) => {
-  const { value, onChange, fieldSchema } = props;
-  const { currentUserSettings } = useCurrentUserVariable({
-    collectionField: { uiSchema: fieldSchema },
-    uiSchema: fieldSchema,
-  });
-  const { datetimeSettings } = useDatetimeVariable({
-    operator: fieldSchema['x-component-props']?.['filter-operator'],
-    schema: fieldSchema,
-    noDisabled: true,
-  });
-  const options = useMemo(
-    () => [currentUserSettings, datetimeSettings].filter(Boolean),
-    [datetimeSettings, currentUserSettings],
-  );
-  const schema = {
-    ...fieldSchema,
-    'x-component': fieldSchema['x-component'] || 'Input',
-    'x-decorator': '',
-    title: '',
-    name: 'value',
-  };
-  const componentProps = fieldSchema['x-component-props'] || {};
-  const handleChange = useMemoizedFn(onChange);
-  useEffect(() => {
-    if (fieldSchema.default) {
-      handleChange({ value: fieldSchema.default });
-    }
-  }, [fieldSchema.default, handleChange]);
-  return (
-    <VariableScopeProvider scope={options}>
-      <VariableInput
-        {...componentProps}
-        renderSchemaComponent={() => <SchemaComponent schema={schema} />}
-        fieldNames={{}}
-        value={value?.value}
-        scope={options}
-        onChange={(v: any) => {
-          onChange({ value: v });
-        }}
-        shouldChange={getShouldChange({} as any)}
-      />
-    </VariableScopeProvider>
-  );
-};

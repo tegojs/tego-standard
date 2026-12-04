@@ -36,7 +36,8 @@ export const getSchemaCreateActionLaunch = (params) => {
     'x-acl-action': 'receipt:create',
     'x-component': 'Action',
     'x-action': 'customize:workflowsApproval',
-    'x-designer': 'Action.Designer',
+    'x-toolbar': 'ActionSchemaToolbar',
+    'x-settings': 'actionsSettings:workflowsApproval',
     title: tval('Quick Launch'),
     properties: {
       modal: {
@@ -56,6 +57,7 @@ export const getSchemaCreateActionLaunch = (params) => {
             'x-decorator': 'FormItem',
             'x-component': 'RemoteSelect',
             'x-component-props': {
+              manual: false,
               fieldNames: {
                 label: 'title',
                 value: 'id',

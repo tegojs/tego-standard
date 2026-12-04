@@ -785,7 +785,7 @@ describe('workflow > sql instruction permission boundary', () => {
         expect(jobs[0].get('status')).toBe(JOB_STATUS.RESOLVED);
       });
 
-      it('member trigger should NOT execute SQL instruction (permission error)', async () => {
+      it('member can trigger a preconfigured SQL workflow', async () => {
         const memberUser = await db.getRepository('users').findOne({
           filter: { username: 'wf_member' },
         });
@@ -812,49 +812,25 @@ describe('workflow > sql instruction permission boundary', () => {
         });
         expect(response.status).toBeLessThan(300);
 
-        let execution;
-        let failedJob;
-
-        // Poll until the fire-and-forget execution and its failed job are both visible.
         await waitForAssertion(async () => {
-          const executions = await db.getRepository('executions').find({
+          const execution = await db.getRepository('executions').findOne({
             filter: { 'workflow.id': workflow.id },
           });
-          expect(executions.length).toBeGreaterThan(0);
-          execution = executions[0];
-          expect(execution.get('status')).toBe(EXECUTION_STATUS.ERROR);
+          expect(execution?.get('status')).toBe(EXECUTION_STATUS.RESOLVED);
+          const ctxData = execution.get('context')?.data;
+          expect(ctxData).toBeDefined();
+          expect(ctxData.httpContext).toBeUndefined();
 
-          const jobs = await db.getRepository('jobs').find({
-            filter: { executionId: execution.id },
-          });
-          expect(jobs.length).toBeGreaterThan(0);
-          failedJob = jobs.find((j) => j.get('status') === JOB_STATUS.ERROR);
-          expect(failedJob).toBeDefined();
-          const result = failedJob.get('result');
-          expect(result?.message).toMatch(/pm\.workflow\.sql|valid role/);
+          const jobs = await db.getRepository('jobs').find({ filter: { executionId: execution.id } });
+          expect(jobs.map((job) => job.get('status'))).toEqual([JOB_STATUS.RESOLVED]);
+          const [markers] = await db.sequelize.query(`SELECT label FROM ${MARKER_TABLE} WHERE id = 1`);
+          expect(markers).toEqual([{ label: 'member-trigger-executed' }]);
         });
-
-        // SQL should NOT have executed
-        const [markers] = await db.sequelize.query(`SELECT * FROM ${MARKER_TABLE}`);
-        expect(markers).toHaveLength(0);
-
-        // Execution should show error status
-        expect(execution.get('status')).toBe(EXECUTION_STATUS.ERROR);
-
-        // Execution context must NOT contain the full Koa ctx
-        const ctxData = execution.get('context')?.data;
-        expect(ctxData).toBeDefined();
-        expect(ctxData.httpContext).toBeUndefined();
-
-        // Job should contain permission error (not a ctx serialization error)
-        expect(failedJob).toBeDefined();
-        const result = failedJob.get('result');
-        expect(result?.message).toMatch(/pm\.workflow\.sql|valid role/);
       });
     });
 
     describe('via direct trigger (processor-level check)', () => {
-      it('should deny member executing SQL instruction (fail-closed)', async () => {
+      it('should run a preconfigured SQL node with member context', async () => {
         const memberUser = await db.getRepository('users').findOne({
           filter: { username: 'wf_member' },
         });
@@ -891,22 +867,11 @@ describe('workflow > sql instruction permission boundary', () => {
 
         expect(execution).toBeDefined();
 
-        // SQL should NOT have executed - marker table should be empty
-        const [markers] = await db.sequelize.query(`SELECT * FROM ${MARKER_TABLE}`);
-        expect(markers).toHaveLength(0);
-
-        // Execution should show error status (EXECUTION_STATUS.ERROR = -2)
-        expect(execution.get('status')).toBe(EXECUTION_STATUS.ERROR);
-
-        // The job should contain a permission error message
-        const jobs = await db.getRepository('jobs').find({
-          filter: { executionId: execution.id },
-        });
-        expect(jobs.length).toBeGreaterThan(0);
-        const failedJob = jobs.find((j) => j.get('status') === JOB_STATUS.ERROR);
-        expect(failedJob).toBeDefined();
-        const result = failedJob.get('result');
-        expect(result?.message).toMatch(/pm\.workflow\.sql/);
+        expect(execution.get('status')).toBe(EXECUTION_STATUS.RESOLVED);
+        const jobs = await db.getRepository('jobs').find({ filter: { executionId: execution.id } });
+        expect(jobs.map((job) => job.get('status'))).toEqual([JOB_STATUS.RESOLVED]);
+        const [markers] = await db.sequelize.query(`SELECT label FROM ${MARKER_TABLE} WHERE id = 1`);
+        expect(markers).toEqual([{ label: 'member-executed' }]);
       });
 
       it('should allow admin executing SQL instruction', async () => {

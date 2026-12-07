@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/module-event-source",
   "displayName": "Event Source",
-  "version": "1.6.68",
+  "version": "1.6.69-alpha.1",
   "description": "Registering and managing custom event sources.",
   "keywords": [
     "System management"
@@ -22,6 +22,7 @@
     "@ant-design/icons": "^6.1.0",
     "@dnd-kit/core": "^6.3.1",
     "@tachybase/client": "workspace:*",
+    "@tachybase/module-tenant": "workspace:*",
     "@tachybase/module-workflow": "workspace:*",
     "@tachybase/schema": "catalog:",
     "@tachybase/test": "catalog:",

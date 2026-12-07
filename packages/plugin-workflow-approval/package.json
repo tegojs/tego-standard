@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/plugin-workflow-approval",
   "displayName": "Approval",
-  "version": "1.6.68",
+  "version": "1.6.69-alpha.1",
   "description": "Approval base in Workflow",
   "keywords": [
     "Approval",

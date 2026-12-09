@@ -5,6 +5,7 @@ import { tval } from '../../../locale';
 import { KitApprovalCommon } from '../common/kit';
 import { InitiateApplication } from './apply-list-old/InitiateApplication';
 import { ApplyList } from './apply-list/ApplyList';
+import { createCheckActionSettings } from './component/CreateCheckActionSettings';
 import { CreateCheckCancelAction, CreateCheckLink, createCheckSubmitAction } from './component/CreateCheckLink';
 import { KitApprovalBlockInitializer } from './initializers/kit';
 import { CarbonCopyBlockProvider } from './table-carbon-copy/CarbonCopyBlock.provider';
@@ -45,6 +46,7 @@ export class KitApprovalBlock extends Plugin {
   }
 
   async load() {
+    this.app.schemaSettingsManager.add(createCheckActionSettings);
     this.app.addComponents({
       CarbonCopyBlockProvider: CarbonCopyBlockProvider,
       CarbonCopyCenter: CarbonCopyCenter,

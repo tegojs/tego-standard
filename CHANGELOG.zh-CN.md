@@ -7,6 +7,15 @@
 
 ## [未发布]
 
+### ✨ 新增
+
+- **tenant**: add tenant access control across platform resources ([#423](https://github.com/tegojs/tego-standard/pull/423)) [2e0250c](https://github.com/tegojs/tego-standard/commit/2e0250c5b69a0f3272316042d53a03a8adc5d65a) (@TomyJan)
+
+### 🐛 修复
+
+- update SQL node trigger permissions; ([#429](https://github.com/tegojs/tego-standard/pull/429)) [1ee737f](https://github.com/tegojs/tego-standard/commit/1ee737f376d6e5c1b6206d38980328f358bafae5) (@dududuna)
+- set quick launch default value ([#430](https://github.com/tegojs/tego-standard/pull/430)) [239c6d6](https://github.com/tegojs/tego-standard/commit/239c6d62d26b51634bde535a8902338d878a9b17) (@dududuna)
+
 
 
 ## [1.6.69-alpha.1] - 2026-12-03

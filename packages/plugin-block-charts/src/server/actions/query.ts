@@ -1,3 +1,4 @@
+import { assertTenantViewConfiguration } from '@tachybase/module-tenant';
 import { Cache, Context, Field, FilterParser, getDateVars, Next, Op, parseFilter, snakeCase } from '@tego/server';
 
 import compose from 'koa-compose';
@@ -474,7 +475,7 @@ export const parseFieldAndAssociations = async (ctx: Context, next: Next) => {
   });
   const { where, include: filterInclude } = filterParser.toSequelizeParams();
   addBelongsToManyThrough(filterInclude, collectionName, db);
-  const includes = [...scopeChartIncludes(ctx, db, collection, include), ...(filterInclude || [])];
+  const includes = scopeChartIncludes(ctx, db, collection, mergeChartIncludes([...include, ...(filterInclude || [])]));
 
   ctx.action.params.values = {
     ...ctx.action.params.values,
@@ -487,11 +488,44 @@ export const parseFieldAndAssociations = async (ctx: Context, next: Next) => {
   await next();
 };
 
+function mergeChartIncludes(includes: any[]) {
+  const merged: any[] = [];
+
+  for (const include of includes) {
+    const association =
+      typeof include.association === 'string' ? include.association : include.association?.as || include.as;
+    const existing = merged.find((item) => {
+      const existingAssociation =
+        typeof item.association === 'string' ? item.association : item.association?.as || item.as;
+      return existingAssociation === association;
+    });
+
+    if (!existing) {
+      merged.push({
+        ...include,
+        ...(include.include ? { include: mergeChartIncludes(include.include) } : {}),
+      });
+      continue;
+    }
+
+    if (include.include) {
+      existing.include = mergeChartIncludes([...(existing.include || []), ...include.include]);
+    }
+    if (include.where) {
+      existing.where = existing.where ? { [Op.and]: [existing.where, include.where] } : include.where;
+    }
+    if (include.fromFilter) existing.fromFilter = true;
+  }
+
+  return merged;
+}
+
 function scopeChartIncludes(ctx: Context, db: any, collection: any, includes: any[]) {
   return includes.map((include) => {
     const associationName = typeof include.association === 'string' ? include.association : include.as;
     const associationField = associationName ? collection?.fields?.get?.(associationName) : undefined;
     const targetCollection = associationField?.target ? db.getCollection(associationField.target) : undefined;
+    assertTenantViewConfiguration(ctx, targetCollection);
     const tenantFilter = getTenantFilter(ctx, targetCollection, false);
     const tenantWhere = tenantFilter ? toSequelizeTenantFilter(tenantFilter) : undefined;
     const scopedInclude = tenantFilter

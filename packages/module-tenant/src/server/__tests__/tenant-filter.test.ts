@@ -1,4 +1,8 @@
-import applyTenantFilter, { applyLegacyTenantClaim, applyTenantFilterToContext } from '../helpers/tenant-filter';
+import applyTenantFilter, {
+  applyLegacyTenantClaim,
+  applyTenantAssociationFilters,
+  applyTenantFilterToContext,
+} from '../helpers/tenant-filter';
 
 describe('applyTenantFilter', () => {
   it('should merge tenant filter for list actions', () => {
@@ -473,7 +477,214 @@ describe('applyTenantFilter', () => {
     });
   });
 
+  it('stores association filters in trusted repository options and ignores request includes', () => {
+    const targetWhere = { tenantId: 'tenant-a' };
+    const target = {
+      options: { tenancy: 'tenantScoped' },
+      repository: {
+        buildQueryOptions: vi.fn(() => ({ where: targetWhere })),
+      },
+    };
+    const collection = {
+      options: { tenancy: 'tenantScoped' },
+      model: {
+        associations: {
+          target: { target },
+        },
+      },
+      db: {
+        modelCollection: {
+          get: vi.fn(() => target),
+        },
+      },
+    };
+    const ctx = {
+      state: {
+        currentTenantId: 'tenant-a',
+        currentTenancyMode: 'tenantScoped',
+      },
+      action: {
+        actionName: 'get',
+        params: {
+          appends: ['target'],
+          include: [{ association: 'target', where: { tenantId: 'tenant-b' } }],
+        },
+        mergeParams: vi.fn(),
+      },
+    };
+
+    applyTenantFilter(ctx as any, collection as any);
+
+    expect(ctx.state.repositoryQueryOptions.include).toEqual([
+      {
+        association: 'target',
+        required: false,
+        where: targetWhere,
+      },
+    ]);
+    expect(ctx.action.params.include).toBeUndefined();
+    expect(ctx.action.mergeParams).not.toHaveBeenCalledWith(expect.objectContaining({ include: expect.anything() }));
+  });
+
+  it('rejects an association to a view without an explicit tenant visibility setting', () => {
+    const target = {
+      isView: () => true,
+      options: {},
+    };
+    const collection = {
+      model: {
+        associations: {
+          report: { target },
+        },
+      },
+      db: {
+        modelCollection: {
+          get: vi.fn(() => target),
+        },
+      },
+    };
+    const context = {
+      throw(status: number, message: string): never {
+        throw Object.assign(new Error(message), { status });
+      },
+      t: (message: string) => message,
+    };
+
+    expect(() =>
+      applyTenantAssociationFilters(
+        { appends: ['report'] },
+        collection as any,
+        { currentTenantId: 'tenant-a' } as any,
+        context as any,
+      ),
+    ).toThrow(/no tenant visibility setting/i);
+  });
+
+  it('filters a tenant-scoped view association by its physical tenantId column', () => {
+    const targetWhere = { tenantId: 'tenant-a' };
+    const target = {
+      isView: () => true,
+      options: { tenancy: 'tenantScoped' },
+      getField: () => ({ options: { type: 'string' } }),
+      model: { rawAttributes: { tenantId: { type: { key: 'STRING' } } } },
+      repository: {
+        buildQueryOptions: vi.fn(({ filter }) => {
+          expect(filter).toEqual({ tenantId: 'tenant-a' });
+          return { where: targetWhere };
+        }),
+      },
+    };
+    const collection = {
+      model: {
+        associations: {
+          report: { target },
+        },
+      },
+      db: {
+        modelCollection: {
+          get: vi.fn(() => target),
+        },
+      },
+    };
+
+    const options = applyTenantAssociationFilters(
+      { appends: ['report'] },
+      collection as any,
+      { currentTenantId: 'tenant-a' } as any,
+    );
+
+    expect(options.include).toEqual([
+      {
+        association: 'report',
+        required: false,
+        where: targetWhere,
+      },
+    ]);
+  });
+
   describe('applyTenantFilterToContext', () => {
+    it('scopes tenant-aware associations used by the root filter', () => {
+      const targetWhere = { tenantId: 'tenant-a' };
+      const target = {
+        options: { tenancy: 'tenantScoped' },
+        repository: {
+          buildQueryOptions: vi.fn(() => ({ where: targetWhere })),
+        },
+      };
+      const collection = {
+        options: { tenancy: 'shared' },
+        model: {
+          associations: {
+            project: { target },
+          },
+        },
+        db: {
+          modelCollection: {
+            get: vi.fn(() => target),
+          },
+        },
+      };
+      const filter = { project: { name: 'Visible' } };
+
+      const options = applyTenantFilterToContext(
+        { state: { currentTenantId: 'tenant-a' } },
+        collection as any,
+        'list',
+        { filter },
+      );
+
+      expect(options.filter).toBe(filter);
+      expect(options.include).toEqual([
+        {
+          association: 'project',
+          required: false,
+          where: targetWhere,
+        },
+      ]);
+    });
+
+    it('scopes requested tenant associations without adding them to the root filter', () => {
+      const rootFilter = { status: 'active' };
+      const targetWhere = { tenantId: 'tenant-a' };
+      const target = {
+        name: 'projects',
+        options: { tenancy: 'tenantScoped' },
+        repository: {
+          buildQueryOptions: vi.fn(({ filter }) => {
+            expect(filter).toEqual({ tenantId: 'tenant-a' });
+            return { where: targetWhere };
+          }),
+        },
+      };
+      const collection = {
+        model: {
+          associations: {
+            project: { target },
+          },
+        },
+        db: {
+          modelCollection: {
+            get: vi.fn(() => target),
+          },
+        },
+      };
+
+      const options = applyTenantAssociationFilters(
+        { filter: rootFilter, appends: ['project'] },
+        collection as any,
+        { currentTenantId: 'tenant-a' } as any,
+      );
+
+      expect(options.filter).toBe(rootFilter);
+      expect(options.include).toEqual([
+        {
+          association: 'project',
+          required: false,
+          where: targetWhere,
+        },
+      ]);
+    });
+
     it('should merge tenant filter into repository read options', () => {
       const options = applyTenantFilterToContext(
         {

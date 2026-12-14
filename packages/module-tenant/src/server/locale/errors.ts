@@ -18,6 +18,11 @@ export const TENANT_ERROR_MESSAGES = {
     'The selected tenant is unavailable or disabled. Select another tenant or contact an administrator.',
   tenantContextRequired:
     'No tenant is selected. Select a tenant and try again. If no tenant is available, contact an administrator.',
+  viewTenantModeRequired:
+    'This database view has no tenant visibility setting. Set its visibility explicitly before reading it.',
+  viewTenantIdRequired: 'This tenant-scoped database view must expose a real tenantId column in its query result.',
+  rawTenantQueryBlocked:
+    'This raw query cannot be checked against tenant visibility. Use a configured collection instead.',
   recordUnavailable:
     'This record or a related record is not available in the current tenant. It may belong to another tenant or have been removed.',
   legacyRecordReadOnly:

@@ -2568,6 +2568,10 @@ importers:
         version: 1.0.9
 
   packages/plugin-block-charts:
+    dependencies:
+      '@tachybase/module-tenant':
+        specifier: workspace:*
+        version: link:../module-tenant
     devDependencies:
       '@ant-design/icons':
         specifier: ^6.1.0
@@ -2578,9 +2582,6 @@ importers:
       '@tachybase/client':
         specifier: workspace:*
         version: link:../client
-      '@tachybase/module-tenant':
-        specifier: workspace:*
-        version: link:../module-tenant
       '@tachybase/schema':
         specifier: 1.6.26
         version: 1.6.26(react@18.3.1)

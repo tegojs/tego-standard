@@ -23,6 +23,9 @@ function isManagedTenantIdField(field: any) {
  */
 export async function ensureTenantIdField(model: any, options: Transactionable = {}) {
   const collectionName = model.get('name');
+  if (model.db?.getCollection?.(collectionName)?.isView?.()) {
+    return;
+  }
   const tenancyMode = model.get('tenancy') ?? model.get('options')?.tenancy;
   const fieldsRepository = model.db.getRepository('fields');
   const exists = await fieldsRepository.findOne({

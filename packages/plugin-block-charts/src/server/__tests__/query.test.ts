@@ -1197,6 +1197,7 @@ describe('query', () => {
           associations: {},
           rawAttributes: {
             tenantId: { field: 'tenantId' },
+            name: { field: 'name' },
           },
         },
         context: {
@@ -1215,6 +1216,9 @@ describe('query', () => {
         },
         fields: new Map([['profile', { type: 'belongsTo', target: 'profiles' }]]),
         model: {
+          associations: {
+            profile: { target: targetCollection.model },
+          },
           getAttributes: () => ({}),
         },
       };
@@ -1260,6 +1264,20 @@ describe('query', () => {
           attributes: [],
           where: { tenantId: 'tenant-a' },
         },
+      ]);
+    });
+
+    it('scopes tenant-aware associations generated from chart filters', async () => {
+      const context: any = buildContext({ currentTenantId: 'tenant-a' });
+      context.action.params.values.filter = { profile: { name: 'Visible' } };
+
+      await parseFieldAndAssociations(context, async () => {});
+
+      expect(context.action.params.values.include).toEqual([
+        expect.objectContaining({
+          association: 'profile',
+          where: expect.objectContaining({ tenantId: 'tenant-a' }),
+        }),
       ]);
     });
 

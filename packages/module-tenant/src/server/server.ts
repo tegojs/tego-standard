@@ -32,6 +32,7 @@ import applyTenantFilter, {
 } from './helpers/tenant-filter';
 import { moveTenantRecords } from './helpers/tenant-move';
 import { buildPath, getDescendantIds, getDescendantTenants, wouldCreateCycle } from './helpers/tenant-tree';
+import { assertTenantViewConfiguration } from './helpers/tenant-view';
 import { enUS, translateTenantError, zhCN } from './locale';
 import setCurrentTenant from './middlewares/setCurrentTenant';
 
@@ -920,6 +921,22 @@ export class PluginTenantServer extends Plugin {
         (collectionName ? dataSource?.collectionManager?.getCollection(ctx.action.resourceName) : null) ||
         db.getCollection(collectionName);
 
+      if (
+        (collectionName === 'dbViews' && ctx.action.actionName === 'query') ||
+        (collectionName === 'sqlCollection' && ctx.action.actionName === 'execute')
+      ) {
+        ctx.throw(403, translateTenantError(ctx, 'rawTenantQueryBlocked'));
+      }
+
+      assertTenantViewConfiguration(ctx, collection);
+
+      if (collectionName === 'charts' && ctx.action.actionName === 'query') {
+        const values = ctx.action.params.values || {};
+        const queryDataSource = getUsableDataSource(ctx, values.dataSource);
+        const queryDb = queryDataSource?.collectionManager?.db || ctx.db;
+        assertTenantViewConfiguration(ctx, queryDb.getCollection(values.collection));
+      }
+
       const association = await guardTenantAssociationAction(ctx, db, collectionName);
 
       const tenancyMode = getCollectionTenancyMode(collection);
@@ -953,20 +970,21 @@ export class PluginTenantServer extends Plugin {
 
         ctx.state.currentTenancyMode = tenancyMode;
         ctx.state.currentLegacyDataTenantIds = collection.options?.legacyDataTenantIds || [];
-        if (!unassignedTenantRead) {
-          applyTenantFilter(ctx);
-        }
+        applyTenantFilter(ctx, collection, !unassignedTenantRead);
 
         sourceRecord = await findWritableRootRecord(ctx, collection, repository);
-      } else if (ctx.action.actionName === 'update' && hasTargetKey(ctx.action.params.filterByTk)) {
-        sourceRecord = await findTenantRecord(
-          ctx,
-          collection,
-          ctx.action.params.filterByTk,
-          'update',
-          undefined,
-          repository,
-        );
+      } else {
+        applyTenantFilter(ctx, collection, false);
+        if (ctx.action.actionName === 'update' && hasTargetKey(ctx.action.params.filterByTk)) {
+          sourceRecord = await findTenantRecord(
+            ctx,
+            collection,
+            ctx.action.params.filterByTk,
+            'update',
+            undefined,
+            repository,
+          );
+        }
       }
 
       if (ROOT_ASSOCIATION_VALUE_ACTIONS.has(ctx.action.actionName)) {

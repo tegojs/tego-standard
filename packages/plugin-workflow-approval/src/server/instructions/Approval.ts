@@ -1,6 +1,6 @@
 import { redactSensitiveAuthenticationData } from '@tachybase/module-auth';
 import { UiSchemaRepository } from '@tachybase/module-ui-schema';
-import { Instruction, JOB_STATUS } from '@tachybase/module-workflow';
+import { applyTenantFilterToContext, Instruction, JOB_STATUS } from '@tachybase/module-workflow';
 import { parseCollectionName, uid } from '@tego/server';
 
 import { APPROVAL_ACTION_STATUS, APPROVAL_STATUS } from '../constants/status';
@@ -185,11 +185,13 @@ export default class ApprovalInstruction extends Instruction {
         transaction: processor.transaction,
       });
 
-      const params = {
+      const context = processor.getRepositoryContext();
+      const params = applyTenantFilterToContext(context, collection, 'get', {
         filterByTk: approval.get('dataKey'),
         appends: getWorkflowAppends(workflow.config, collection as any, this.workflow.app),
         transaction: this.workflow.useDataSourceTransaction(dataSourceName, processor.transaction),
-      };
+        context,
+      });
       if (this.assertSnapshotRead) {
         try {
           await this.assertSnapshotRead({
@@ -197,7 +199,7 @@ export default class ApprovalInstruction extends Instruction {
             collectionName,
             collection,
             params,
-            context: processor.getRepositoryContext(),
+            context,
           });
         } catch (error) {
           readGuardRejected = true;
@@ -205,6 +207,9 @@ export default class ApprovalInstruction extends Instruction {
         }
       }
       const data = await repository.findOne(params);
+      if (!data) {
+        return job;
+      }
 
       await RecordRepo.update({
         values: {

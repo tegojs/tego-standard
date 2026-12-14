@@ -81,12 +81,14 @@ export class PluginWorkflowApproval extends Plugin {
       }
     });
     this.app.acl.allow('workflows', ['listApprovalFlows'], 'loggedIn');
-    this.app.acl.allow('approvals', '*', 'loggedIn');
+    this.app.acl.allow(
+      'approvals',
+      ['create', 'update', 'get', 'list', 'listCentralized', 'destroy', 'withdraw', 'reminder'],
+      'loggedIn',
+    );
     this.app.acl.allow('approvalExecutions', ['get'], 'loggedIn');
     this.app.acl.allow('approvalRecords', ['get', 'list', 'listCentralized', 'submit'], 'loggedIn');
-    // NOTE: 这种命名尽量改为引用同一个变量的形式,
-    // 这里因为不妨碍快速获得变量名, 所以没有保持风格一致, 直接使用推荐的方式
-    this.app.acl.allow(COLLECTION_NAME_APPROVAL_CARBON_COPY, ['get', 'list', 'listCentralized', 'submit'], 'loggedIn');
+    this.app.acl.allow(COLLECTION_NAME_APPROVAL_CARBON_COPY, ['get', 'list', 'listCentralized'], 'loggedIn');
   }
   async install(options) {}
   async afterEnable() {}

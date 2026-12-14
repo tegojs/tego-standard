@@ -185,8 +185,17 @@ describe('workflow approval tenant fields migration', () => {
     await app.db
       .getRepository('approvalRecords')
       .create({ values: { approvalId: approval.get('id'), tenantId: null } });
+    await app.db.getRepository('approvalRecords').create({
+      values: { approvalId: approval.get('id'), tenantId: 'tenant-existing-child' },
+    });
     await app.db.getRepository(COLLECTION_NAME_APPROVAL_CARBON_COPY).create({
       values: { approvalId: approval.get('id'), tenantId: null },
+    });
+    await app.db.getRepository('approvalExecutions').create({
+      values: { approvalId: inheritedApproval.get('id'), tenantId: null },
+    });
+    await app.db.getRepository(COLLECTION_NAME_APPROVAL_CARBON_COPY).create({
+      values: { approvalId: inheritedApproval.get('id'), tenantId: null },
     });
     await app.db.getRepository('approvalRecords').create({
       values: { approvalId: inheritedApproval.get('id'), tenantId: null },
@@ -204,7 +213,13 @@ describe('workflow approval tenant fields migration', () => {
     await migration.up();
 
     const [rows] = await app.db.sequelize.query('SELECT id, tenantId FROM approvals ORDER BY id');
-    const [childRows] = await app.db.sequelize.query('SELECT approvalId, tenantId FROM approvalRecords ORDER BY id');
+    const [recordRows] = await app.db.sequelize.query('SELECT approvalId, tenantId FROM approvalRecords ORDER BY id');
+    const [executionRows] = await app.db.sequelize.query(
+      'SELECT approvalId, tenantId FROM approvalExecutions ORDER BY id',
+    );
+    const [carbonCopyRows] = await app.db.sequelize.query(
+      `SELECT approvalId, tenantId FROM ${COLLECTION_NAME_APPROVAL_CARBON_COPY} ORDER BY id`,
+    );
     expect(rows).toEqual([
       { id: approval.get('id'), tenantId: 'tenant-a' },
       { id: inheritedApproval.get('id'), tenantId: 'tenant-a' },
@@ -215,11 +230,20 @@ describe('workflow approval tenant fields migration', () => {
       { id: existingOwnerApproval.get('id'), tenantId: 'tenant-a' },
       { id: conflictingOwnerApproval.get('id'), tenantId: 'tenant-b' },
     ]);
-    expect(childRows).toEqual([
+    expect(recordRows).toEqual([
       { approvalId: approval.get('id'), tenantId: 'tenant-a' },
+      { approvalId: approval.get('id'), tenantId: 'tenant-existing-child' },
       { approvalId: inheritedApproval.get('id'), tenantId: 'tenant-a' },
       { approvalId: existingOwnerApproval.get('id'), tenantId: 'tenant-a' },
       { approvalId: conflictingOwnerApproval.get('id'), tenantId: null },
+    ]);
+    expect(executionRows).toEqual([
+      { approvalId: approval.get('id'), tenantId: 'tenant-a' },
+      { approvalId: inheritedApproval.get('id'), tenantId: 'tenant-a' },
+    ]);
+    expect(carbonCopyRows).toEqual([
+      { approvalId: approval.get('id'), tenantId: 'tenant-a' },
+      { approvalId: inheritedApproval.get('id'), tenantId: 'tenant-a' },
     ]);
   });
 });

@@ -24,7 +24,7 @@
     "@babel/parser": "7.27.5",
     "@babel/preset-env": "7.27.2",
     "@babel/preset-react": "7.27.1",
-    "@babel/preset-typescript": "7.27.1",
+    "@babel/preset-typescript": "8.1.5",
     "@dnd-kit/core": "^6.3.1",
     "@tachybase/client": "workspace:*",
     "@tachybase/module-collection": "workspace:*",

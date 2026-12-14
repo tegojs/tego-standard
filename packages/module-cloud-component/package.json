@@ -24,7 +24,7 @@
     "@babel/parser": "7.27.5",
     "@babel/preset-env": "7.27.2",
     "@babel/preset-react": "7.27.1",
-    "@babel/preset-typescript": "7.27.1",
+    "@babel/preset-typescript": "8.1.5",
     "@babel/standalone": "7.27.6",
     "@babel/traverse": "7.27.4",
     "@bytemd/plugin-gemoji": "1.22.0",

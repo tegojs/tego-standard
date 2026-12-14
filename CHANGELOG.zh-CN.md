@@ -7,16 +7,18 @@
 
 ## [未发布]
 
+
+
+## [1.6.69] - 2026-12-14
+
 ### ✨ 新增
 
-- **tenant**: add tenant access control across platform resources ([#423](https://github.com/tegojs/tego-standard/pull/423)) [2e0250c](https://github.com/tegojs/tego-standard/commit/2e0250c5b69a0f3272316042d53a03a8adc5d65a) (@TomyJan)
+- **tenant**: add tenant access control across platform resources ([#423](https://github.com/tegojs/tego-standard/pull/423)) (@TomyJan)
 
 ### 🐛 修复
 
-- update SQL node trigger permissions; ([#429](https://github.com/tegojs/tego-standard/pull/429)) [1ee737f](https://github.com/tegojs/tego-standard/commit/1ee737f376d6e5c1b6206d38980328f358bafae5) (@dududuna)
-- set quick launch default value ([#430](https://github.com/tegojs/tego-standard/pull/430)) [239c6d6](https://github.com/tegojs/tego-standard/commit/239c6d62d26b51634bde535a8902338d878a9b17) (@dududuna)
-
-
+- update SQL node trigger permissions; ([#429](https://github.com/tegojs/tego-standard/pull/429)) (@dududuna)
+- set quick launch default value ([#430](https://github.com/tegojs/tego-standard/pull/430)) (@dududuna)
 
 ## [1.6.69-alpha.1] - 2026-12-03
 
@@ -3924,7 +3926,8 @@
 - 更新自述文件 ([#1595](https://github.com/tegojs/tego-standard/pull/1595)) (@sealday)
 
 
-[未发布]: https://github.com/tegojs/tego-standard/compare/v1.6.69-alpha.1...HEAD
+[未发布]: https://github.com/tegojs/tego-standard/compare/v1.6.69...HEAD
+[1.6.69]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.69
 [1.6.69-alpha.1]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.69-alpha.1
 [1.6.68]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.68
 [1.6.67]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.67

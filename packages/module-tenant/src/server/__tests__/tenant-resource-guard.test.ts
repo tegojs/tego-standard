@@ -1908,6 +1908,74 @@ describe('tenant resource guard', () => {
     expect(targetResponse.body.data).toBeNull();
   });
 
+  it('filters tenant-hidden targets from inherited legacy association sources', async () => {
+    app = await createTenantApp();
+    await app.db.getRepository('tenants').create({
+      values: [
+        { id: 'tenant-a', name: 'tenant-a', title: 'Tenant A' },
+        { id: 'tenant-b', name: 'tenant-b', title: 'Tenant B' },
+      ],
+    });
+
+    const user = await app.db.getRepository('users').create({
+      values: {
+        username: 'tenant_inherited_append_reader',
+        email: 'tenant-inherited-append-reader@example.com',
+        phone: '10000000093',
+        password: '123456',
+        roles: ['root'],
+        tenants: ['tenant-a'],
+        defaultTenantId: 'tenant-a',
+      },
+    });
+
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_inherited_append_targets',
+        tenancy: 'tenantInherited',
+        fields: [{ type: 'string', name: 'title' }],
+      },
+      context: {},
+    });
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_inherited_append_sources',
+        tenancy: 'tenantInherited',
+        legacyDataTenantIds: ['tenant-a'],
+        fields: [
+          { type: 'string', name: 'title' },
+          { type: 'belongsTo', name: 'target', target: 'tenant_inherited_append_targets' },
+        ],
+      },
+      context: {},
+    });
+
+    const targetCollection = app.db.getCollection('tenant_inherited_append_targets');
+    const target = await targetCollection.repository.create({
+      values: { title: 'Tenant B target' },
+      context: { state: { currentTenant: { id: 'tenant-b' }, currentTenantId: 'tenant-b' } },
+    });
+    const sourceCollection = app.db.getCollection('tenant_inherited_append_sources');
+    const foreignKey = sourceCollection.model.associations.target.foreignKey;
+    const legacySource = await sourceCollection.repository.create({
+      values: { title: 'Readable inherited legacy source', [foreignKey]: target.get('id') },
+    });
+
+    const agent = app.agent().login(user);
+    const sourceResponse = await agent.resource(sourceCollection.name).get({
+      filterByTk: legacySource.get('id'),
+      appends: ['target'],
+    });
+    const targetResponse = await agent.resource(targetCollection.name).get({
+      filterByTk: target.get('id'),
+    });
+
+    expect(sourceResponse.status).toBe(200);
+    expect(sourceResponse.body.data?.target ?? null).toBeNull();
+    expect(targetResponse.status).toBe(200);
+    expect(targetResponse.body.data).toBeNull();
+  });
+
   it('blocks unscoped raw SQL and database-view queries while tenant isolation is enabled', async () => {
     app = await createTenantApp();
     const user = await app.db.getRepository('users').create({

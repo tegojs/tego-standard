@@ -10,7 +10,7 @@ import Koa from 'koa';
 import bodyParser from 'koa-bodyparser';
 
 import { waitForAssertion, waitForWorkflowIdle, waitForWorkflowJob } from '../../../__tests__/utils';
-import { RequestConfig } from '../RequestInstruction';
+import { applyTenantContextHeader, RequestConfig } from '../RequestInstruction';
 
 const HOST = '127.0.0.1';
 const REQUEST_TIMEOUT_MS = 200;
@@ -453,5 +453,48 @@ describe('workflow > instructions > request', () => {
       expect(job.status).toEqual(JOB_STATUS.RESOLVED);
       expect(job.result).toMatchObject({ meta: {}, data: {} });
     });
+  });
+});
+
+describe('workflow request tenant context header', () => {
+  it('overrides configured tenant headers for same-origin requests', () => {
+    expect(
+      applyTenantContextHeader(
+        [
+          { name: 'x-tenant-id', value: 'forged-tenant' },
+          { name: 'Authorization', value: 'token' },
+        ],
+        '/api/settlements:calculate',
+        'https://app.example.test',
+        'tenant-a',
+      ),
+    ).toEqual([
+      { name: 'Authorization', value: 'token' },
+      { name: 'X-Tenant-Id', value: 'tenant-a' },
+    ]);
+  });
+
+  it('removes configured tenant headers from same-origin requests without a tenant context', () => {
+    expect(
+      applyTenantContextHeader(
+        [{ name: 'X-Tenant-Id', value: 'forged-tenant' }],
+        '/api/settlements:calculate',
+        'https://app.example.test',
+      ),
+    ).toEqual([]);
+  });
+
+  it('does not forward tenant context to an external request', () => {
+    const headers = [{ name: 'X-Tenant-Id', value: 'external-tenant' }];
+    expect(
+      applyTenantContextHeader(headers, 'https://sign.example.test/submit', 'https://app.example.test', 'tenant-a'),
+    ).toBe(headers);
+  });
+
+  it('does not forward tenant context to a protocol-relative external request', () => {
+    const headers = [{ name: 'X-Tenant-Id', value: 'external-tenant' }];
+    expect(
+      applyTenantContextHeader(headers, '//sign.example.test/submit', 'https://app.example.test', 'tenant-a'),
+    ).toBe(headers);
   });
 });

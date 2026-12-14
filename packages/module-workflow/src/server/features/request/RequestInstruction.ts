@@ -15,6 +15,26 @@ export interface Header {
   value: string;
 }
 
+export function applyTenantContextHeader(
+  headers: Header[] = [],
+  requestUrl = '',
+  origin = '',
+  tenantId?: string | number,
+) {
+  let internalRequest = false;
+  try {
+    const baseUrl = new URL(origin);
+    internalRequest = new URL(requestUrl, baseUrl).origin === baseUrl.origin;
+  } catch {
+    internalRequest = false;
+  }
+  if (!internalRequest) return headers;
+
+  const scopedHeaders = headers.filter((header) => header.name.toLowerCase() !== 'x-tenant-id');
+  if (tenantId === undefined || tenantId === null) return scopedHeaders;
+  return [...scopedHeaders, { name: 'X-Tenant-Id', value: String(tenantId) }];
+}
+
 export type RequestConfig = Pick<AxiosRequestConfig, 'url' | 'method' | 'params' | 'data' | 'timeout'> & {
   headers: Array<Header>;
   ignoreFail: boolean;
@@ -132,6 +152,9 @@ export default class extends Instruction {
     const context = { token, origin };
 
     const config = processor.getParsedValue(node.config, node.id) as RequestConfig;
+    const repositoryState = processor.getRepositoryContext()?.state;
+    const tenantId = repositoryState?.currentTenantId ?? repositoryState?.currentTenant?.id;
+    config.headers = applyTenantContextHeader(config.headers, config.url, origin, tenantId);
     const requestParams = JSON.parse(JSON.stringify(config));
     const { workflow } = processor.execution;
     const sync = this.workflow.isWorkflowSync(workflow);

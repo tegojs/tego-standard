@@ -84,20 +84,13 @@ export function checkSqlExecutionPermission(processor: Processor): void {
   }
 
   const authContext = getExecutionField<AuthContext>(processor.execution, 'authContext', {});
-  const httpContext =
-    processor.options?.httpContext ||
-    (authContext?.currentRole
-      ? {
-          state: {
-            currentRole: authContext.currentRole,
-            currentUser:
-              authContext.currentUser ||
-              (authContext.currentUserId != null ? { id: authContext.currentUserId } : undefined),
-          },
-          app: processor.options?.plugin?.app,
-          tego: processor.options?.plugin?.app,
-        }
-      : null);
+  const requestContext = processor.options?.httpContext;
+  const httpContext = authContext?.currentRole
+    ? {
+        state: authContext,
+        app: processor.options?.plugin?.app || requestContext?.tego || requestContext?.app,
+      }
+    : requestContext;
 
   // No httpContext means an internal trigger (collection event, schedule, etc.)
   // These are trusted — the SQL node was already permission-gated at creation time.
@@ -112,4 +105,33 @@ export function checkSqlExecutionPermission(processor: Processor): void {
 
   const acl = resolveAcl(httpContext);
   assertSqlSnippetPermission(acl, roleName, 'SQL instruction execution requires the pm.workflow.sql permission');
+}
+
+/** Revalidate persisted request actors on dequeue/retry; internal automation retains its creation-time grant. */
+export async function checkSqlExecutionActor(processor: Processor): Promise<void> {
+  if (getExecutionField<string | null>(processor.execution, 'executionOrigin', null) === EVENT_SOURCE_EXECUTION_ORIGIN)
+    return;
+  const auth = getExecutionField<AuthContext>(processor.execution, 'authContext', {});
+  if (!auth.currentRole) return;
+  if (auth.currentUserId == null) throw new Error('SQL instruction execution requires a valid persisted request actor');
+  const app =
+    processor.options?.plugin?.app || processor.options?.httpContext?.tego || processor.options?.httpContext?.app;
+  const users = app?.db?.getRepository('users');
+  if (!users) throw new Error('SQL instruction execution requires a valid request actor');
+  const user = await users.findOne({
+    filterByTk: auth.currentUserId,
+    appends: ['roles'],
+    useMaster: true,
+    transaction: null,
+  });
+  if (
+    !user ||
+    (auth.currentRole === 'root'
+      ? user.get('specialRole') !== 'root'
+      : !(user.get('roles') || []).some(
+          (role) => (typeof role === 'string' ? role : (role.get?.('name') ?? role.name)) === auth.currentRole,
+        ))
+  )
+    throw new Error('SQL instruction execution requires current membership in its persisted role');
+  checkSqlExecutionPermission(processor);
 }

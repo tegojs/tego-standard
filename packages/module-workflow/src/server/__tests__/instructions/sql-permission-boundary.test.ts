@@ -20,7 +20,7 @@ import { EXECUTION_STATUS, JOB_STATUS } from '../../constants';
 import { EVENT_SOURCE_EXECUTION_ORIGIN } from '../../execution-provenance';
 import type WorkflowPlugin from '../../Plugin';
 import { triggerWorkflowAndGetExecution } from '../../utils';
-import { checkSqlExecutionPermission } from '../../utils/sql-permission';
+import { checkSqlExecutionActor, checkSqlExecutionPermission } from '../../utils/sql-permission';
 
 /** Poll until assertion passes or timeout (borrowed from __tests__/utils pattern) */
 async function waitForAssertion(assertion: () => Promise<void> | void, timeout = 10000, interval = 200) {
@@ -245,6 +245,38 @@ describe('workflow > sql instruction permission boundary', () => {
     expect(() => checkSqlExecutionPermission(processor)).toThrow(/pm\.workflow\.sql/);
   });
 
+  it('uses persisted request identity instead of a later mutable HTTP role', () => {
+    const processor = {
+      execution: { get: (key) => (key === 'authContext' ? { currentRole: 'member', currentUserId: 7 } : null) },
+      options: {
+        httpContext: {
+          state: { currentRole: 'root' },
+          app: { acl: { getRole: () => ({ effectiveSnippets: () => ({ allowed: [] }) }) } },
+        },
+      },
+    } as any;
+    expect(() => checkSqlExecutionPermission(processor)).toThrow(/pm\.workflow\.sql/);
+  });
+
+  it('rechecks the live snippet after a persisted request role loses SQL permission', () => {
+    let allowed = ['pm.workflow.sql'];
+    const processor = {
+      execution: { get: (key) => (key === 'authContext' ? { currentRole: 'sql-user', currentUserId: 7 } : null) },
+      options: { plugin: { app: { acl: { getRole: () => ({ effectiveSnippets: () => ({ allowed }) }) } } } },
+    } as any;
+    expect(() => checkSqlExecutionPermission(processor)).not.toThrow();
+    allowed = [];
+    expect(() => checkSqlExecutionPermission(processor)).toThrow(/pm\.workflow\.sql/);
+  });
+
+  it('rejects a persisted role without its request actor id', async () => {
+    const processor = {
+      execution: { get: (key) => (key === 'authContext' ? { currentRole: 'custom_sql_exec' } : null) },
+      options: { plugin: { app } },
+    } as any;
+    await expect(checkSqlExecutionActor(processor)).rejects.toThrow(/request actor/);
+  });
+
   let app: MockServer;
   let db: Database;
   let WorkflowModel;
@@ -279,6 +311,23 @@ describe('workflow > sql instruction permission boundary', () => {
 
   beforeEach(async () => {
     await db.getRepository('workflows').destroy({ filter: {} });
+  });
+
+  it('rejects a queued request after its actor loses the snapshotted role', async () => {
+    const user = await db.getRepository('users').findOne({ filter: { username: 'wf_custom_sql' } });
+    const processor = {
+      execution: {
+        get: (key) => (key === 'authContext' ? { currentRole: 'custom_sql_exec', currentUserId: user.id } : null),
+      },
+      options: { plugin: { app } },
+    } as any;
+    await expect(checkSqlExecutionActor(processor)).resolves.toBeUndefined();
+    await user.setRoles([]);
+    try {
+      await expect(checkSqlExecutionActor(processor)).rejects.toThrow(/role/);
+    } finally {
+      await user.setRoles(['custom_sql_exec']);
+    }
   });
 
   describe('pm.workflow.sql snippet', () => {
@@ -551,6 +600,14 @@ describe('workflow > sql instruction permission boundary', () => {
       await db.sequelize.query(`DELETE FROM ${MARKER_TABLE}`);
     });
 
+    beforeAll(() => {
+      db.collection({
+        name: MARKER_TABLE,
+        tenancy: 'shared',
+        fields: [{ name: 'label', type: 'string' }],
+      });
+    });
+
     afterEach(async () => {
       await db.sequelize.query(`DROP TABLE IF EXISTS ${MARKER_TABLE}`);
     });
@@ -785,7 +842,7 @@ describe('workflow > sql instruction permission boundary', () => {
         expect(jobs[0].get('status')).toBe(JOB_STATUS.RESOLVED);
       });
 
-      it('member can trigger a preconfigured SQL workflow', async () => {
+      it('member can trigger a preconfigured workflow but cannot execute its SQL node', async () => {
         const memberUser = await db.getRepository('users').findOne({
           filter: { username: 'wf_member' },
         });
@@ -816,21 +873,22 @@ describe('workflow > sql instruction permission boundary', () => {
           const execution = await db.getRepository('executions').findOne({
             filter: { 'workflow.id': workflow.id },
           });
-          expect(execution?.get('status')).toBe(EXECUTION_STATUS.RESOLVED);
+          expect(execution?.get('status')).toBe(EXECUTION_STATUS.ERROR);
           const ctxData = execution.get('context')?.data;
           expect(ctxData).toBeDefined();
           expect(ctxData.httpContext).toBeUndefined();
 
           const jobs = await db.getRepository('jobs').find({ filter: { executionId: execution.id } });
-          expect(jobs.map((job) => job.get('status'))).toEqual([JOB_STATUS.RESOLVED]);
+          expect(jobs.map((job) => job.get('status'))).toEqual([JOB_STATUS.ERROR]);
+          expect(jobs[0].get('result')?.message).toContain('pm.workflow.sql');
           const [markers] = await db.sequelize.query(`SELECT label FROM ${MARKER_TABLE} WHERE id = 1`);
-          expect(markers).toEqual([{ label: 'member-trigger-executed' }]);
+          expect(markers).toEqual([]);
         });
       });
     });
 
     describe('via direct trigger (processor-level check)', () => {
-      it('should run a preconfigured SQL node with member context', async () => {
+      it('should reject a preconfigured SQL node with member context', async () => {
         const memberUser = await db.getRepository('users').findOne({
           filter: { username: 'wf_member' },
         });
@@ -867,11 +925,12 @@ describe('workflow > sql instruction permission boundary', () => {
 
         expect(execution).toBeDefined();
 
-        expect(execution.get('status')).toBe(EXECUTION_STATUS.RESOLVED);
+        expect(execution.get('status')).toBe(EXECUTION_STATUS.ERROR);
         const jobs = await db.getRepository('jobs').find({ filter: { executionId: execution.id } });
-        expect(jobs.map((job) => job.get('status'))).toEqual([JOB_STATUS.RESOLVED]);
+        expect(jobs.map((job) => job.get('status'))).toEqual([JOB_STATUS.ERROR]);
+        expect(jobs[0].get('result')?.message).toContain('pm.workflow.sql');
         const [markers] = await db.sequelize.query(`SELECT label FROM ${MARKER_TABLE} WHERE id = 1`);
-        expect(markers).toEqual([{ label: 'member-executed' }]);
+        expect(markers).toEqual([]);
       });
 
       it('should allow admin executing SQL instruction', async () => {

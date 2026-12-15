@@ -77,6 +77,8 @@ type Pending = [ExecutionModel, JobModel?, Transactionable?];
 
 type CachedEvent = [WorkflowModel, any, { context?: any } & Transactionable];
 
+const WORKFLOW_EXECUTION_CONTEXT_SNAPSHOT = Symbol('workflow-execution-context-snapshot');
+
 export interface WorkflowPluginOptions extends PluginOptions {
   /** Server bootstrap only; selected executors own the complete write and response projection. */
   createResolver?: WorkflowCreateResolver;
@@ -115,11 +117,11 @@ function extractTenantContext(context: any, options: any = {}) {
   }
 
   return {
-    currentTenant: state.currentTenant,
+    currentTenant: state.currentTenant ? { ...state.currentTenant } : state.currentTenant,
     currentTenantId: state.currentTenantId,
-    currentTenantDescendantIds: state.currentTenantDescendantIds || [],
+    currentTenantDescendantIds: [...(state.currentTenantDescendantIds || [])],
     currentTenancyMode: state.currentTenancyMode,
-    currentLegacyDataTenantIds: state.currentLegacyDataTenantIds || [],
+    currentLegacyDataTenantIds: [...(state.currentLegacyDataTenantIds || [])],
     workflowExcludeLegacyData: state.workflowExcludeLegacyData === true,
   };
 }
@@ -133,6 +135,16 @@ function extractAuthContext(context: any, options: any = {}) {
   return {
     currentRole: state.currentRole,
     currentUserId: state.currentUser?.id,
+  };
+}
+
+function snapshotWorkflowExecutionContext(context: any, options: any = {}) {
+  return {
+    ...options,
+    [WORKFLOW_EXECUTION_CONTEXT_SNAPSHOT]: {
+      tenantContext: extractTenantContext(context, options),
+      authContext: extractAuthContext(context, options),
+    },
   };
 }
 
@@ -465,6 +477,9 @@ export default class PluginWorkflowServer extends Plugin {
       return;
     }
 
+    // Capture request identity before asynchronous event preparation can observe later state changes. / 在异步事件准备前保存请求身份，避免后续状态变化影响执行归属。
+    options = snapshotWorkflowExecutionContext(context, options);
+
     if (this.isWorkflowSync(workflow)) {
       return this.triggerSync(workflow, context, options);
     }
@@ -546,8 +561,9 @@ export default class PluginWorkflowServer extends Plugin {
         return null;
       }
 
-      const tenantContext = extractTenantContext(context, options);
-      const authContext = extractAuthContext(context, options);
+      const contextSnapshot = options[WORKFLOW_EXECUTION_CONTEXT_SNAPSHOT];
+      const tenantContext = contextSnapshot ? contextSnapshot.tenantContext : extractTenantContext(context, options);
+      const authContext = contextSnapshot ? contextSnapshot.authContext : extractAuthContext(context, options);
       const executionOrigin = getWorkflowExecutionOrigin(options);
       const executionOptions: CreateOptions = {
         transaction,

@@ -10,6 +10,7 @@ import {
   getExportTenantId,
   normalizeExportColumns,
 } from '../utils';
+import { countExportRows, findExportRows } from '../utils/export-query-execution';
 import { copyExportQueryOptions, serializeExportQueryOptions } from '../utils/export-query-options';
 import { renderExportXlsx } from './render-xlsx';
 
@@ -57,7 +58,7 @@ export async function exportXlsx(ctx: Context, next: Next) {
   const repositoryQueryOptions = copyExportQueryOptions(ctx.state.repositoryQueryOptions);
   columns = filterExportColumnsByCollection(columns, collection);
   const appends = columns2Appends(columns, ctx);
-  const count = await repository.count({
+  const count = await countExportRows(repository, {
     filter,
     ...repositoryQueryOptions,
     context: ctx,
@@ -117,7 +118,7 @@ export async function exportXlsx(ctx: Context, next: Next) {
     };
     return next();
   }
-  const data = await repository.find({
+  const data = await findExportRows(repository, {
     filter,
     fields,
     appends,

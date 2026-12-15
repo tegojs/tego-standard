@@ -16,6 +16,7 @@ import {
   getExportTenantId,
   normalizeExportColumns,
 } from './utils';
+import { findExportRows } from './utils/export-query-execution';
 import { restoreExportQueryOptions } from './utils/export-query-options';
 
 export {
@@ -270,7 +271,7 @@ export class ExportPlugin extends Plugin {
     let hasMore = true;
 
     while (hasMore) {
-      const pageData = await repository.find({
+      const pageData = await findExportRows(repository, {
         ...findOptions,
         offset: (page - 1) * pageSize,
         limit: pageSize,

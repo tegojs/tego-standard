@@ -1,0 +1,305 @@
+import WorkflowPlugin, { EXECUTION_STATUS, JOB_STATUS } from '../../../../module-workflow/src/server';
+import { waitForWorkflowIdle } from '../../../../module-workflow/src/server/__tests__/utils';
+import workflowTestTriggers from '../../../../plugin-workflow-test/src/server/triggers';
+import { createTenantApp } from './utils';
+
+describe('workflow code database write context', () => {
+  let app: Awaited<ReturnType<typeof createTenantApp>>;
+  let plugin: WorkflowPlugin;
+  let user;
+  const name = 'workflowNativeBulkRows';
+  const sharedName = 'workflowNativeSharedRows';
+  const itemsName = 'workflowScriptChildRows';
+
+  beforeAll(async () => {
+    app = await createTenantApp({
+      database: { dialect: 'sqlite', storage: ':memory:' },
+      extraPlugins: [
+        [
+          WorkflowPlugin,
+          {
+            name: 'workflow',
+            packageName: '@tachybase/module-workflow',
+            workspaceSource: true,
+            triggers: workflowTestTriggers,
+          },
+        ],
+      ],
+    });
+    plugin = app.pm.get('workflow') as WorkflowPlugin;
+    await app.db.getRepository('tenants').create({ values: [{ id: 'A', name: 'A', enabled: true }] });
+    user = await app.db.getRepository('users').create({ values: { username: 'bulk-writer', roles: ['admin'] } });
+    for (const [collectionName, tenancy] of [
+      [name, 'tenantScoped'],
+      [sharedName, 'shared'],
+    ]) {
+      await app.db.getRepository('collections').create({
+        context: {},
+        values: {
+          name: collectionName,
+          tenancy,
+          fields: [
+            { name: 'label', type: 'string' },
+            { name: 'recordKey', type: 'string' },
+          ],
+        },
+      });
+    }
+    await app.db.getRepository('collections').create({
+      context: {},
+      values: {
+        name: itemsName,
+        tenancy: 'tenantScoped',
+        fields: [
+          { name: 'label', type: 'string' },
+          { name: 'parentId', type: 'bigInt' },
+        ],
+      },
+    });
+    app.db.getCollection(name).setField('items', { type: 'hasMany', target: itemsName, foreignKey: 'parentId' });
+    await app.db.sync();
+  });
+  afterEach(async () => {
+    await waitForWorkflowIdle(app);
+    await app.db.getCollection(name).model.destroy({ where: {}, hooks: false });
+    await app.db.getCollection(sharedName).model.destroy({ where: {}, hooks: false });
+    await app.db.getCollection(itemsName).model.destroy({ where: {}, hooks: false });
+  });
+  afterAll(() => app?.destroy());
+
+  async function execute(
+    body: string,
+    { sync = true, tenantId = 'A', httpContext = true, directContext = false } = {},
+  ) {
+    const flow = await app.db
+      .getRepository('workflows')
+      .create({ values: { enabled: true, type: sync ? 'syncTrigger' : 'asyncTrigger', sync } });
+    await flow.createNode({
+      type: 'data-mapping',
+      config: {
+        type: 'ts',
+        code: `export default async (_data, ${directContext ? 'ctx' : '{ httpContext: ctx }'}) => {
+        const { setImmediate } = require('node:timers/promises');
+        await setImmediate();
+        const model = ctx.db.getModel('${name}');
+        ${body}
+      }`,
+      },
+    });
+    const state = {
+      currentTenantId: tenantId,
+      currentTenant: tenantId ? { id: tenantId } : null,
+      currentUser: { id: user.id },
+      currentRole: 'admin',
+    };
+    await plugin.trigger(
+      flow,
+      {},
+      { ...(httpContext ? { httpContext: { db: app.db, state } } : {}), context: { state } },
+    );
+    await waitForWorkflowIdle(app);
+    const [execution] = await flow.getExecutions();
+    const [job] = await execution.getJobs();
+    return { execution, job };
+  }
+
+  it.each([true, false])('assigns both detail and summary inserts after an awaited script (sync=%s)', async (sync) => {
+    const { job } = await execute(
+      "return model.bulkCreate([{ label: 'detail' }, { label: 'summary', tenantId: null }]);",
+      { sync },
+    );
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect((await app.db.getCollection(name).model.findAll()).map((row) => row.get('tenantId'))).toEqual(['A', 'A']);
+    expect(job.result.map((row) => row.tenantId)).toEqual(['A', 'A']);
+  });
+
+  it('restores ctx.db for an async script without the original HTTP context', async () => {
+    const { job } = await execute("return model.bulkCreate([{ label: 'queued' }]);", {
+      sync: false,
+      httpContext: false,
+    });
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect((await app.db.getCollection(name).model.findOne()).get('tenantId')).toBe('A');
+  });
+
+  it('supports the direct second-argument ctx.db contract after an asynchronous script boundary', async () => {
+    const { job } = await execute("return model.bulkCreate([{ label: 'direct ctx' }]);", {
+      sync: false,
+      httpContext: false,
+      directContext: true,
+    });
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect((await app.db.getCollection(name).model.findOne()).get('tenantId')).toBe('A');
+  });
+
+  it('uses only persisted execution identity when a queued execution is loaded into a fresh processor', async () => {
+    const { execution } = await execute("return model.bulkCreate([{ label: 'persisted' }]);", { sync: false });
+    await app.db.getCollection(name).model.destroy({ where: {}, hooks: false });
+    await app.db.getRepository('jobs').destroy({ filter: { executionId: execution.id } });
+    await execution.update({ status: EXECUTION_STATUS.STARTED });
+    const reloaded = await app.db.getCollection('executions').model.findByPk(execution.id);
+    const processor = plugin.createProcessor(reloaded, {});
+    await processor.start();
+    const [job] = await execution.getJobs();
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect((await app.db.getCollection(name).model.findOne()).get('tenantId')).toBe('A');
+  });
+
+  it.each([
+    "{ hooks: false, fields: ['label'] }",
+    "{ individualHooks: true, context: { state: { currentTenant: { id: 'B' } } } }",
+  ])('uses saved execution ownership despite native options: %s', async (options) => {
+    const { job } = await execute(`return model.bulkCreate([{ label: 'options', tenantId: 'B' }], ${options});`);
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect((await app.db.getCollection(name).model.findOne()).get('tenantId')).toBe('A');
+  });
+
+  it('does not allow native bulk hooks to replace insertion ownership', async () => {
+    const model = app.db.getCollection(name).model;
+    model.addHook('beforeBulkCreate', 'mutate-owner', (rows, options) => {
+      rows.forEach((row) => {
+        row.set('tenantId', 'B');
+        row.set('label', 'native-hook-ran');
+      });
+      options.context = { state: { currentTenant: { id: 'B' } } };
+      options.fields = ['label'];
+    });
+    try {
+      const { job } = await execute("return model.bulkCreate([{ label: 'hook' }]);");
+      expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+      expect((await model.findOne()).get('tenantId')).toBe('A');
+      expect((await model.findOne()).get('label')).toBe('native-hook-ran');
+    } finally {
+      model.removeHook('beforeBulkCreate', 'mutate-owner');
+    }
+  });
+
+  it('rejects missing tenant identity before inserting', async () => {
+    const { job } = await execute("return model.bulkCreate([{ label: 'missing' }]);", { tenantId: null });
+    expect(job.status).toBe(JOB_STATUS.ERROR);
+    expect(await app.db.getCollection(name).model.count()).toBe(0);
+  });
+
+  it('rechecks the persisted actor role before inserting', async () => {
+    try {
+      await app.db.getRepository('users').update({ filterByTk: user.id, values: { roles: [] } });
+      const { job } = await execute("return model.bulkCreate([{ label: 'revoked' }]);");
+      expect(job.status).toBe(JOB_STATUS.ERROR);
+      expect(await app.db.getCollection(name).model.count()).toBe(0);
+    } finally {
+      await app.db.getRepository('users').update({ filterByTk: user.id, values: { roles: ['admin'] } });
+    }
+  });
+
+  it('keeps shared bulkCreate and raw SQL behavior unchanged', async () => {
+    const { job } = await execute(
+      `
+      await ctx.db.getModel('${sharedName}').bulkCreate([{ label: 'shared' }]);
+      return ctx.db.sequelize.query('SELECT 1 AS value');
+    `,
+      { tenantId: null },
+    );
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result[0]).toEqual([{ value: 1 }]);
+    expect((await app.db.getCollection(sharedName).model.findOne()).get('label')).toBe('shared');
+  });
+
+  it('rejects conflict-update bulkCreate rather than changing an existing foreign row', async () => {
+    await app.db.getCollection(name).model.bulkCreate([{ id: 99, label: 'foreign', tenantId: 'B' }], { hooks: false });
+    const { job } = await execute(
+      "return model.bulkCreate([{ id: 99, label: 'changed' }], { updateOnDuplicate: ['label'] });",
+    );
+    expect(job.status).toBe(JOB_STATUS.ERROR);
+    expect((await app.db.getCollection(name).model.findByPk(99)).get('label')).toBe('foreign');
+  });
+
+  it('preserves the bulk insertion transaction and rolls back its rows on failure', async () => {
+    const { job } = await execute(`return model.sequelize.transaction(async transaction => {
+      await model.bulkCreate([{ label: 'rollback' }], { transaction });
+      throw new Error('rollback script insert');
+    });`);
+    expect(job.status).toBe(JOB_STATUS.ERROR);
+    expect(await app.db.getCollection(name).model.count()).toBe(0);
+  });
+
+  it('rechecks actor membership after an asynchronous native bulk hook', async () => {
+    const model = app.db.getCollection(name).model;
+    model.addHook('beforeBulkCreate', 'revoke-bulk-writer', async () => {
+      await app.db.getRepository('users').update({ filterByTk: user.id, values: { roles: [] } });
+    });
+    try {
+      const { job } = await execute("return model.bulkCreate([{ label: 'revoked-by-hook' }]);");
+      expect(job.status).toBe(JOB_STATUS.ERROR);
+      expect(await model.count()).toBe(0);
+    } finally {
+      model.removeHook('beforeBulkCreate', 'revoke-bulk-writer');
+      await app.db.getRepository('users').update({ filterByTk: user.id, values: { roles: ['admin'] } });
+    }
+  });
+
+  it('rejects nested bulk inserts outside the flat insertion context contract', async () => {
+    const { job } = await execute("return model.bulkCreate([{ label: 'nested' }], { include: [] });");
+    expect(job.status).toBe(JOB_STATUS.ERROR);
+    expect(await app.db.getCollection(name).model.count()).toBe(0);
+  });
+
+  it.each(['create', 'updateOrCreate'])(
+    'supplies saved context to repository %s after an async script without HTTP context',
+    async (method) => {
+      const { job } = await execute(
+        `return ctx.db.getRepository('${name}').${method}({
+      values: { label: 'repository insert', recordKey: 'record-1' }, filterKeys: ['recordKey'],
+    });`,
+        { sync: false, httpContext: false, directContext: true },
+      );
+      expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+      expect((await app.db.getCollection(name).model.findOne()).get('tenantId')).toBe('A');
+    },
+  );
+
+  it('keeps repository updateOrCreate lookup scoped when a foreign row has the same filter key', async () => {
+    await app.db
+      .getCollection(name)
+      .model.bulkCreate([{ id: 99, label: 'foreign', recordKey: 'record-1', tenantId: 'B' }], { hooks: false });
+    const { job } = await execute(
+      `return ctx.db.getRepository('${name}').updateOrCreate({
+      values: { label: 'own', recordKey: 'record-1', tenantId: 'B' }, filterKeys: ['recordKey'],
+    });`,
+      { sync: false, httpContext: false },
+    );
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect((await app.db.getCollection(name).model.findByPk(99)).get('label')).toBe('foreign');
+    const rows = await app.db.getCollection(name).model.findAll({ where: { tenantId: 'A' } });
+    expect(rows.map((row) => row.get('label'))).toEqual(['own']);
+  });
+
+  it('propagates repository upsert context to newly created associated items and the later update', async () => {
+    const { job } = await execute(
+      `
+      const repository = ctx.db.getRepository('${name}');
+      await repository.updateOrCreate({ values: { recordKey: 'quote-1', label: 'quote', items: [{ label: 'line' }] }, filterKeys: ['recordKey'] });
+      return repository.updateOrCreate({ values: { recordKey: 'quote-1', label: 'updated quote' }, filterKeys: ['recordKey'] });
+    `,
+      { sync: false, httpContext: false, directContext: true },
+    );
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    const parent = await app.db.getCollection(name).model.findOne();
+    const child = await app.db.getCollection(itemsName).model.findOne();
+    expect(parent.get('label')).toBe('updated quote');
+    expect(parent.get('tenantId')).toBe('A');
+    expect(child.get('tenantId')).toBe('A');
+    expect(child.get('parentId')).toBe(parent.get('id'));
+  });
+
+  it('overrides explicit repository context and ownership even with hooks disabled', async () => {
+    const { job } = await execute(
+      `return ctx.db.getRepository('${name}').create({
+      values: { label: 'explicit context', tenantId: 'B' }, hooks: false,
+      context: { state: { currentTenant: { id: 'B' } } },
+    });`,
+      { sync: false, httpContext: false },
+    );
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect((await app.db.getCollection(name).model.findOne()).get('tenantId')).toBe('A');
+  });
+});

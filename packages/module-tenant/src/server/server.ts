@@ -33,6 +33,7 @@ import applyTenantFilter, {
 import { moveTenantRecords } from './helpers/tenant-move';
 import { buildPath, getDescendantIds, getDescendantTenants, wouldCreateCycle } from './helpers/tenant-tree';
 import { assertTenantViewConfiguration } from './helpers/tenant-view';
+import { registerWorkflowDatabaseContext } from './helpers/workflow-database-context';
 import { enUS, translateTenantError, zhCN } from './locale';
 import setCurrentTenant from './middlewares/setCurrentTenant';
 
@@ -785,6 +786,7 @@ export class PluginTenantServer extends Plugin {
   }
 
   async beforeLoad() {
+    registerWorkflowDatabaseContext(this.app);
     this.db.addMigrations({
       namespace: this.name,
       directory: resolve(__dirname, 'migrations'),

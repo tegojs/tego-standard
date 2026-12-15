@@ -440,7 +440,7 @@ describe('workerExportXlsx', () => {
         },
       });
 
-      expect(result).toContain('storage/uploads/tenants/tenant-a/');
+      expect(result).toContain('storage/private-exports/tenants/tenant-a/');
       expect(result).toContain('tenant-a');
       expect(repository.find).toHaveBeenCalledWith(
         expect.objectContaining({

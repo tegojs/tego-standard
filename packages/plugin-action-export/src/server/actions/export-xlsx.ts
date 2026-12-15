@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { Application, Context, Next, Repository } from '@tego/server';
 
 import ExportPlugin from '..';
@@ -12,6 +13,7 @@ import {
 } from '../utils';
 import { countExportRows, findExportRows } from '../utils/export-query-execution';
 import { copyExportQueryOptions, serializeExportQueryOptions } from '../utils/export-query-options';
+import { createPrivateExport, downloadPrivateExport } from '../utils/private-export';
 import { renderExportXlsx } from './render-xlsx';
 
 function uniqueTenantIds(ids?: Array<string | number>) {
@@ -38,6 +40,7 @@ function getExportTenantContext(ctx: Context) {
  * Handles the export xlsx resource action.
  */
 export async function exportXlsx(ctx: Context, next: Next) {
+  if (ctx.action.params.values && Object.hasOwn(ctx.action.params.values, 'downloadId')) ctx.throw(400);
   const { filter, sort, fields, except } = ctx.action.params;
   const title = ctx.action.params.title ?? ctx.action.params.values?.title;
   const { resourceName, resourceOf } = ctx.action;
@@ -58,6 +61,19 @@ export async function exportXlsx(ctx: Context, next: Next) {
   const repositoryQueryOptions = copyExportQueryOptions(ctx.state.repositoryQueryOptions);
   columns = filterExportColumnsByCollection(columns, collection);
   const appends = columns2Appends(columns, ctx);
+  const findOptions = { filter, fields, appends, except, sort, ...repositoryQueryOptions, context: ctx };
+  if (ctx.action.params.downloadId !== undefined) {
+    const plugin = (ctx.tego as Application).pm.get('action-export') as ExportPlugin;
+    await downloadPrivateExport(
+      ctx,
+      plugin.xlsxStorageDir(),
+      ctx.action.params.downloadId,
+      repository,
+      findOptions,
+      columns,
+    );
+    return next();
+  }
   const count = await countExportRows(repository, {
     filter,
     ...repositoryQueryOptions,
@@ -78,6 +94,7 @@ export async function exportXlsx(ctx: Context, next: Next) {
   }
 
   if (count > EXPORT_LENGTH_MAX) {
+    if (ctx.state.currentUser?.id == null) ctx.throw(401);
     // ctx.throw(400, `Too many records to export: ${count}`);
     const app = ctx.tego as Application;
     if (!app.worker?.available) {
@@ -113,9 +130,15 @@ export async function exportXlsx(ctx: Context, next: Next) {
     if (!fileWithPath) {
       ctx.throw(500, 'Export failed');
     }
-    ctx.body = {
-      filename: `/${fileWithPath}`,
-    };
+    const plugin = app.pm.get('action-export') as ExportPlugin;
+    ctx.body = await createPrivateExport(
+      ctx,
+      plugin.xlsxStorageDir(),
+      path.posix.basename(String(fileWithPath).replace(/\\/g, '/')),
+      findOptions,
+      columns,
+      title,
+    );
     return next();
   }
   const data = await findExportRows(repository, {

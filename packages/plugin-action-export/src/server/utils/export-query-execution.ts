@@ -1,6 +1,6 @@
 import { col, fn, Op, type Repository } from '@tego/server';
 
-import { castArray, isPlainObject } from 'lodash';
+import { castArray, cloneDeep, isPlainObject } from 'lodash';
 
 function associationName(include: any): string | undefined {
   const association = include?.association;
@@ -59,7 +59,8 @@ function hasTrustedQueryOptions(options: Record<string, unknown>) {
 }
 
 function buildFindOptions(repository: Repository, options: Record<string, any>) {
-  const queryOptions = repository.buildQueryOptions({ ...options, where: undefined });
+  const { context, ...query } = options;
+  const queryOptions = repository.buildQueryOptions({ ...cloneDeep(query), context, where: undefined });
   queryOptions.where = mergeWhere(queryOptions.where, options.where);
   const include = mergeExportIncludes(queryOptions.include || []);
   const modelOptions = { ...queryOptions, include };
@@ -107,9 +108,12 @@ export async function countExportRows(repository: Repository, options: Record<st
   if (source === null) return 0;
   const model = repository.collection.model;
   if (source) {
+    const primaryKey = model.primaryKeyAttribute;
+    if (!primaryKey) throw new TypeError('Association exports require a primary key');
+    const primaryKeyField = model.rawAttributes[primaryKey].field || primaryKey;
     const result = await source[(repository as any).accessors().get]({
       ...modelOptions,
-      attributes: [[fn('COUNT', fn('DISTINCT', col(`${model.name}.${model.primaryKeyField}`))), 'count']],
+      attributes: [[fn('COUNT', fn('DISTINCT', col(`${model.name}.${primaryKeyField}`))), 'count']],
       includeIgnoreAttributes: false,
       raw: true,
       plain: true,
@@ -117,7 +121,9 @@ export async function countExportRows(repository: Repository, options: Record<st
     });
     return Number(result?.count || 0);
   }
-  return model.count({ ...modelOptions, distinct: Boolean(model.primaryKeyAttribute), transaction });
+  const count = await model.count({ ...modelOptions, distinct: Boolean(model.primaryKeyAttribute), transaction });
+  if (typeof count !== 'number') throw new TypeError('Grouped export counts are not supported');
+  return count;
 }
 
 function mergeExportIncludes(includes: unknown) {

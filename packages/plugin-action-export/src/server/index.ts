@@ -18,6 +18,7 @@ import {
 } from './utils';
 import { findExportRows } from './utils/export-query-execution';
 import { restoreExportQueryOptions } from './utils/export-query-options';
+import { cleanupPrivateExports, privateExportRoot, writeExportDigest } from './utils/private-export';
 
 export {
   captureExportXlsxRequest,
@@ -215,14 +216,23 @@ export class ExportPlugin extends Plugin {
       displayName: '{{t("Export")}}',
       allowConfigureFields: true,
     });
+    const cleanup = () => cleanupPrivateExports(this.xlsxStorageDir()).catch((error) => this.app.logger.error(error));
+    this.app.on('afterStart', async () => {
+      await cleanup();
+      this.exportCleanupTimer = setInterval(cleanup, 60_000);
+      this.exportCleanupTimer.unref();
+    });
+    this.app.on('beforeStop', () => clearInterval(this.exportCleanupTimer));
   }
+
+  private exportCleanupTimer?: ReturnType<typeof setInterval>;
 
   async install(options: InstallOptions) {}
 
-  public static defaultSavePath = 'storage/uploads';
+  public static defaultSavePath = 'storage/private-exports';
 
   xlsxStorageDir() {
-    return path.resolve(process.env.TEGO_RUNTIME_HOME, ExportPlugin.defaultSavePath);
+    return privateExportRoot(process.env.TEGO_RUNTIME_HOME || process.cwd(), this.app.name);
   }
 
   async workerExportXlsx(params) {
@@ -305,11 +315,12 @@ export class ExportPlugin extends Plugin {
     ]);
     const savePath = buildWorkerExportSavePath(this.xlsxStorageDir(), tenantId);
     if (!existsSync(savePath)) {
-      mkdirSync(savePath, { recursive: true });
+      mkdirSync(savePath, { recursive: true, mode: 0o700 });
     }
     const fileName = buildWorkerExportFileName(resourceName, title, tenantId);
     const rawFile = `${savePath}/${fileName}`;
-    writeFileSync(rawFile, Buffer.from(stream));
+    writeFileSync(rawFile, Buffer.from(stream), { mode: 0o600, flag: 'wx' });
+    await writeExportDigest(rawFile, data);
     return buildWorkerExportRelativePath(fileName, tenantId, ExportPlugin.defaultSavePath);
   }
 }

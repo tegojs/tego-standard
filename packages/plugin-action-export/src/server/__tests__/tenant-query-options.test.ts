@@ -136,7 +136,7 @@ describe('export tenant trusted query options', () => {
   async function readExportRows(response, workerRelativePath?: string) {
     expect(response.status).toBe(200);
     if (workerRelativePath) {
-      const relativePath = workerRelativePath.replace(/^storage[\\/]uploads[\\/]/, '');
+      const relativePath = workerRelativePath.slice(ExportPlugin.defaultSavePath.length + 1);
       const filePath = path.join(tempDir, relativePath);
       expect(existsSync(filePath)).toBe(true);
       return xlsx.parse(readFileSync(filePath))[0]?.data ?? [];

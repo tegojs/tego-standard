@@ -5,6 +5,42 @@ import { getDataByEventFrequency } from '../hooks/getQueryResult';
 import { countDataByEventFrequency, groupDataByTime } from '../hooks/getStatistics';
 import { ModuleInstrumentationServer } from '../plugin';
 
+async function countVisibleRecords(ctx: Context, collectionName: string, filter: Filter): Promise<number> {
+  // Reuse the normal resource action chain so ACL, tenant, and record visibility rules are applied.
+  // 复用常规资源 action 链，确保 ACL、租户和记录可见规则共同生效。
+  const countContext = Object.create(ctx) as Context;
+  Object.defineProperties(countContext, {
+    state: { value: { ...ctx.state }, writable: true, configurable: true, enumerable: true },
+    body: { value: undefined, writable: true, configurable: true, enumerable: true },
+  });
+
+  const action = ctx.resourcer.getAction(collectionName, 'count').clone();
+  action.setContext(countContext);
+  action.actionName = 'count';
+  action.resourceName = collectionName;
+  action.sourceId = undefined;
+  action.resourceOf = undefined;
+  action.mergeParams({ filter });
+  countContext.resourcer = ctx.resourcer;
+  countContext.action = action;
+
+  await action.execute(countContext, async () => undefined);
+  if (typeof countContext.body !== 'number')
+    throw new TypeError('Authorized collection count returned an invalid result');
+  return countContext.body;
+}
+
+function isAccessBoundaryFailure(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const failure = error as { status?: unknown; statusCode?: unknown; code?: unknown };
+  if (
+    (typeof failure.status === 'number' && failure.status >= 400) ||
+    (typeof failure.statusCode === 'number' && failure.statusCode >= 400)
+  )
+    return true;
+  return typeof failure.code === 'string' && /^(ACCESS|ACL|TENANT|NO_PERMISSION)/.test(failure.code);
+}
+
 @Controller('instrumentation')
 export class TrackingController {
   @Action('create', { acl: 'public' })
@@ -83,8 +119,11 @@ export class TrackingController {
         );
         if (guarded !== undefined) await guarded;
         try {
-          customData[config.title] = await target.repository.count({ filter: target.filter });
+          customData[config.title] = await countVisibleRecords(ctx, target.collectionName, target.filter);
         } catch (error) {
+          // Authorization failures must escape the legacy database-error-to-zero fallback.
+          // 授权拒绝必须向上传播，不能被旧的数据库错误回退吞成零。
+          if (isAccessBoundaryFailure(error)) throw error;
           countFailed(error);
         }
       } else {

@@ -10,6 +10,7 @@ import {
   getExportTenantId,
   normalizeExportColumns,
 } from '../utils';
+import { copyExportQueryOptions, serializeExportQueryOptions } from '../utils/export-query-options';
 import { renderExportXlsx } from './render-xlsx';
 
 function uniqueTenantIds(ids?: Array<string | number>) {
@@ -53,10 +54,12 @@ export async function exportXlsx(ctx: Context, next: Next) {
   }
   const repository = ctx.db.getRepository<any>(resourceName, resourceOf) as Repository;
   const collection = repository.collection;
+  const repositoryQueryOptions = copyExportQueryOptions(ctx.state.repositoryQueryOptions);
   columns = filterExportColumnsByCollection(columns, collection);
   const appends = columns2Appends(columns, ctx);
   const count = await repository.count({
     filter,
+    ...repositoryQueryOptions,
     context: ctx,
   });
 
@@ -99,6 +102,7 @@ export async function exportXlsx(ctx: Context, next: Next) {
           appends,
           currentTenantId,
           tenantContext,
+          repositoryQueryOptions: serializeExportQueryOptions(repositoryQueryOptions),
           timezone: ctx.get('X-Timezone'),
         },
       });
@@ -119,6 +123,7 @@ export async function exportXlsx(ctx: Context, next: Next) {
     appends,
     except,
     sort,
+    ...repositoryQueryOptions,
     context: ctx,
   });
   await renderExportXlsx(ctx, { collection, columns, data, title, tenantId: currentTenantId });

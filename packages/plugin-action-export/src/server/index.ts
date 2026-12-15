@@ -16,6 +16,7 @@ import {
   getExportTenantId,
   normalizeExportColumns,
 } from './utils';
+import { restoreExportQueryOptions } from './utils/export-query-options';
 
 export {
   captureExportXlsxRequest,
@@ -236,6 +237,7 @@ export class ExportPlugin extends Plugin {
       timezone,
       currentTenantId,
       tenantContext: rawTenantContext,
+      repositoryQueryOptions: rawRepositoryQueryOptions,
     } = params;
     let columns = normalizeExportColumns(params?.columns);
     const repository = this.db.getRepository<any>(resourceName, resourceOf) as Repository;
@@ -247,6 +249,7 @@ export class ExportPlugin extends Plugin {
           state: tenantState,
         }
       : undefined;
+    const repositoryQueryOptions = restoreExportQueryOptions(rawRepositoryQueryOptions);
     const findOptions = applyTenantScopeToWorkerFindOptions(
       {
         filter,
@@ -254,6 +257,7 @@ export class ExportPlugin extends Plugin {
         appends,
         except,
         sort,
+        ...repositoryQueryOptions,
       },
       collection,
       tenantState,

@@ -3,9 +3,56 @@ import { createMockServer, type MockServer } from '@tachybase/test';
 import { describe, expect, it, vi } from 'vitest';
 
 import { uiSchemaActions } from '../actions/ui-schema-action';
-import { sanitizeAssociationDefaults } from '../utils/sanitize-association-defaults';
+import { resolveAssociationDisplayDefaults, sanitizeAssociationDefaults } from '../utils/sanitize-association-defaults';
 
 describe('sanitizeAssociationDefaults', () => {
+  it('preserves runtime variable defaults in display widgets without querying them as record identities', async () => {
+    const projects = { name: 'projects', getField: () => undefined };
+    const db = {
+      getCollection: (name: string) =>
+        name === 'records' ? { getField: () => ({ target: 'projects', targetKey: 'code' }) } : projects,
+    };
+    const schema = {
+      'x-collection-field': 'records.project',
+      'x-component-props': { mode: 'Picker', defaultValue: ['{{$user.project}}'] },
+      default: '{{$user.project}}',
+    };
+    const defaults: Parameters<typeof resolveAssociationDisplayDefaults>[0] = [];
+    const result = sanitizeAssociationDefaults(schema, db, undefined, 'main', (item) => defaults.push(item));
+    const read = vi.fn().mockResolvedValue(undefined);
+
+    await resolveAssociationDisplayDefaults(defaults, read);
+
+    expect(result).toEqual(schema);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('hydrates composed Picker defaults through authorized reads and removes denied defaults', async () => {
+    const projects = { name: 'projects', getField: () => undefined };
+    const db = {
+      getCollection: (name: string) =>
+        name === 'records' ? { getField: () => ({ target: 'projects', targetKey: 'code' }) } : projects,
+    };
+    const schema = {
+      'x-collection-field': 'records.project',
+      'x-component-props': { mode: 'Picker' },
+      allOf: [{ default: { code: 'allowed', name: 'stale' } }, { default: { code: 'denied', name: 'private' } }],
+    };
+    const defaults: Parameters<typeof resolveAssociationDisplayDefaults>[0] = [];
+    const result = sanitizeAssociationDefaults(schema, db, undefined, 'main', (item) => defaults.push(item));
+    const read = vi.fn(async (_source, _collection, _key, value) =>
+      value === 'allowed' ? { code: value, name: 'fresh authorized' } : undefined,
+    );
+
+    await resolveAssociationDisplayDefaults(defaults, read);
+
+    expect(result.allOf[0].default).toEqual({ code: 'allowed', name: 'fresh authorized' });
+    expect(result.allOf[1]).not.toHaveProperty('default');
+    expect(read).toHaveBeenCalledWith('main', 'projects', 'code', 'allowed');
+    expect(read).toHaveBeenCalledWith('main', 'projects', 'code', 'denied');
+    expect(schema.allOf[0].default.name).toBe('stale');
+  });
+
   it('resolves nested association paths, preserves object contracts and never substitutes id for a custom target key', () => {
     const projects = {
       getField: (name: string) => (name === 'owner' ? { target: 'users', targetKey: 'code' } : undefined),

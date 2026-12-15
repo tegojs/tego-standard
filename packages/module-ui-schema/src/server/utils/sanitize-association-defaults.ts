@@ -97,17 +97,20 @@ export function sanitizeAssociationDefaults<T>(
     inheritedTarget?: ReturnType<typeof getAssociationTarget>,
     inheritedObjectValue = true,
     inheritedInline = false,
+    inheritedMode?: string,
   ) => {
     if (!node || typeof node !== 'object') return;
     if (Array.isArray(node)) {
-      node.forEach((child) => visit(child, dataSource, inheritedTarget, inheritedObjectValue, inheritedInline));
+      node.forEach((child) =>
+        visit(child, dataSource, inheritedTarget, inheritedObjectValue, inheritedInline, inheritedMode),
+      );
       return;
     }
 
     const componentProps = node['x-component-props'];
     const objectValue = componentProps?.objectValue ?? inheritedObjectValue;
-    const inline =
-      ['Nester', 'SubTable', 'PopoverNester', 'DrawerSubTable'].includes(componentProps?.mode) || inheritedInline;
+    const mode = componentProps?.mode ?? inheritedMode;
+    const inline = ['Nester', 'SubTable', 'PopoverNester', 'DrawerSubTable'].includes(mode) || inheritedInline;
     dataSource = node['x-decorator-props']?.dataSource || componentProps?.dataSource || dataSource;
     // External sources must never fall back to a same-named main-source collection.
     const manager = dataSource === 'main' ? db : resolveDataSource?.(dataSource);
@@ -120,11 +123,7 @@ export function sanitizeAssociationDefaults<T>(
         const identity = toAssociationIdentity(owner[key], target, objectValue !== false, inline);
         if (identity === undefined) delete owner[key];
         else owner[key] = identity;
-        if (
-          identity !== undefined &&
-          componentProps?.mode &&
-          !['Select', 'CustomTitle'].includes(componentProps.mode)
-        ) {
+        if (identity !== undefined && mode && !['Select', 'CustomTitle'].includes(mode)) {
           collectDisplayDefault?.({
             owner,
             key,
@@ -153,6 +152,7 @@ export function sanitizeAssociationDefaults<T>(
         composition ? target : undefined,
         composition ? objectValue : true,
         composition && inline,
+        composition ? mode : undefined,
       );
     }
   };
@@ -179,6 +179,9 @@ export async function resolveAssociationDisplayDefaults(
         (item) => item !== undefined,
       );
     }
+    // Runtime expressions are evaluated by the client, after loading the schema.
+    // 运行时表达式由客户端加载 Schema 后解析，不能当作已有记录的标识查询。
+    if (typeof value === 'string' && /^\s*\{\{[\s\S]*\}\}\s*$/.test(value)) return value;
     if (typeof value === 'string' || typeof value === 'number') return readRecord(value, source, collection, key);
     if (value == null || typeof value !== 'object') return value;
     const identity = value[key];

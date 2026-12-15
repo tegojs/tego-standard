@@ -15,6 +15,49 @@ export interface Header {
   value: string;
 }
 
+const REDACTED_HEADER_VALUE = '[REDACTED]';
+const SENSITIVE_HEADER_NAME = /(?:authorization|cookie|api[-_]?key|access[-_]?token|auth[-_]?token|csrf|xsrf)/i;
+
+function redactHeaders(headers: any) {
+  const values = typeof headers?.toJSON === 'function' ? headers.toJSON() : headers;
+  if (Array.isArray(values)) {
+    return values.map((header) =>
+      header && typeof header === 'object' && SENSITIVE_HEADER_NAME.test(String(header.name))
+        ? { ...header, value: REDACTED_HEADER_VALUE }
+        : header,
+    );
+  }
+  if (!values || typeof values !== 'object') return values;
+  return Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [
+      name,
+      SENSITIVE_HEADER_NAME.test(name) ? REDACTED_HEADER_VALUE : value,
+    ]),
+  );
+}
+
+function redactRequestData(value: any): any {
+  if (Array.isArray(value)) return value.map(redactRequestData);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key,
+      key.toLowerCase() === 'headers' ? redactHeaders(item) : redactRequestData(item),
+    ]),
+  );
+}
+
+function loggedRequestParams(requestParams: any, actualHeaders: any) {
+  const redacted = redactRequestData(requestParams);
+  return {
+    ...redacted,
+    headers: {
+      ...redacted.headers,
+      ...redactHeaders(actualHeaders),
+    },
+  };
+}
+
 export function applyTenantContextHeader(
   headers: Header[] = [],
   requestUrl = '',
@@ -169,8 +212,8 @@ export default class extends Instruction {
       try {
         const response = await request(config, context);
         response.data = {
-          requestParams: { ...requestParams, headers: { ...requestParams.headers, ...response.config?.headers } },
           ...response.data,
+          requestParams: loggedRequestParams(requestParams, response.config?.headers),
         };
         return {
           status: JOB_STATUS.RESOLVED,
@@ -180,8 +223,8 @@ export default class extends Instruction {
         return {
           status: JOB_STATUS.FAILED,
           result: {
-            requestParams: { ...requestParams, headers: { ...requestParams.headers, ...error.config?.headers } },
-            error: error.isAxiosError ? error.toJSON() : error.message,
+            requestParams: loggedRequestParams(requestParams, error.config?.headers),
+            error: error.isAxiosError ? redactRequestData(error.toJSON()) : error.message,
           },
         };
       }
@@ -198,8 +241,8 @@ export default class extends Instruction {
     request(config, context)
       .then((response) => {
         response.data = {
-          requestParams: { ...requestParams, headers: { ...requestParams.headers, ...response.config?.headers } },
           ...response.data,
+          requestParams: loggedRequestParams(requestParams, response.config?.headers),
         };
         job.set({
           status: JOB_STATUS.RESOLVED,
@@ -210,8 +253,8 @@ export default class extends Instruction {
         job.set({
           status: JOB_STATUS.FAILED,
           result: {
-            requestParams: { ...requestParams, headers: { ...requestParams.headers, ...error.config?.headers } },
-            error: error.isAxiosError ? error.toJSON() : error.message,
+            requestParams: loggedRequestParams(requestParams, error.config?.headers),
+            error: error.isAxiosError ? redactRequestData(error.toJSON()) : error.message,
           },
         });
       })

@@ -57,10 +57,11 @@ describe('cron static schedule tenant context', () => {
     },
   );
 
-  it('triggers a tenant workflow once for each enabled tenant', async () => {
+  it('dispatches enabled tenants with inherited descendants and collection-specific legacy permissions', async () => {
     const workflow = {
       key: 'tenant-workflow',
-      getNodes: vi.fn().mockResolvedValue([{ config: { collection: 'contracts' } }]),
+      config: { collection: 'tenantCollectionA' },
+      getNodes: vi.fn().mockResolvedValue([{ config: { collection: 'tenantCollectionB' } }]),
     };
     const cronJob = model({
       id: 1,
@@ -75,9 +76,17 @@ describe('cron static schedule tenant context', () => {
       update: vi.fn(),
     });
     const tenants = [
-      model({ id: 'head-office', name: 'Head office', parentId: null, enabled: true }),
-      model({ id: 'branch', name: 'Branch', parentId: 'head-office', enabled: true }),
-      model({ id: 'disabled', name: 'Disabled', parentId: null, enabled: false }),
+      model({ id: 'root', name: 'Root', parentId: null, path: '/root/', enabled: true }),
+      model({ id: 'child', name: 'Child', parentId: 'root', path: '/root/child/', enabled: true }),
+      model({
+        id: 'grandchild',
+        name: 'Grandchild',
+        parentId: 'child',
+        path: '/root/child/grandchild/',
+        enabled: true,
+      }),
+      model({ id: 'unrelated', name: 'Unrelated', parentId: null, path: '/unrelated/', enabled: true }),
+      model({ id: 'disabled', name: 'Disabled', parentId: 'root', path: '/root/disabled/', enabled: false }),
     ];
     const triggerWorkflow = vi.fn().mockResolvedValue({
       execution: { status: EXECUTION_STATUS.RESOLVED },
@@ -85,7 +94,14 @@ describe('cron static schedule tenant context', () => {
     const repositories = {
       cronJobs: { findOne: vi.fn().mockResolvedValue(cronJob) },
       workflows: { findOne: vi.fn().mockResolvedValue(workflow) },
-      tenants: { find: vi.fn().mockResolvedValue(tenants.filter((tenant) => tenant.enabled)) },
+      tenants: {
+        find: vi.fn().mockResolvedValue(tenants.filter((tenant) => tenant.enabled)),
+        findOne: vi
+          .fn()
+          .mockImplementation(({ filter }) =>
+            Promise.resolve(tenants.find((tenant) => `${tenant.get('id')}` === `${filter.id}`)),
+          ),
+      },
     };
     const service = new StaticScheduleTrigger();
     Object.assign(service as any, {
@@ -100,10 +116,15 @@ describe('cron static schedule tenant context', () => {
               'main',
               {
                 collectionManager: {
-                  getCollection: (name: string) =>
-                    name === 'contracts'
-                      ? { options: { tenancy: 'tenantInherited', legacyDataTenantIds: ['head-office'] } }
-                      : null,
+                  getCollection: (name: string) => {
+                    if (name === 'tenantCollectionA') {
+                      return { options: { tenancy: 'tenantInherited', legacyDataTenantIds: ['grandchild'] } };
+                    }
+                    if (name === 'tenantCollectionB') {
+                      return { options: { tenancy: 'tenantScoped', legacyDataTenantIds: ['child'] } };
+                    }
+                    return null;
+                  },
                 },
               },
             ],
@@ -124,19 +145,19 @@ describe('cron static schedule tenant context', () => {
       useMaster: true,
       transaction: null,
     });
-    expect(triggerWorkflow).toHaveBeenCalledTimes(2);
+    expect(triggerWorkflow).toHaveBeenCalledTimes(4);
     const states = Object.fromEntries(
       triggerWorkflow.mock.calls.map((call) => [call[2].context.state.currentTenantId, call[2].context.state]),
     );
-    expect(Object.keys(states).sort()).toEqual(['branch', 'head-office']);
-    expect(states['head-office']).toMatchObject({
-      currentTenantDescendantIds: [],
-      workflowExcludeLegacyData: false,
-    });
-    expect(states['branch']).toMatchObject({
-      currentTenantDescendantIds: [],
-      workflowExcludeLegacyData: true,
-    });
+    expect(Object.keys(states).sort()).toEqual(['child', 'grandchild', 'root', 'unrelated']);
+    for (const state of Object.values(states)) {
+      expect(state.currentLegacyDataTenantIds).toEqual([]);
+      expect(state.workflowExcludeLegacyData).toBeUndefined();
+    }
+    expect(states.root.currentTenantDescendantIds).toEqual(['child', 'grandchild']);
+    expect(states.child.currentTenantDescendantIds).toEqual(['grandchild']);
+    expect(states.grandchild.currentTenantDescendantIds).toEqual([]);
+    expect(states.unrelated.currentTenantDescendantIds).toEqual([]);
   });
 
   it('triggers a workflow with shared collections only once without tenant context', async () => {

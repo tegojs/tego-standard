@@ -1,4 +1,4 @@
-import type { Context } from '@tego/server';
+import { parseCollectionName, type Context } from '@tego/server';
 
 import type { TransactionOptions } from 'sequelize';
 
@@ -1529,7 +1529,7 @@ export function applyTenantFilterToContext<TOptions extends Record<string, any>>
  */
 export async function getDescendantTenantIds(
   db: any,
-  tenantId: string,
+  tenantId: string | number,
   options: { enabledOnly?: boolean; transaction?: any; useMaster?: boolean } = {},
 ): Promise<string[]> {
   const repo = db?.getRepository?.('tenants');
@@ -1559,6 +1559,132 @@ export async function getDescendantTenantIds(
   });
 
   return descendants
-    .filter((tenant: any) => tenant.get('id') !== tenantId && tenant.get('path')?.startsWith(path))
+    .filter((tenant: any) => `${tenant.get('id')}` !== `${tenantId}` && tenant.get('path')?.startsWith(path))
     .map((tenant: any) => tenant.get('id'));
+}
+
+function collectAssociationTargetCollections(
+  dataSourceManager: any,
+  sourceCollectionName: string,
+  associationPaths: unknown,
+  collectionNames: Set<string>,
+) {
+  if (!Array.isArray(associationPaths)) return;
+
+  const [sourceDataSourceName, sourceName] = parseCollectionName(sourceCollectionName);
+  const sourceCollection = dataSourceManager?.dataSources
+    ?.get(sourceDataSourceName)
+    ?.collectionManager.getCollection(sourceName);
+  if (!sourceCollection) return;
+
+  for (const path of associationPaths) {
+    if (typeof path !== 'string') continue;
+
+    let collection = sourceCollection;
+    for (const associationName of path.split('.')) {
+      const targetName = collection?.getField?.(associationName)?.target;
+      if (typeof targetName !== 'string' || !targetName) break;
+
+      collectionNames.add(targetName);
+      const [dataSourceName, collectionName] = parseCollectionName(targetName);
+      collection = dataSourceManager?.dataSources?.get(dataSourceName)?.collectionManager.getCollection(collectionName);
+      if (!collection) break;
+    }
+  }
+}
+
+/**
+ * Builds tenant execution contexts for scheduled workflows and their enabled subworkflows.
+ * Each tenant-aware collection keeps its own legacy-data allowlist in runtime metadata.
+ */
+export async function getWorkflowTenantContexts(db: any, dataSourceManager: any, workflow: any) {
+  const collectionNames = new Set<string>();
+  const visitedWorkflows = new Set<string>();
+  const workflowRepository = db?.getRepository?.('workflows');
+
+  const collect = async (current: any) => {
+    const identity = current?.key ?? current?.id;
+    if (identity === null || identity === undefined || visitedWorkflows.has(`${identity}`)) return;
+    visitedWorkflows.add(`${identity}`);
+
+    if (typeof current.config?.collection === 'string') {
+      collectionNames.add(current.config.collection);
+      collectAssociationTargetCollections(
+        dataSourceManager,
+        current.config.collection,
+        current.config.appends,
+        collectionNames,
+      );
+    }
+
+    const nodes = await current.getNodes({ useMaster: true, transaction: null });
+    for (const node of nodes) {
+      if (typeof node.config?.collection === 'string') {
+        collectionNames.add(node.config.collection);
+        collectAssociationTargetCollections(
+          dataSourceManager,
+          node.config.collection,
+          [
+            ...(Array.isArray(node.config.appends) ? node.config.appends : []),
+            ...(Array.isArray(node.config.params?.appends) ? node.config.params.appends : []),
+            ...(typeof node.config.params?.summary === 'string' ? [node.config.params.summary] : []),
+          ],
+          collectionNames,
+        );
+      }
+    }
+
+    if (!workflowRepository) return;
+    for (const node of nodes) {
+      const childKey = node.type === 'trigger-instruction' ? node.config?.workflowKey : undefined;
+      if (typeof childKey !== 'string' || !childKey) continue;
+      const child = await workflowRepository.findOne({
+        filter: { key: childKey, enabled: true },
+        useMaster: true,
+        transaction: null,
+      });
+      if (child) await collect(child);
+    }
+  };
+
+  await collect(workflow);
+
+  const tenantCollections = Array.from(collectionNames)
+    .map((name) => {
+      const [dataSourceName, collectionName] = parseCollectionName(name);
+      return dataSourceManager?.dataSources?.get(dataSourceName)?.collectionManager.getCollection(collectionName);
+    })
+    .filter((collection) => TENANT_ENABLED_MODES.includes(collection?.options?.tenancy));
+
+  if (!tenantCollections.length) return [null];
+
+  const tenantRepository = db?.getRepository?.('tenants');
+  if (!tenantRepository) return [];
+  const tenants = await tenantRepository.find({
+    filter: { enabled: true },
+    useMaster: true,
+    transaction: null,
+  });
+  tenants.sort((left: any, right: any) => `${left.get('id')}`.localeCompare(`${right.get('id')}`));
+
+  const hasInheritedCollection = tenantCollections.some(
+    (collection) => collection.options?.tenancy === 'tenantInherited',
+  );
+  return Promise.all(
+    tenants.map(async (tenant: any) => {
+      const tenantId = tenant.get('id');
+      const currentTenantDescendantIds = hasInheritedCollection
+        ? await getDescendantTenantIds(db, tenantId, { enabledOnly: true, useMaster: true, transaction: null })
+        : [];
+      return {
+        state: {
+          currentTenant: tenant.toJSON(),
+          currentTenantId: tenantId,
+          currentTenantDescendantIds,
+          currentTenancyMode: hasInheritedCollection ? 'tenantInherited' : 'tenantScoped',
+          currentLegacyDataTenantIds: [],
+        },
+      };
+    }),
+  );
 }

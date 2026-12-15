@@ -46,6 +46,10 @@ export default class ScheduleTrigger extends Trigger {
       return false;
     }
     const conditions: Record<string, unknown> = { 'context.date': context.date };
+    if (workflow.config.mode === SCHEDULE_MODE.STATIC) {
+      const tenantState = (options as any).context?.state;
+      conditions.tenantId = tenantState?.currentTenant?.id ?? tenantState?.currentTenantId ?? null;
+    }
     if (workflow.config.mode === SCHEDULE_MODE.DATE_FIELD) {
       const [dataSourceName, collectionName] = parseCollectionName(workflow.config.collection);
       const collection = this.workflow.app.dataSourceManager.dataSources

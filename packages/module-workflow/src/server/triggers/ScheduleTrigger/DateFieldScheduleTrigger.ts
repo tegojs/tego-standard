@@ -164,6 +164,24 @@ function getBoundTenantContext(record) {
   return record.__workflowTenantContext;
 }
 
+function snapshotScheduleContext(context) {
+  const state = context?.state;
+  if (!state || typeof state !== 'object') {
+    return context;
+  }
+
+  return {
+    ...context,
+    state: {
+      ...state,
+      currentTenant: state.currentTenant ? { ...state.currentTenant } : state.currentTenant,
+      currentTenantDescendantIds: [...(state.currentTenantDescendantIds || [])],
+      currentLegacyDataTenantIds: [...(state.currentLegacyDataTenantIds || [])],
+      currentUser: state.currentUser ? { ...state.currentUser } : state.currentUser,
+    },
+  };
+}
+
 export default class ScheduleTrigger {
   events = new Map();
 
@@ -676,7 +694,9 @@ export default class ScheduleTrigger {
     const listener = async (data, { transaction, context }) => {
       const eventTime = new Date();
       const savedAt = data.get?.('updatedAt') ?? data.updatedAt ?? eventTime;
-      const tenantContext = context || (await buildEnabledTenantContext(this.workflow.app.db, collection, data));
+      const tenantContext = context
+        ? snapshotScheduleContext(context)
+        : await buildEnabledTenantContext(this.workflow.app.db, collection, data);
       if (
         !isCurrent() ||
         this.workflow.app.dataSourceManager.dataSources.get(dataSourceName) !== dataSource ||

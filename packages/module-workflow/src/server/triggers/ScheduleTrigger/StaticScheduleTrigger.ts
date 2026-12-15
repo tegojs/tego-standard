@@ -1,5 +1,6 @@
 import parser from 'cron-parser';
 
+import { getWorkflowTenantContexts } from '../../helpers/tenant-context';
 import type Plugin from '../../Plugin';
 import { parseDateWithoutMs, SCHEDULE_MODE } from './utils';
 
@@ -150,7 +151,31 @@ export default class StaticScheduleTrigger {
       return;
     }
 
-    this.workflow.trigger(current, { date: new Date(time) });
+    const tenantContexts = await getWorkflowTenantContexts(
+      this.workflow.app.db,
+      this.workflow.app.dataSourceManager,
+      current,
+    );
+    if (this.lifecycle !== lifecycle || this.cancellations.get(`${workflow.id}`) !== cancellation) {
+      return;
+    }
+
+    for (const context of tenantContexts) {
+      if (this.lifecycle !== lifecycle || this.cancellations.get(`${workflow.id}`) !== cancellation) {
+        return;
+      }
+      const event = { date: new Date(time), ...(context ? { state: context.state } : {}) };
+      try {
+        await this.workflow.trigger(current, event, { context });
+      } catch (error) {
+        this.workflow
+          .getLogger(workflow.id)
+          .error(
+            `failed to trigger static schedule for tenant [${context?.state?.currentTenantId ?? 'shared'}]`,
+            error,
+          );
+      }
+    }
 
     if (!current.config.repeat || (current.config.limit && current.allExecuted >= current.config.limit - 1)) {
       return;

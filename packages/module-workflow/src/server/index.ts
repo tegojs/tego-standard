@@ -1,7 +1,11 @@
 export * from './utils';
 export * from './constants';
 export type { WorkflowDataOperationAuthority } from './data-operation-authority';
-export { applyTenantFilterToContext, getDescendantTenantIds } from './helpers/tenant-context';
+export {
+  applyTenantFilterToContext,
+  getDescendantTenantIds,
+  getWorkflowTenantContexts,
+} from './helpers/tenant-context';
 export * from './instructions';
 export { Trigger } from './triggers';
 export { default as Processor } from './Processor';

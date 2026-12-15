@@ -1,5 +1,10 @@
-import { EXECUTION_STATUS, Processor, type PluginWorkflow } from '@tachybase/module-workflow';
-import { App, Application, Database, Db, Inject, InjectLog, Logger, parseCollectionName, Service } from '@tego/server';
+import {
+  EXECUTION_STATUS,
+  getWorkflowTenantContexts,
+  Processor,
+  type PluginWorkflow,
+} from '@tachybase/module-workflow';
+import { App, Application, Database, Db, Inject, InjectLog, Logger, Service } from '@tego/server';
 
 import parser from 'cron-parser';
 
@@ -9,7 +14,6 @@ import { parseDateWithoutMs } from '../utils';
 import { CronJobLock } from './CronJobLock';
 
 const MAX_SAFE_INTERVAL = 2147483647;
-const TENANT_ENABLED_MODES = new Set(['tenantScoped', 'tenantInherited']);
 
 function isSuccessfulProcess(process: Processor | null | void, acceptedAsync: boolean) {
   // Async trigger returns void after accepting an event; this counts dispatches, not eventual outcomes.
@@ -41,55 +45,6 @@ export class StaticScheduleTrigger {
   private timers: Map<string, NodeJS.Timeout | null> = new Map();
   private lifecycle = {};
   private cancellations = new Map<string, object>();
-
-  private async getTenantContexts(workflow) {
-    const nodes = await workflow.getNodes({ useMaster: true, transaction: null });
-    const collectionNames = new Set<string>();
-    if (workflow.config?.collection) {
-      collectionNames.add(workflow.config.collection);
-    }
-    for (const node of nodes) {
-      if (node.config?.collection) {
-        collectionNames.add(node.config.collection);
-      }
-    }
-
-    const tenantCollections = Array.from(collectionNames)
-      .map((name) => {
-        const [dataSourceName, collectionName] = parseCollectionName(name);
-        return this.app.dataSourceManager.dataSources
-          .get(dataSourceName)
-          ?.collectionManager.getCollection(collectionName);
-      })
-      .filter((collection) => TENANT_ENABLED_MODES.has(collection?.options?.tenancy));
-    if (!tenantCollections.length) {
-      return [null];
-    }
-
-    const tenants = await this.db.getRepository('tenants').find({
-      filter: { enabled: true },
-      useMaster: true,
-      transaction: null,
-    });
-    tenants.sort((left, right) => `${left.get('id')}`.localeCompare(`${right.get('id')}`));
-    const legacyDataTenant = tenants.find((tenant) => tenant.get('parentId') == null) ?? tenants[0];
-    const legacyDataTenantId = legacyDataTenant?.get('id');
-
-    return tenants.map((tenant) => {
-      const tenantId = tenant.get('id');
-      return {
-        state: {
-          currentTenant: tenant.toJSON(),
-          currentTenantId: tenantId,
-          currentTenantDescendantIds: [],
-          currentLegacyDataTenantIds: tenantCollections.flatMap(
-            (collection) => collection.options?.legacyDataTenantIds ?? [],
-          ),
-          workflowExcludeLegacyData: `${tenantId}` !== `${legacyDataTenantId}`,
-        },
-      };
-    });
-  }
 
   async load() {
     this.app.on('afterStart', async (app) => {
@@ -304,7 +259,7 @@ export class StaticScheduleTrigger {
       const successes: boolean[] = [];
       let cancelled = false;
       try {
-        const tenantContexts = await this.getTenantContexts(workflow);
+        const tenantContexts = await getWorkflowTenantContexts(this.db, this.app.dataSourceManager, workflow);
         if (!isCurrent()) {
           cancelled = true;
           return;

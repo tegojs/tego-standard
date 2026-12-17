@@ -7,7 +7,6 @@ import {
   useFormBlockProps,
   useRequest,
 } from '@tachybase/client';
-
 import { uid } from '@tego/client';
 
 //  发起人操作界面-添加卡片
@@ -52,6 +51,7 @@ export const ViewApplyFormAddBlock = ({ value, onChange }) => {
           WithdrawActionProvider,
           ProviderActionResubmit,
           ProviderActionReminder,
+          ProviderVoidAction: ({ children }) => children,
         }}
         scope={{
           useSubmit,
@@ -59,6 +59,7 @@ export const ViewApplyFormAddBlock = ({ value, onChange }) => {
           useFormBlockProps,
           useActionResubmit,
           useActionReminder,
+          useVoidAction: useSubmit,
         }}
       />
     </SchemaComponentProvider>

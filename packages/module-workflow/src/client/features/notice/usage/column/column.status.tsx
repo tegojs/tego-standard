@@ -38,6 +38,7 @@ export const approvalStatusOptions = [
   // { value: EXECUTION_STATUS.RETURNED, label: `{{t("Returned", { ns: "${NAMESPACE}" })}}`, color: 'purple' },
   { value: 2, label: `{{t("Approved", { ns: "${NAMESPACE}" })}}`, color: 'green' },
   { value: EXECUTION_STATUS.REJECTED, label: `{{t("Rejected", { ns: "${NAMESPACE}" })}}`, color: 'red' },
+  { value: EXECUTION_STATUS.VOIDED, label: `{{t("Voided", { ns: "${NAMESPACE}" })}}`, color: 'dimgray' },
   // { value: EXECUTION_STATUS.WITHDRAWN, label: `{{t("Withdrawn", { ns: "${NAMESPACE}" })}}` },
 ];
 const approvalStatusConfigObj = approvalStatusOptions.reduce(

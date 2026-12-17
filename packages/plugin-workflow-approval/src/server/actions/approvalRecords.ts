@@ -29,6 +29,7 @@ export const approvalRecords = {
                 APPROVAL_ACTION_STATUS.APPROVED,
                 APPROVAL_ACTION_STATUS.REJECTED,
                 APPROVAL_ACTION_STATUS.CANCELED,
+                APPROVAL_ACTION_STATUS.VOIDED,
               ],
             },
           },

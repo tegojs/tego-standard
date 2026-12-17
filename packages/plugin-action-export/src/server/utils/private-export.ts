@@ -4,8 +4,11 @@ import path from 'node:path';
 import type { Context, Repository } from '@tego/server';
 
 import { buildExportDownloadName, buildWorkerExportSavePath, getExportTenantId, sanitizeExportSegment } from '.';
-import { findExportRows } from './export-query-execution';
+import { exportDataHash } from './export-data-digest';
+import { iterateExportRows } from './export-query-execution';
 import { serializeExportQueryOptions } from './export-query-options';
+
+export { exportDataHash } from './export-data-digest';
 
 const DOWNLOAD_TTL = 15 * 60 * 1000;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -137,29 +140,6 @@ export function exportRequestHash(ctx: Context, options: Record<string, any>, co
   });
 }
 
-export function exportDataHash(rows: any[]) {
-  function normalizeRecord(record: Record<string, any>, model: any) {
-    const normalized = { ...record };
-    for (const [name, association] of Object.entries(model?.associations || {}) as Array<[string, any]>) {
-      const value = record[name];
-      if (Array.isArray(value)) {
-        normalized[name] = value
-          .map((child) => normalizeRecord(child, association.target))
-          .sort((a, b) => hash(a).localeCompare(hash(b)));
-      } else if (value && typeof value === 'object') {
-        normalized[name] = normalizeRecord(value, association.target);
-      }
-    }
-    return normalized;
-  }
-  return hash(
-    rows
-      .map((row) => normalizeRecord(row.toJSON(), row.constructor))
-      .map((row) => hash(row))
-      .sort(),
-  );
-}
-
 export async function createPrivateExport(
   ctx: Context,
   root: string,
@@ -177,7 +157,7 @@ export async function createPrivateExport(
     downloadName: `${buildExportDownloadName(title, current.tenantId)}.xlsx`,
     ...current,
     resourceName: ctx.action.resourceName,
-    dataSource: ctx.get('x-data-source') || 'main',
+    dataSource: ctx.dataSource?.name || 'main',
     resourceOf: ctx.action.resourceOf ?? null,
     requestHash: exportRequestHash(ctx, options, columns),
     expiresAt: Date.now() + DOWNLOAD_TTL,
@@ -216,7 +196,7 @@ export async function downloadPrivateExport(
     manifest.tenantId !== current.tenantId ||
     manifest.role !== current.role ||
     manifest.resourceName !== ctx.action.resourceName ||
-    manifest.dataSource !== (ctx.get('x-data-source') || 'main') ||
+    manifest.dataSource !== (ctx.dataSource?.name || 'main') ||
     String(manifest.resourceOf) !== String(ctx.action.resourceOf ?? null)
   )
     ctx.throw(404);
@@ -225,9 +205,8 @@ export async function downloadPrivateExport(
   // Revalidate the exact authorized projection before releasing a persisted snapshot.
   const file = artifactPath(root, manifest);
   try {
-    const rows = await findExportRows(repository, options);
     const snapshotHash = await readFile(`${file}.digest`, 'utf8');
-    if (snapshotHash !== exportDataHash(rows)) ctx.throw(409);
+    if (snapshotHash !== (await exportDataHash(iterateExportRows(repository, options)))) ctx.throw(409);
     const info = await lstat(file);
     if (!info.isFile() || info.isSymbolicLink()) ctx.throw(404);
     ctx.body = await readFile(file);
@@ -245,5 +224,5 @@ export async function downloadPrivateExport(
 
 /** Records the rows actually rendered by the worker, not a later read in the request process. */
 export async function writeExportDigest(file: string, rows: any[]) {
-  await writeFile(`${file}.digest`, exportDataHash(rows), { mode: 0o600, flag: 'wx' });
+  await writeFile(`${file}.digest`, await exportDataHash(rows), { mode: 0o600, flag: 'wx' });
 }

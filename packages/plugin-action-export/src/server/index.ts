@@ -245,13 +245,17 @@ export class ExportPlugin extends Plugin {
       appends,
       resourceName,
       resourceOf,
+      dataSource = 'main',
       timezone,
       currentTenantId,
       tenantContext: rawTenantContext,
       repositoryQueryOptions: rawRepositoryQueryOptions,
     } = params;
     let columns = normalizeExportColumns(params?.columns);
-    const repository = this.db.getRepository<any>(resourceName, resourceOf) as Repository;
+    const db =
+      dataSource === 'main' ? this.db : this.app.dataSourceManager.dataSources.get(dataSource)?.collectionManager?.db;
+    if (!db) throw new Error(`Export data source ${dataSource} is unavailable or does not support database exports`);
+    const repository = db.getRepository(resourceName, resourceOf) as Repository;
     const collection = repository.collection;
     const tenantState = buildWorkerTenantState(currentTenantId, rawTenantContext);
     const tenantId = getExportTenantId({ state: tenantState });
@@ -293,7 +297,7 @@ export class ExportPlugin extends Plugin {
       page++;
     }
     const collectionFields = columns.map((col) => collection.fields.get(col.dataIndex[0]));
-    const { rows, ranges } = await render({ columns, fields: collectionFields, data, utcOffset: timezone }, this.db);
+    const { rows, ranges } = await render({ columns, fields: collectionFields, data, utcOffset: timezone }, db);
     // TODO: 合并到render中处理
     if (timezone) {
       for (const data of rows) {

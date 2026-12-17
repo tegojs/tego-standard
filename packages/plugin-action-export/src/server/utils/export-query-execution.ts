@@ -98,6 +98,21 @@ export function findExportRows(repository: Repository, options: Record<string, a
   })();
 }
 
+/** Revalidates downloads a page at a time without retaining the complete authorized result set. */
+export async function* iterateExportRows(repository: Repository, options: Record<string, any>) {
+  const primaryKey = repository.collection.model?.primaryKeyAttribute;
+  if (!primaryKey) throw new TypeError('Private export validation requires a primary key');
+  const pageSize = 256;
+  let offset = 0;
+  while (true) {
+    // Root order does not affect the digest. A unique stable order prevents overlapping pages.
+    const page = await findExportRows(repository, { ...options, sort: [primaryKey], offset, limit: pageSize });
+    yield* page;
+    if (page.length < pageSize) return;
+    offset += pageSize;
+  }
+}
+
 /** Counts with the same parsed trusted constraints as the rows that will be exported. */
 export async function countExportRows(repository: Repository, options: Record<string, any>) {
   if (!hasTrustedQueryOptions(options)) return repository.count(options);

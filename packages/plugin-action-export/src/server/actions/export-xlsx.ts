@@ -56,11 +56,16 @@ export async function exportXlsx(ctx: Context, next: Next) {
     }
     throw error;
   }
-  const repository = ctx.db.getRepository<any>(resourceName, resourceOf) as Repository;
+  const dataSource = ctx.dataSource?.name || 'main';
+  const repository = (
+    ctx.dataSource
+      ? ctx.dataSource.collectionManager.getRepository(resourceName, resourceOf)
+      : ctx.db.getRepository<any>(resourceName, resourceOf)
+  ) as Repository;
   const collection = repository.collection;
   const repositoryQueryOptions = copyExportQueryOptions(ctx.state.repositoryQueryOptions);
   columns = filterExportColumnsByCollection(columns, collection);
-  const appends = columns2Appends(columns, ctx);
+  const appends = columns2Appends(columns, ctx, collection);
   const findOptions = { filter, fields, appends, except, sort, ...repositoryQueryOptions, context: ctx };
   if (ctx.action.params.downloadId !== undefined) {
     const plugin = (ctx.tego as Application).pm.get('action-export') as ExportPlugin;
@@ -117,6 +122,7 @@ export async function exportXlsx(ctx: Context, next: Next) {
           columns,
           resourceName,
           resourceOf,
+          dataSource,
           appends,
           currentTenantId,
           tenantContext,
@@ -150,7 +156,17 @@ export async function exportXlsx(ctx: Context, next: Next) {
     ...repositoryQueryOptions,
     context: ctx,
   });
-  await renderExportXlsx(ctx, { collection, columns, data, title, tenantId: currentTenantId });
+  await renderExportXlsx(
+    {
+      db: collection.db || ctx.db,
+      get: ctx.get.bind(ctx),
+      set: ctx.set.bind(ctx),
+      set body(value) {
+        ctx.body = value;
+      },
+    },
+    { collection, columns, data, title, tenantId: currentTenantId },
+  );
 
   await next();
 }

@@ -98,6 +98,33 @@ describe('private worker export downloads through the export authorization chain
     expect(readdirSync(path.join(folder, 'private')).length).toBeGreaterThan(0);
   });
 
+  it('revalidates a large artifact with bounded queries while detecting a change on a later page', async () => {
+    const collection = app.db.getCollection(collectionName);
+    await collection.model.bulkCreate(
+      Array.from({ length: 600 }, (_, index) => ({ title: `Bounded record ${index}`, tenantId: 'tenant-a' })),
+      { hooks: false },
+    );
+    const downloadId = await createExport();
+    const find = vi.spyOn(collection.repository, 'find');
+    const downloaded = await agent()
+      .resource(collectionName)
+      .export({ ...exportParams, downloadId });
+    expect(downloaded.status).toBe(200);
+    expect(find.mock.calls.length).toBeGreaterThan(1);
+    for (const [options] of find.mock.calls) {
+      expect(options.limit).toBeGreaterThan(0);
+      expect(options.limit).toBeLessThanOrEqual(256);
+    }
+    await collection.model.update(
+      { title: 'Changed on last page' },
+      { where: { title: 'Bounded record 599' }, hooks: false },
+    );
+    const denied = await agent()
+      .resource(collectionName)
+      .export({ ...exportParams, downloadId });
+    expect(denied.status).toBe(409);
+  });
+
   it('denies a prior artifact after export permission is revoked', async () => {
     const downloadId = await createExport();
     await app.db.getRepository('roles').update({ filterByTk: 'admin', values: { strategy: { actions: ['view'] } } });

@@ -1,4 +1,9 @@
-import { sqlBoundaryError, type SqlPlan, type SqlTable } from './tenant-boundary';
+import { quoteSqlIdentifier, sqlBoundaryError, type SqlPlan, type SqlTable } from './tenant-boundary';
+
+/** SQLite folds ASCII identifier letters, including names stored in foreign-key declarations. */
+function sqliteIdentifierKey(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
 
 /** Inspect the execution connection, since SQLite permits overriding builtins per connection. */
 export async function verifySqlFunctions(db: any, plan: SqlPlan, transaction: any) {
@@ -26,7 +31,8 @@ export async function verifySqlTables(db: any, plan: SqlPlan, transaction: any) 
     plan.assertCurrent();
     return rows as any[];
   };
-  const tables = [...new Map(plan.tables.map((table) => [`${table.schema}.${table.name}`, table])).values()];
+  const tableKey = (schema: string, name: string) => JSON.stringify([schema, name]);
+  const tables = [...new Map(plan.tables.map((table) => [tableKey(table.schema, table.name), table])).values()];
   const visited = new Set<string>();
   const collectionGuards: Array<() => void> = [];
   const assertPlanCurrent = plan.assertCurrent;
@@ -38,7 +44,10 @@ export async function verifySqlTables(db: any, plan: SqlPlan, transaction: any) 
     const candidates = [...db.collections.values()].filter((collection: any) => {
       const physical = collection.model.getTableName();
       return (
-        (typeof physical === 'string' ? physical : physical.tableName) === name &&
+        (dialect === 'sqlite'
+          ? sqliteIdentifierKey(typeof physical === 'string' ? physical : physical.tableName) ===
+            sqliteIdentifierKey(name)
+          : (typeof physical === 'string' ? physical : physical.tableName) === name) &&
         ((typeof physical === 'object' && physical.schema) ||
           (dialect === 'sqlite'
             ? 'main'
@@ -49,17 +58,29 @@ export async function verifySqlTables(db: any, plan: SqlPlan, transaction: any) 
     }) as any[];
     if (candidates.length !== 1) sqlBoundaryError('unconfigured foreign-key target');
     const collection = candidates[0];
+    const physical = collection.model.getTableName();
+    const physicalName = typeof physical === 'string' ? physical : physical.tableName;
+    const physicalSchema = (typeof physical === 'object' && physical.schema) || schema;
     const tenancy = collection.options.tenancy;
     if (tenancy != null && tenancy !== 'shared')
       sqlBoundaryError('foreign-key path reaches a tenant-aware or unknown collection');
     collectionGuards.push(() => {
-      if (db.collections.get(collection.name) !== collection || collection.options.tenancy !== tenancy)
+      const current = collection.model.getTableName();
+      if (
+        db.collections.get(collection.name) !== collection ||
+        collection.options.tenancy !== tenancy ||
+        (typeof current === 'string' ? current : current.tableName) !== physicalName ||
+        ((typeof current === 'object' && current.schema) || schema) !== physicalSchema
+      )
         sqlBoundaryError('foreign-key collection metadata changed');
     });
-    const quote = db.sequelize
-      .getQueryInterface()
-      .queryGenerator.quoteIdentifier.bind(db.sequelize.getQueryInterface().queryGenerator);
-    return { collection, schema, name, write, quoted: `${quote(schema)}.${quote(name)}` };
+    return {
+      collection,
+      schema: physicalSchema,
+      name: physicalName,
+      write,
+      quoted: `${quoteSqlIdentifier(dialect, physicalSchema)}.${quoteSqlIdentifier(dialect, physicalName)}`,
+    };
   }
   // A relation used as both source and target must receive the stronger write checks.
   for (const table of tables)
@@ -70,7 +91,7 @@ export async function verifySqlTables(db: any, plan: SqlPlan, transaction: any) 
   collectionGuards.forEach((guard) => guard());
 
   async function verify(table: SqlTable) {
-    const key = `${table.schema}.${table.name}.${table.write}`;
+    const key = JSON.stringify([table.schema, table.name, table.write]);
     if (visited.has(key)) return;
     visited.add(key);
     if (dialect === 'sqlite') await sqlite(table);
@@ -80,7 +101,7 @@ export async function verifySqlTables(db: any, plan: SqlPlan, transaction: any) 
 
   async function sqlite(table: SqlTable) {
     if (table.schema !== 'main') sqlBoundaryError('only the configured SQLite main schema is supported');
-    const rows = await query('SELECT type, sql FROM main.sqlite_master WHERE name = $1', [table.name]);
+    const rows = await query('SELECT type, sql FROM main.sqlite_master WHERE name = $1 COLLATE NOCASE', [table.name]);
     if (rows.length !== 1 || rows[0].type !== 'table' || !/^CREATE\s+TABLE\s/i.test(rows[0].sql || ''))
       sqlBoundaryError('views, virtual tables and missing base tables are unsupported');
     // Generated expressions/custom collations can execute application functions on SELECT too.
@@ -89,26 +110,26 @@ export async function verifySqlTables(db: any, plan: SqlPlan, transaction: any) 
       sqlBoundaryError('computed columns or custom collations are unsupported');
     if (!table.write) return;
     const triggers = await query(
-      "SELECT name FROM main.sqlite_master WHERE type = 'trigger' AND tbl_name = $1 UNION ALL SELECT name FROM sqlite_temp_master WHERE type = 'trigger' AND tbl_name = $1",
+      "SELECT name FROM main.sqlite_master WHERE type = 'trigger' AND tbl_name = $1 COLLATE NOCASE UNION ALL SELECT name FROM sqlite_temp_master WHERE type = 'trigger' AND tbl_name = $1 COLLATE NOCASE",
       [table.name],
     );
     if (triggers.length || /\bCHECK\s*\(|\bDEFAULT\s*\(/i.test(definition))
       sqlBoundaryError('write triggers, checks or expression defaults are unsupported');
-    const indexes = await query("SELECT sql FROM main.sqlite_master WHERE type = 'index' AND tbl_name = $1", [
-      table.name,
-    ]);
+    const indexes = await query(
+      "SELECT sql FROM main.sqlite_master WHERE type = 'index' AND tbl_name = $1 COLLATE NOCASE",
+      [table.name],
+    );
     if (indexes.some((index) => /\bCOLLATE\b/i.test(index.sql || '')))
       sqlBoundaryError('custom collations are unsupported');
     if (table.write && indexes.some((index) => /\bWHERE\b|\w\s*\([^)]*\(/i.test(index.sql || '')))
       sqlBoundaryError('expression and partial indexes are unsupported on writes');
     // Inspect both directions: cascading from a shared parent is an implicit tenant write.
     const all = await query("SELECT name FROM main.sqlite_master WHERE type = 'table'");
-    const generator = db.sequelize.getQueryInterface().queryGenerator;
     for (const row of all) {
-      const foreignKeys = await query(`PRAGMA main.foreign_key_list(${generator.quoteIdentifier(row.name)})`);
+      const foreignKeys = await query("SELECT * FROM pragma_foreign_key_list($1, 'main')", [row.name]);
       for (const key of foreignKeys) {
-        if (row.name === table.name) await verify(related('main', key.table));
-        if (key.table === table.name) {
+        if (sqliteIdentifierKey(row.name) === sqliteIdentifierKey(table.name)) await verify(related('main', key.table));
+        if (sqliteIdentifierKey(key.table) === sqliteIdentifierKey(table.name)) {
           const modifiesChild = [key.on_update, key.on_delete].some(
             (action) => !['NO ACTION', 'RESTRICT'].includes(action),
           );

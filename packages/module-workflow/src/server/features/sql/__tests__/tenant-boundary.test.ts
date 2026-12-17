@@ -28,6 +28,14 @@ describe('workflow SQL physical tenant boundary', () => {
       });
     }
     await db.sync();
+    db.collection({
+      name: 'sql_quoted_shared',
+      tableName: 'sql_sco`ped',
+      tenancy: 'shared',
+      timestamps: false,
+      fields: [{ name: 'label', type: 'string' }],
+    });
+    await db.sequelize.query('CREATE TABLE "sql_sco`ped" (id INTEGER PRIMARY KEY, label TEXT)');
     instruction = Object.create(SQLInstruction.prototype);
     instruction.workflow = app.pm.get('workflow');
   });
@@ -40,6 +48,8 @@ describe('workflow SQL physical tenant boundary', () => {
     }
     await db.getRepository('sql_shared').create({ values: { id: 1, label: 'public' } });
     await db.getRepository('sql_scoped').create({ values: { id: 1, label: 'private', tenantId: 'B' } });
+    await db.sequelize.query('DELETE FROM "sql_sco`ped"');
+    await db.sequelize.query('INSERT INTO "sql_sco`ped" VALUES (1, \'quoted public\')');
   });
 
   afterAll(() => app.destroy());
@@ -165,6 +175,78 @@ describe('workflow SQL physical tenant boundary', () => {
     } finally {
       spy.mockRestore();
       collection.options.tenancy = 'shared';
+    }
+  });
+
+  it('preserves embedded identifier quotes when reading a shared table', async () => {
+    expect((await run('SELECT label FROM "sql_sco`ped"')).result[0]).toEqual([{ label: 'quoted public' }]);
+    expect((await run('SELECT "q`uoted".label AS "l`abel" FROM "sql_sco`ped" AS "q`uoted"')).result[0]).toEqual([
+      { 'l`abel': 'quoted public' },
+    ]);
+  });
+
+  it.each(['UPDATE "sql_sco`ped" SET label = \'updated\' WHERE id = 1', 'DELETE FROM "sql_sco`ped" WHERE id = 1'])(
+    'writes to the verified quoted table without touching its tenant lookalike: %s',
+    async (sql) => {
+      await run(sql);
+      expect((await db.getRepository('sql_scoped').findOne())?.get('label')).toBe('private');
+    },
+  );
+
+  it.each([
+    ['CASCADE', 'NO ACTION', 'DELETE FROM sql_shared WHERE id = 1'],
+    ['SET NULL', 'NO ACTION', 'DELETE FROM sql_shared WHERE id = 1'],
+    ['NO ACTION', 'CASCADE', 'UPDATE sql_shared SET id = 9 WHERE id = 1'],
+    ['NO ACTION', 'SET NULL', 'UPDATE sql_shared SET id = 9 WHERE id = 1'],
+  ])('rejects tenant foreign-key effects despite parent-name casing (%s / %s)', async (onDelete, onUpdate, sql) => {
+    db.collection({ name: 'sql_case_child', tenancy: 'tenantScoped', timestamps: false });
+    await db.sequelize.query(
+      `CREATE TABLE sql_case_child (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES SQL_SHARED(id) ON DELETE ${onDelete} ON UPDATE ${onUpdate})`,
+    );
+    try {
+      await db.sequelize.query('INSERT INTO sql_case_child VALUES (1, 1)');
+      await expect(run(sql)).rejects.toThrow(/tenant-aware/);
+      expect(await db.getRepository('sql_shared').count({ filter: { id: 1 } })).toBe(1);
+      const [children] = await db.sequelize.query('SELECT parentId FROM sql_case_child');
+      expect(children).toEqual([{ parentId: 1 }]);
+    } finally {
+      await db.sequelize.query('DROP TABLE sql_case_child');
+      db.removeCollection('sql_case_child');
+    }
+  });
+
+  it('inspects foreign keys on a child whose name contains a quote', async () => {
+    db.collection({
+      name: 'sql_quoted_child',
+      tableName: 'sql_ten`ant_child',
+      tenancy: 'tenantScoped',
+      timestamps: false,
+    });
+    await db.sequelize.query(
+      'CREATE TABLE "sql_ten`ant_child" (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES sql_shared(id) ON DELETE CASCADE)',
+    );
+    try {
+      await db.sequelize.query('INSERT INTO "sql_ten`ant_child" VALUES (1, 1)');
+      await expect(run('DELETE FROM sql_shared WHERE id = 1')).rejects.toThrow(/tenant-aware/);
+      const [children] = await db.sequelize.query('SELECT parentId FROM "sql_ten`ant_child"');
+      expect(children).toEqual([{ parentId: 1 }]);
+    } finally {
+      await db.sequelize.query('DROP TABLE "sql_ten`ant_child"');
+    }
+  });
+
+  it('keeps case-insensitive foreign keys usable between shared tables', async () => {
+    db.collection({ name: 'sql_case_shared_child', tenancy: 'shared', timestamps: false });
+    await db.sequelize.query(
+      'CREATE TABLE sql_case_shared_child (id INTEGER PRIMARY KEY, parentId INTEGER REFERENCES SQL_SHARED(id) ON DELETE CASCADE)',
+    );
+    try {
+      await db.sequelize.query('INSERT INTO sql_case_shared_child VALUES (1, 1)');
+      await run('DELETE FROM sql_shared WHERE id = 1');
+      const [children] = await db.sequelize.query('SELECT * FROM sql_case_shared_child');
+      expect(children).toEqual([]);
+    } finally {
+      await db.sequelize.query('DROP TABLE sql_case_shared_child');
     }
   });
 });

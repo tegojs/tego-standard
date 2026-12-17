@@ -1,8 +1,28 @@
 import { Database } from '@tego/server';
 
 import SQLInstruction from '../SQLInstruction';
+import { quoteSqlIdentifier } from '../tenant-boundary';
 
 const port = Number(process.env.SQL_BOUNDARY_PG_PORT);
+
+describe('workflow SQL identifier quoting', () => {
+  it.each([
+    ['postgres', 'table"name', '"table""name"'],
+    ['sqlite', 'table`name', '`table``name`'],
+    ['mysql', 'table`name', '`table``name`'],
+    ['mariadb', 'table`name', '`table``name`'],
+  ])('escapes identifier delimiters for %s', (dialect, name, quoted) => {
+    expect(quoteSqlIdentifier(dialect, name)).toBe(quoted);
+  });
+
+  it.each(['', 'table\0name'])('rejects invalid identifiers: %s', (name) => {
+    expect(() => quoteSqlIdentifier('postgres', name)).toThrow(/invalid identifier/);
+  });
+
+  it('rejects unsupported SQL dialects', () => {
+    expect(() => quoteSqlIdentifier('oracle', 'table')).toThrow(/unsupported database dialect/);
+  });
+});
 
 describe.skipIf(!port)('workflow SQL PostgreSQL physical boundary', () => {
   let db;
@@ -85,6 +105,27 @@ describe.skipIf(!port)('workflow SQL PostgreSQL physical boundary', () => {
     ]) {
       await expect(run(sql)).rejects.toThrow(/SQL workflow/);
     }
+  });
+
+  it('preserves embedded quotes for the verified physical table and aliases', async () => {
+    db.collection({
+      name: 'sql_pg_quoted_shared',
+      tableName: 'sql_sco"ped',
+      schema: 'sql_boundary',
+      tenancy: 'shared',
+      timestamps: false,
+      fields: [{ name: 'label', type: 'string' }],
+    });
+    await db.sequelize.query('CREATE TABLE sql_boundary."sql_sco""ped" (id integer PRIMARY KEY, label text)');
+    await db.sequelize.query('INSERT INTO sql_boundary."sql_sco""ped" VALUES (1, \'quoted public\')');
+    expect((await run('SELECT "q""uoted".label AS "l""abel" FROM "sql_sco""ped" AS "q""uoted"')).result[0]).toEqual([
+      { 'l"abel': 'quoted public' },
+    ]);
+    await run('UPDATE "sql_sco""ped" SET label=\'updated\' WHERE id=1');
+    expect((await run('SELECT label FROM "sql_sco""ped"')).result[0]).toEqual([{ label: 'updated' }]);
+    await run('DELETE FROM "sql_sco""ped" WHERE id=1');
+    const [tenantRows] = await db.sequelize.query('SELECT label FROM sql_boundary.sql_scoped');
+    expect(tenantRows).toEqual([{ label: 'private' }]);
   });
 
   it('qualifies registered tables against search_path shadowing and rejects unregistered schemas', async () => {

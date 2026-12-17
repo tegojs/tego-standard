@@ -10,6 +10,14 @@ export function sqlBoundaryError(detail: string): never {
   );
 }
 
+/** Preserve identifier identity; ORM quoteIdentifier implementations may strip embedded quotes. */
+export function quoteSqlIdentifier(dialect: string, name: string): string {
+  if (!['postgres', 'sqlite', 'mysql', 'mariadb'].includes(dialect)) sqlBoundaryError('unsupported database dialect');
+  if (typeof name !== 'string' || !name || name.includes('\0')) sqlBoundaryError('invalid identifier');
+  const delimiter = dialect === 'postgres' ? '"' : '`';
+  return `${delimiter}${name.split(delimiter).join(delimiter + delimiter)}${delimiter}`;
+}
+
 export interface SqlTable {
   collection: any;
   schema: string;
@@ -136,11 +144,7 @@ function captureLiterals(sql: string) {
 export function assertSqlTenantBoundary(db: any, sql: string): SqlPlan {
   const dialect = db.sequelize.getDialect();
   if (!['postgres', 'sqlite', 'mysql', 'mariadb'].includes(dialect)) sqlBoundaryError('unsupported database dialect');
-  const generator = db.sequelize.getQueryInterface().queryGenerator;
-  const quote = (name: string) => {
-    if (typeof name !== 'string' || !name || name.includes('\0')) sqlBoundaryError('invalid identifier');
-    return generator.quoteIdentifier(name);
-  };
+  const quote = (name: string) => quoteSqlIdentifier(dialect, name);
   const { text, literals, identifiers } = captureLiterals(sql);
   let ast: any;
   try {

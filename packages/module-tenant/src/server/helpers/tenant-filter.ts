@@ -7,6 +7,7 @@ import { assertTenantViewConfiguration } from './tenant-view';
 type TenantFilterContext = {
   state?: Context['state'];
   action?: Pick<Context['action'], 'actionName' | 'params' | 'mergeParams'>;
+  body?: any;
 };
 
 type TenantFilterCollection = {
@@ -111,8 +112,11 @@ function getOrCreateAssociationInclude(includes: any[], name: string) {
     includes.push(include);
   }
 
-  // Tenant visibility limits the expanded value; it must not implicitly filter its parent row.
-  include.required = false;
+  // A newly added tenant include must not filter its parent. Preserve explicit or where-derived
+  // required semantics already supplied by trusted filters and authorization scopes.
+  if (include.required === undefined && !include.where) {
+    include.required = false;
+  }
   if (include.include) {
     include.include = cloneIncludes(include.include);
   }
@@ -261,6 +265,61 @@ export function applyTenantAssociationFilters<TOptions extends Record<string, an
   }
 
   return includes ? { ...options, include: includes } : options;
+}
+
+function associationValue(record: any, name: string) {
+  if (typeof record?.get === 'function') return record.get(name);
+  if (record?.dataValues && Object.hasOwn(record.dataValues, name)) return record.dataValues[name];
+  return record?.[name];
+}
+
+function setAssociationValue(record: any, name: string, value: any) {
+  if (typeof record?.setDataValue === 'function') record.setDataValue(name, value);
+  else if (record?.dataValues && Object.hasOwn(record.dataValues, name)) record.dataValues[name] = value;
+  else if (record && typeof record === 'object') record[name] = value;
+}
+
+function canReadAssociationRecord(record: any, target: TenantFilterCollection, state: TenantFilterContext['state']) {
+  const tenantId = getTenantId(state);
+  if (tenantId == null) return false;
+  const owner = associationValue(record, 'tenantId');
+  if (owner === undefined) return false;
+  if (owner === null)
+    return !state?.workflowExcludeLegacyData && canReadLegacyData(tenantId, target.options?.legacyDataTenantIds);
+  const readableTenantIds =
+    target.options?.tenancy === TENANT_INHERITED_MODE
+      ? [tenantId, ...(state?.currentTenantDescendantIds || [])]
+      : [tenantId];
+  return readableTenantIds.some((id) => `${id}` === `${owner}`);
+}
+
+/** Defense in depth for runtimes that ignore repositoryQueryOptions.includes. */
+export function filterTenantAssociationRows(ctx: TenantFilterContext, collection: TenantFilterCollection) {
+  if (!ctx.action || !ctx.body) return;
+  const paths = getAssociationPaths(ctx.action.params || {}, collection);
+  if (!paths.length) return;
+
+  const payload = Object.hasOwn(ctx.body, 'data') ? ctx.body.data : ctx.body;
+  const roots = Array.isArray(payload) ? payload : payload == null ? [] : [payload];
+  const filterPath = (record: any, current: TenantFilterCollection, parts: string[], index: number) => {
+    if (!record || typeof record !== 'object' || index >= parts.length) return;
+    const name = parts[index];
+    const target = getAssociationTarget(current, name);
+    if (!target) return;
+    const value = associationValue(record, name);
+    const rows = Array.isArray(value) ? value : value == null ? [] : [value];
+    const visible = TENANT_ENABLED_MODES.includes(target.options?.tenancy)
+      ? rows.filter((row) => canReadAssociationRecord(row, target, ctx.state))
+      : rows;
+    if (visible.length !== rows.length || Array.isArray(value))
+      setAssociationValue(record, name, Array.isArray(value) ? visible : (visible[0] ?? null));
+    for (const row of visible) filterPath(row, target, parts, index + 1);
+  };
+
+  for (const path of paths) {
+    const parts = path.split('.');
+    for (const root of roots) filterPath(root, collection, parts, 0);
+  }
 }
 
 export function isTenantReadAction(actionName: string) {

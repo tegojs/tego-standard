@@ -1,7 +1,10 @@
+import { Op } from '@tego/server';
+
 import applyTenantFilter, {
   applyLegacyTenantClaim,
   applyTenantAssociationFilters,
   applyTenantFilterToContext,
+  filterTenantAssociationRows,
 } from '../helpers/tenant-filter';
 
 describe('applyTenantFilter', () => {
@@ -524,6 +527,63 @@ describe('applyTenantFilter', () => {
     ]);
     expect(ctx.action.params.include).toBeUndefined();
     expect(ctx.action.mergeParams).not.toHaveBeenCalledWith(expect.objectContaining({ include: expect.anything() }));
+  });
+
+  it('preserves required trusted association filters while adding tenant visibility', () => {
+    const accessWhere = { status: 'visible' };
+    const targetWhere = { tenantId: 'tenant-a' };
+    const target = {
+      options: { tenancy: 'tenantScoped' },
+      repository: {
+        buildQueryOptions: vi.fn(() => ({ where: targetWhere })),
+      },
+    };
+    const collection = {
+      options: { tenancy: 'tenantScoped' },
+      model: { associations: { target: { target } } },
+      db: { modelCollection: { get: vi.fn(() => target) } },
+    };
+    const ctx = {
+      state: {
+        currentTenantId: 'tenant-a',
+        currentTenancyMode: 'tenantScoped',
+        repositoryQueryOptions: {
+          include: [{ association: 'target', required: true, where: accessWhere }],
+        },
+      },
+      action: {
+        actionName: 'get',
+        params: { appends: ['target'] },
+        mergeParams: vi.fn(),
+      },
+    };
+
+    applyTenantFilter(ctx as any, collection as any);
+
+    expect(ctx.state.repositoryQueryOptions.include[0]).toEqual({
+      association: 'target',
+      required: true,
+      where: { [Op.and]: [accessWhere, targetWhere] },
+    });
+  });
+
+  it('fails closed when an expanded tenant row omits its tenant ownership field', () => {
+    const target = {
+      options: { tenancy: 'tenantScoped', legacyDataTenantIds: ['tenant-a'] },
+    };
+    const collection = {
+      model: { associations: { target: { target } } },
+      db: { modelCollection: { get: () => target } },
+    };
+    const ctx = {
+      state: { currentTenantId: 'tenant-a' },
+      action: { params: { appends: ['target'] } },
+      body: { data: { target: { id: 1, title: 'ownership not selected' } } },
+    };
+
+    filterTenantAssociationRows(ctx as any, collection as any);
+
+    expect(ctx.body.data.target).toBeNull();
   });
 
   it('rejects an association to a view without an explicit tenant visibility setting', () => {

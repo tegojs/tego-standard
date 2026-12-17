@@ -28,6 +28,7 @@ import applyTenantFilter, {
   applyLegacyTenantClaim,
   applyTenantFilterToContext,
   applyUnassignedTenantReadFilter,
+  filterTenantAssociationRows,
   isTenantReadAction,
 } from './helpers/tenant-filter';
 import { moveTenantRecords } from './helpers/tenant-move';
@@ -1010,6 +1011,7 @@ export class PluginTenantServer extends Plugin {
       }
 
       await next();
+      filterTenantAssociationRows(ctx, collection);
     };
 
     this.app.resourcer.use(

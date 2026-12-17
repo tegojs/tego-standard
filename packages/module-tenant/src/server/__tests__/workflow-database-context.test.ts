@@ -191,7 +191,7 @@ describe('workflow code database write context', () => {
     }
   });
 
-  it('keeps shared bulkCreate and raw SQL behavior unchanged', async () => {
+  it('keeps shared bulkCreate but denies raw SQL from workflow scripts', async () => {
     const { job } = await execute(
       `
       await ctx.db.getModel('${sharedName}').bulkCreate([{ label: 'shared' }]);
@@ -199,9 +199,41 @@ describe('workflow code database write context', () => {
     `,
       { tenantId: null },
     );
-    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
-    expect(job.result[0]).toEqual([{ value: 1 }]);
+    expect(job.status).toBe(JOB_STATUS.ERROR);
     expect((await app.db.getCollection(sharedName).model.findOne()).get('label')).toBe('shared');
+  });
+
+  it('does not expose the original application database through script options', async () => {
+    await app.db
+      .getCollection(name)
+      .model.bulkCreate([{ label: 'foreign app database row', tenantId: 'B' }], { hooks: false });
+    const { job } = await execute(`return ctx.plugin.app.db.getCollection('${name}').model.destroy({ where: {} });`, {
+      directContext: true,
+    });
+
+    expect(job.status).toBe(JOB_STATUS.ERROR);
+    expect(await app.db.getCollection(name).model.count({ where: { tenantId: 'B' } })).toBe(1);
+  });
+
+  it('rejects raw SQL and unscoped model or repository methods from tenant workflows', async () => {
+    const model = app.db.getCollection(name).model;
+    await model.bulkCreate([{ label: 'foreign raw row', tenantId: 'B' }], { hooks: false });
+
+    const rawSql = await execute(`return ctx.db.sequelize.query('DELETE FROM "${name}"');`, { directContext: true });
+    expect(rawSql.job.status).toBe(JOB_STATUS.ERROR);
+    expect(await model.count({ where: { tenantId: 'B' } })).toBe(1);
+
+    const repositoryDestroy = await execute(`return ctx.db.getRepository('${name}').destroy({ filter: {} });`, {
+      directContext: true,
+    });
+    expect(repositoryDestroy.job.status).toBe(JOB_STATUS.ERROR);
+    expect(await model.count({ where: { tenantId: 'B' } })).toBe(1);
+
+    const modelDestroy = await execute(`return ctx.db.getModel('${name}').destroy({ where: {} });`, {
+      directContext: true,
+    });
+    expect(modelDestroy.job.status).toBe(JOB_STATUS.ERROR);
+    expect(await model.count({ where: { tenantId: 'B' } })).toBe(1);
   });
 
   it('rejects conflict-update bulkCreate rather than changing an existing foreign row', async () => {
@@ -301,5 +333,78 @@ describe('workflow code database write context', () => {
     );
     expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
     expect((await app.db.getCollection(name).model.findOne()).get('tenantId')).toBe('A');
+  });
+
+  it('does not let scripts mutate the saved tenant object used for subsequent reads', async () => {
+    await app.db
+      .getCollection(name)
+      .model.bulkCreate([{ label: 'foreign nested state', tenantId: 'B' }], { hooks: false });
+
+    const { job } = await execute(
+      `
+      ctx.httpContext.state.currentTenant.id = 'B';
+      return ctx.db.getRepository('${name}').find({});
+    `,
+      { sync: false, httpContext: false, directContext: true },
+    );
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.ERROR);
+    expect(JSON.stringify(job.result)).toMatch(/read only|readonly|Cannot assign to read only/i);
+    expect(
+      (await app.db.getCollection(name).model.findAll({ where: { tenantId: 'B' } })).map((row) => row.get('label')),
+    ).toEqual(['foreign nested state']);
+  });
+
+  it('removes ORM database references from repository, model, and nested association results', async () => {
+    const model = app.db.getCollection(name).model;
+    const [owner] = await model.bulkCreate([{ label: 'owned result instance', tenantId: 'A' }], { hooks: false });
+    await model.bulkCreate([{ label: 'foreign result instance', tenantId: 'B' }], { hooks: false });
+    await app.db
+      .getCollection(itemsName)
+      .model.bulkCreate([{ label: 'nested result instance', parentId: owner.id, tenantId: 'A' }], { hooks: false });
+
+    const { job } = await execute(
+      `
+      const repository = ctx.db.getRepository('${name}');
+      const created = await repository.create({ values: { label: 'created result instance' } });
+      const bulk = await ctx.db.getModel('${name}').bulkCreate([{ label: 'bulk result instance' }]);
+      const updated = await repository.update({
+        filterByTk: created.get('id'),
+        values: { label: 'updated result instance' },
+      });
+      const upserted = await repository.updateOrCreate({
+        values: { label: 'upserted result instance', recordKey: 'upsert-1' },
+        filterKeys: ['recordKey'],
+      });
+      const row = await repository.findOne({
+        filter: { label: 'owned result instance' },
+        appends: ['items'],
+      });
+      return [created, ...bulk, ...updated, upserted, row, ...(row.items || [])].map((record) => ({
+        databaseHidden: record.db === undefined,
+        staticDatabaseHidden: record.constructor?.database === undefined,
+        directLabel: record.label,
+        getLabel: record.get('label'),
+        dataLabel: record.getDataValue('label'),
+        jsonLabel: record.toJSON().label,
+      }));
+      `,
+      { sync: false, httpContext: false, directContext: true },
+    );
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toHaveLength(6);
+    expect(job.result.every((record) => record.databaseHidden && record.staticDatabaseHidden)).toBe(true);
+    expect(job.result.map((record) => record.directLabel)).toEqual([
+      'created result instance',
+      'bulk result instance',
+      'updated result instance',
+      'upserted result instance',
+      'owned result instance',
+      'nested result instance',
+    ]);
+    expect(job.result.map((record) => record.getLabel)).toEqual(job.result.map((record) => record.directLabel));
+    expect(job.result.map((record) => record.dataLabel)).toEqual(job.result.map((record) => record.directLabel));
+    expect(job.result.map((record) => record.jsonLabel)).toEqual(job.result.map((record) => record.directLabel));
   });
 });

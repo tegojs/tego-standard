@@ -1908,6 +1908,69 @@ describe('tenant resource guard', () => {
     expect(targetResponse.body.data).toBeNull();
   });
 
+  it('keeps a visible tenant association on a nested field projection', async () => {
+    app = await createTenantApp();
+    await app.db.getRepository('tenants').create({
+      values: [{ id: 'tenant-a', name: 'tenant-a', title: 'Tenant A' }],
+    });
+    const user = await app.db.getRepository('users').create({
+      values: {
+        username: 'tenant_projected_append_reader',
+        email: 'tenant-projected-append-reader@example.com',
+        phone: '10000000095',
+        password: '123456',
+        roles: ['root'],
+        tenants: ['tenant-a'],
+        defaultTenantId: 'tenant-a',
+      },
+    });
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_projected_append_targets',
+        tenancy: 'tenantScoped',
+        fields: [{ type: 'string', name: 'title' }],
+      },
+      context: {},
+    });
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_projected_append_sources',
+        tenancy: 'tenantScoped',
+        fields: [
+          { type: 'string', name: 'title' },
+          { type: 'belongsTo', name: 'target', target: 'tenant_projected_append_targets' },
+        ],
+      },
+      context: {},
+    });
+
+    const targetRepository = app.db.getRepository('tenant_projected_append_targets');
+    const target = await targetRepository.create({
+      values: { title: 'Visible target' },
+      context: tenantContext('tenant-a'),
+    });
+    const sourceCollection = app.db.getCollection('tenant_projected_append_sources');
+    const foreignKey = sourceCollection.model.associations.target.foreignKey;
+    const source = await sourceCollection.repository.create({
+      values: { title: 'Visible source', [foreignKey]: target.get('id') },
+      context: tenantContext('tenant-a'),
+    });
+
+    const response = await app
+      .agent()
+      .login(user)
+      .resource(sourceCollection.name)
+      .get({
+        filterByTk: source.get('id'),
+        appends: ['target'],
+        fields: ['id', 'target.title'],
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data?.target?.title).toBe('Visible target');
+    expect(response.body.data?.target?.tenantId).toBe('tenant-a');
+  });
+
   it('filters tenant-hidden targets from inherited legacy association sources', async () => {
     app = await createTenantApp();
     await app.db.getRepository('tenants').create({

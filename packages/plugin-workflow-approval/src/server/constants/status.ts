@@ -8,6 +8,7 @@ export const APPROVAL_STATUS = {
   RESUBMIT: 5,
   REJECTED: -1,
   ERROR: -2,
+  VOIDED: -3,
 };
 
 /** 审批执行的状态 */
@@ -18,4 +19,6 @@ export const APPROVAL_ACTION_STATUS = {
   APPROVED: 2,
   REJECTED: -1,
   CANCELED: -2,
+  WITHDRAWN: -3,
+  VOIDED: -4,
 };

@@ -40,6 +40,11 @@ export const approvalStatusEnums = [
     color: 'red',
   },
   {
+    value: APPROVAL_INITIATION_STATUS.VOIDED,
+    label: tval('Voided'),
+    color: 'dimgray',
+  },
+  {
     value: APPROVAL_INITIATION_STATUS.ERROR,
     label: tval('ERROR'),
     color: '#FF0000',

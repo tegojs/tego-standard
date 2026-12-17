@@ -1,7 +1,13 @@
 {
+  "Application voided": "Başvuru geçersiz kılındı",
+  "Application voided. Please refresh the page": "Başvuru geçersiz kılındı. Sayfayı yenileyin",
   "Approval workflow identifier is required": "Onay iş akışı tanımlayıcısı gereklidir",
+  "Failed to void application": "Başvuru geçersiz kılınamadı",
   "Submission succeeded, but post-processing failed": "Gönderildi, ancak son işlem başarısız",
   "Submit failed": "Gönderim başarısız",
   "Submit succeeded": "Gönderim başarılı",
-  "The tenant for this legacy approval could not be determined. Ask an administrator to check the linked record and its tenant before trying again.": "Bu eski onayın kiracısı belirlenemedi. Yeniden denemeden önce bir yöneticiden bağlı kaydı ve kiracısını kontrol etmesini isteyin."
+  "The tenant for this legacy approval could not be determined. Ask an administrator to check the linked record and its tenant before trying again.": "Bu eski onayın kiracısı belirlenemedi. Yeniden denemeden önce bir yöneticiden bağlı kaydı ve kiracısını kontrol etmesini isteyin.",
+  "Void application": "Başvuruyu geçersiz kıl",
+  "Void this approved application?": "Bu onaylanmış başvuru geçersiz kılınsın mı?",
+  "Voided": "Geçersiz kılındı"
 }

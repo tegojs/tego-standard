@@ -5,6 +5,7 @@ import { NAMESPACE } from '../../../locale';
 import { ApplyFormActionCommon } from './ApplyFormActionCommon';
 import { ApplyFormActionReminder } from './ApplyFormActionReminder';
 import { ApplyFormActionReSubmit } from './ApplyFormActionReSubmit';
+import { ApplyFormActionVoid } from './ApplyFormActionVoid';
 
 // 卡片-配置操作
 export const ApplyFormActionInitializer = new SchemaInitializer({
@@ -19,6 +20,12 @@ export const ApplyFormActionInitializer = new SchemaInitializer({
       action: APPROVAL_INITIATION_STATUS.SUBMITTED,
       actionProps: { type: 'primary' },
       disabled: true,
+    },
+    {
+      name: 'void',
+      type: 'item',
+      title: `{{t("Void application", { ns: "${NAMESPACE}" })}}`,
+      Component: ApplyFormActionVoid,
     },
     {
       name: 'save',
@@ -59,6 +66,12 @@ export const LauncherActionConfigInitializer = new SchemaInitializer({
       action: APPROVAL_INITIATION_STATUS.SUBMITTED,
       actionProps: { type: 'primary' },
       disabled: true,
+    },
+    {
+      name: 'void',
+      type: 'item',
+      title: `{{t("Void application", { ns: "${NAMESPACE}" })}}`,
+      Component: ApplyFormActionVoid,
     },
     {
       name: 'save',

@@ -31,6 +31,11 @@ export const approvalTodoStatusOptions = [
     value: APPROVAL_TODO_STATUS.WITHDRAWN,
     label: tval('Withdrawn'),
   },
+  {
+    value: APPROVAL_TODO_STATUS.VOIDED,
+    label: tval('Voided'),
+    color: 'dimgray',
+  },
 ];
 export const approvalTodoStatusMap = approvalTodoStatusOptions.reduce(
   (configMap, option) => ({

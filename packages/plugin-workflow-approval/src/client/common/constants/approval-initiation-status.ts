@@ -16,4 +16,6 @@ export const APPROVAL_INITIATION_STATUS = {
   REJECTED: -1,
   /** 异常 */
   ERROR: -2,
+  /** 作废 */
+  VOIDED: -3,
 };

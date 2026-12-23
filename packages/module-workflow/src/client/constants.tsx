@@ -23,6 +23,7 @@ export const EXECUTION_STATUS = {
   CANCELED: -4,
   REJECTED: -5,
   RETRY_NEEDED: -6,
+  VOIDED: -7,
 };
 
 export const ExecutionStatusOptions = [
@@ -88,6 +89,13 @@ export const ExecutionStatusOptions = [
     color: 'volcano',
     icon: <RedoOutlined />,
     description: `{{t("General failed but should do another try.", { ns: "${NAMESPACE}" })}}`,
+  },
+  {
+    value: EXECUTION_STATUS.VOIDED,
+    label: `{{t("Voided", { ns: "${NAMESPACE}" })}}`,
+    color: 'dimgray',
+    icon: <Icon type={'MinusOutlined'} />,
+    description: `{{t("Voided and no longer valid.", { ns: "${NAMESPACE}" })}}`,
   },
 ];
 

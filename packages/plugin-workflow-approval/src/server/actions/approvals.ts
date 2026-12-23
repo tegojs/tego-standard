@@ -19,6 +19,7 @@ import {
 } from '../helpers/participant-filter';
 import { applyTenantFilterToContext, withCurrentTenantFilter } from '../helpers/tenant-filter';
 import { getSummary, getWorkflowAppends, sendApprovalMessage, serializeError } from '../tools';
+import { voidApproval } from './void';
 
 const APPROVAL_COMMIT_UNCERTAIN_MESSAGE =
   'Approval commit outcome is uncertain; the external business record was retained';
@@ -390,6 +391,7 @@ async function createAcrossSequelize(options: CrossSequelizeCreationOptions) {
  * Handles the approvals resource action.
  */
 export const approvals = {
+  void: voidApproval,
   async create(ctx, next, assertBusinessWrite?: (request: ApprovalBusinessWriteRequest) => Promise<void>) {
     const { status, collectionName, data, workflowId, workflowKey, isCopy, copyAssociationValues } =
       ctx.action.params.values ?? {};

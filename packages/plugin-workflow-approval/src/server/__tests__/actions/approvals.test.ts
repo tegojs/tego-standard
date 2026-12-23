@@ -626,6 +626,38 @@ describe('workflow approval actions', () => {
     expect(serialized).toContain('shared-execution-snapshot');
   });
 
+  it('voids approved applications through the registered resource action', async () => {
+    const workflow = await createApprovalWorkflow();
+    const approval = await db.getRepository('approvals').create({
+      values: {
+        collectionName,
+        workflowId: workflow.id,
+        status: APPROVAL_STATUS.APPROVED,
+        data: {},
+        createdById: currentUser.id,
+      },
+    });
+    const record = await db.getRepository('approvalRecords').create({
+      values: {
+        approvalId: approval.id,
+        workflowId: workflow.id,
+        status: APPROVAL_ACTION_STATUS.APPROVED,
+        userId: currentUser.id,
+      },
+    });
+    const response = await agent.resource('approvals').void({ filterByTk: approval.id });
+    expect(response.status).toBe(200);
+    expect((await approval.reload()).status).toBe(APPROVAL_STATUS.VOIDED);
+    expect((await record.reload()).workflowId).toBeNull();
+    const copies = await db.getRepository('approvalRecords').find({
+      filter: { approvalId: approval.id, status: APPROVAL_ACTION_STATUS.VOIDED },
+    });
+    expect(copies).toHaveLength(1);
+    expect(copies[0].workflowId).toBe(workflow.id);
+    const repeated = await agent.resource('approvals').void({ filterByTk: approval.id });
+    expect(repeated.status).toBe(409);
+  });
+
   it('uses model dataValues when plain serialization fails for an association model', async () => {
     const workflow = await workflowModel.create({
       enabled: true,

@@ -23,40 +23,45 @@ import {
   useWithdrawAction,
   WithdrawActionProvider,
 } from '../../../../common';
+import { APPROVAL_INITIATION_STATUS } from '../../../../common/constants/approval-initiation-status';
 import { ProviderApplyActionStatus } from '../../../../common/contexts/ApplyActionStatus.provider';
 import { getSchemaCheckContent } from './CheckContent.schema';
+import { VoidActionContext } from './VoidApprovalButton';
 
 export const ViewCheckContent = (props) => {
-  const { approval, workflow } = props;
+  const { approval, workflow, onVoided } = props;
   const { actionEnabled } = useContext(ContextWithActionEnabled);
 
   const schema = getSchemaCheckContent({ approval, workflow, needHideProcess: actionEnabled });
 
   return (
-    <SchemaComponent
-      schema={schema}
-      components={{
-        SchemaComponentProvider,
-        RemoteSchemaComponent,
-        SchemaComponentContextProvider,
-        FormBlockProvider,
-        ActionBarProvider,
-        ApplyActionStatusProvider: ProviderApplyActionStatus,
-        WithdrawActionProvider,
-        DetailsBlockProvider,
-        ProviderActionResubmit,
-        ProviderActionReminder,
-      }}
-      scope={{
-        useForm,
-        useSubmit: useSubmitUpdate,
-        useFormBlockProps,
-        useDetailsBlockProps: useFormBlockContext,
-        useWithdrawAction,
-        useDestroyAction,
-        useActionResubmit,
-        useActionReminder,
-      }}
-    />
+    <VoidActionContext.Provider value={{ approval, onVoided }}>
+      <SchemaComponent
+        schema={schema}
+        components={{
+          SchemaComponentProvider,
+          RemoteSchemaComponent,
+          SchemaComponentContextProvider,
+          FormBlockProvider,
+          ActionBarProvider:
+            approval.status === APPROVAL_INITIATION_STATUS.APPROVED ? ({ children }) => children : ActionBarProvider,
+          ApplyActionStatusProvider: ProviderApplyActionStatus,
+          WithdrawActionProvider,
+          DetailsBlockProvider,
+          ProviderActionResubmit,
+          ProviderActionReminder,
+        }}
+        scope={{
+          useForm,
+          useSubmit: useSubmitUpdate,
+          useFormBlockProps,
+          useDetailsBlockProps: useFormBlockContext,
+          useWithdrawAction,
+          useDestroyAction,
+          useActionResubmit,
+          useActionReminder,
+        }}
+      />
+    </VoidActionContext.Provider>
   );
 };

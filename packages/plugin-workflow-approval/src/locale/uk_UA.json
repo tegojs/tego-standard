@@ -1,7 +1,13 @@
 {
+  "Application voided": "Заявку анульовано",
+  "Application voided. Please refresh the page": "Заявку анульовано. Оновіть сторінку",
   "Approval workflow identifier is required": "Потрібен ідентифікатор процесу погодження",
+  "Failed to void application": "Не вдалося анулювати заявку",
   "Submission succeeded, but post-processing failed": "Надіслано, але постобробка не вдалася",
   "Submit failed": "Не вдалося надіслати",
   "Submit succeeded": "Надіслано успішно",
-  "The tenant for this legacy approval could not be determined. Ask an administrator to check the linked record and its tenant before trying again.": "Не вдалося визначити орендаря цього старого погодження. Попросіть адміністратора перевірити пов’язаний запис і його орендаря, а потім повторіть спробу."
+  "The tenant for this legacy approval could not be determined. Ask an administrator to check the linked record and its tenant before trying again.": "Не вдалося визначити орендаря цього старого погодження. Попросіть адміністратора перевірити пов’язаний запис і його орендаря, а потім повторіть спробу.",
+  "Void application": "Анулювати заявку",
+  "Void this approved application?": "Анулювати цю схвалену заявку?",
+  "Voided": "Анульовано"
 }

@@ -7,7 +7,7 @@ import { ViewCheckContent } from './CheckContent.view';
 
 export const CheckContent = () => {
   const { id } = useRecord();
-  const { loading, data } = useRequest(
+  const { loading, data, refresh } = useRequest(
     {
       resource: 'approvalExecutions',
       action: 'get',
@@ -48,7 +48,7 @@ export const CheckContent = () => {
   const { workflow } = approval || {};
   return (
     <ProviderCheckContent params={{ workflow, approval, execution, approvalValue }}>
-      <ViewCheckContent approval={approval} workflow={workflow} />
+      <ViewCheckContent approval={approval} workflow={workflow} onVoided={refresh} />
     </ProviderCheckContent>
   );
 };

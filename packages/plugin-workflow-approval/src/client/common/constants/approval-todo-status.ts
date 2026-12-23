@@ -16,4 +16,6 @@ export const APPROVAL_TODO_STATUS = {
   CANCELED: -2,
   /** 撤回 */
   WITHDRAWN: -3,
+  /** 作废 */
+  VOIDED: -4,
 };

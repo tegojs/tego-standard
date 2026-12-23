@@ -15,8 +15,9 @@ export const ProviderActionReminder = (props) => {
   const isDraft = status === APPROVAL_INITIATION_STATUS.DRAFT;
   const isReturned = status === APPROVAL_INITIATION_STATUS.RETURNED;
   const isApproved = status === APPROVAL_INITIATION_STATUS.APPROVED;
+  const isVoided = status === APPROVAL_INITIATION_STATUS.VOIDED;
 
-  if (isSameId && !isDraft && !isReturned && !isApproved && isSameExecutionId) {
+  if (isSameId && !isDraft && !isReturned && !isApproved && !isVoided && isSameExecutionId) {
     return props.children;
   }
 

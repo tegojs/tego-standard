@@ -567,6 +567,36 @@ describe('applyTenantFilter', () => {
     });
   });
 
+  it('does not inspect association filters for a resource without collection metadata', () => {
+    const ctx = {
+      state: { currentTenantId: 'tenant-a' },
+      action: { params: { filter: { tenantId: 'tenant-a' } } },
+      body: { data: [{ total: 2 }] },
+    };
+
+    expect(() => filterTenantAssociationRows(ctx as any, undefined)).not.toThrow();
+    expect(ctx.body.data).toEqual([{ total: 2 }]);
+  });
+
+  it('preserves immutable association results when every row is visible', () => {
+    const target = { options: { tenancy: 'tenantScoped' } };
+    const collection = {
+      model: { associations: { targets: { target } } },
+      db: { modelCollection: { get: () => target } },
+    };
+    const targets = Object.freeze([Object.freeze({ id: 1, tenantId: 'tenant-a' })]);
+    const data = Object.freeze({ id: 1, targets });
+    const ctx = {
+      state: { currentTenantId: 'tenant-a' },
+      action: { params: { appends: ['targets'] } },
+      body: { data },
+    };
+
+    expect(() => filterTenantAssociationRows(ctx as any, collection as any)).not.toThrow();
+    expect(ctx.body.data).toBe(data);
+    expect(ctx.body.data.targets).toBe(targets);
+  });
+
   it('fails closed when an expanded tenant row omits its tenant ownership field', () => {
     const target = {
       options: { tenancy: 'tenantScoped', legacyDataTenantIds: ['tenant-a'] },

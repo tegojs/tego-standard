@@ -294,8 +294,8 @@ function canReadAssociationRecord(record: any, target: TenantFilterCollection, s
 }
 
 /** Defense in depth for runtimes that ignore repositoryQueryOptions.includes. */
-export function filterTenantAssociationRows(ctx: TenantFilterContext, collection: TenantFilterCollection) {
-  if (!ctx.action || !ctx.body) return;
+export function filterTenantAssociationRows(ctx: TenantFilterContext, collection?: TenantFilterCollection) {
+  if (!collection || !ctx.action || !ctx.body) return;
   const paths = getAssociationPaths(ctx.action.params || {}, collection);
   if (!paths.length) return;
 
@@ -311,7 +311,7 @@ export function filterTenantAssociationRows(ctx: TenantFilterContext, collection
     const visible = TENANT_ENABLED_MODES.includes(target.options?.tenancy)
       ? rows.filter((row) => canReadAssociationRecord(row, target, ctx.state))
       : rows;
-    if (visible.length !== rows.length || Array.isArray(value))
+    if (visible.length !== rows.length)
       setAssociationValue(record, name, Array.isArray(value) ? visible : (visible[0] ?? null));
     for (const row of visible) filterPath(row, target, parts, index + 1);
   };

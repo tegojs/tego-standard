@@ -293,7 +293,7 @@ function canReadAssociationRecord(record: any, target: TenantFilterCollection, s
   return readableTenantIds.some((id) => `${id}` === `${owner}`);
 }
 
-/** Defense in depth for runtimes that ignore repositoryQueryOptions.includes. */
+/** Defense in depth for runtimes that ignore repositoryQueryOptions.includes; skips equal immutable associations. */
 export function filterTenantAssociationRows(ctx: TenantFilterContext, collection?: TenantFilterCollection) {
   if (!collection || !ctx.action || !ctx.body) return;
   const paths = getAssociationPaths(ctx.action.params || {}, collection);

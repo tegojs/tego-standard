@@ -567,7 +567,7 @@ describe('applyTenantFilter', () => {
     });
   });
 
-  it('does not inspect association filters for a resource without collection metadata', () => {
+  it('skips association filtering for resources without collection metadata', () => {
     const ctx = {
       state: { currentTenantId: 'tenant-a' },
       action: { params: { filter: { tenantId: 'tenant-a' } } },
@@ -578,7 +578,7 @@ describe('applyTenantFilter', () => {
     expect(ctx.body.data).toEqual([{ total: 2 }]);
   });
 
-  it('preserves immutable association results when every row is visible', () => {
+  it('preserves already-visible immutable association results', () => {
     const target = { options: { tenancy: 'tenantScoped' } };
     const collection = {
       model: { associations: { targets: { target } } },

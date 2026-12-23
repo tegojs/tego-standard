@@ -430,10 +430,12 @@ describe.skipIf(!coreAvailable)('export rows over real HTTP resources', () => {
     it('keeps the real response untouched until the rendered file passes its final lifecycle check', async () => {
       const formatting = await duringNameFormatting(async (ctx) => adapter.release(ctx));
       const original = { marker: 'not a file' };
-      let observed: { body: unknown; disposition: string } | undefined;
+      let originalDisposition: string | undefined;
+      let observed: { body: unknown; disposition: string | undefined } | undefined;
       await registerExportPlugin({
         exportResolver: () => async (ctx: Context & { permission: unknown }) => {
           ctx.body = original;
+          originalDisposition = ctx.response.get('content-disposition');
           try {
             await scopedFile(ctx);
           } catch (error) {
@@ -446,7 +448,7 @@ describe.skipIf(!coreAvailable)('export rows over real HTTP resources', () => {
         const response = await pageFileRequest({ columns: ['name'] });
         expect(response.status).toBe(400);
         expect(observed?.body).toBe(original);
-        expect(observed?.disposition).toBe('');
+        expect(observed?.disposition).toBe(originalDisposition);
         expect(response.headers).not.toHaveProperty('content-disposition');
       } finally {
         formatting.mockRestore();

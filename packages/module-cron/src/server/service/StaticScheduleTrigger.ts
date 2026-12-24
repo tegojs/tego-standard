@@ -322,7 +322,7 @@ export class StaticScheduleTrigger {
         return;
       }
       if (expectedWorkflowKey !== undefined && cronJob.workflowKey !== expectedWorkflowKey) {
-        await occurrences.destroy({ filterByTk: eventKey });
+        await occurrences.destroy({ filter: { id: eventKey, workflowKey: expectedWorkflowKey } });
         this.logger.info(`cronJobs [${cronJobId}] skipped: workflow binding changed before execution`);
         retireTimer();
         return;

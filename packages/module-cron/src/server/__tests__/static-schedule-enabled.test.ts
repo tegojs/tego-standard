@@ -206,6 +206,34 @@ describe('cron state at dispatch', () => {
     }
   });
 
+  it('preserves a successor handoff when a timer for the old binding fires', async () => {
+    const { workflow, repository, cronJob, service } = await createFixture();
+    const due = Math.floor(Date.now() / 1000) * 1000 - 10000;
+    const successor = await app.db.getRepository('workflows').create({
+      values: { type: workflow.type, config: workflow.config, enabled: true },
+    });
+    const eventKey = `${cronJob.id}@${due}`;
+    await repository.update({ filterByTk: cronJob.id, values: { workflowKey: successor.key } });
+    await app.db.getRepository('cronJobOccurrences').create({
+      values: {
+        id: eventKey,
+        cronJobId: cronJob.id,
+        time: due,
+        workflowKey: successor.key,
+        workflowId: successor.id,
+      },
+    });
+
+    await service.trigger(cronJob.id, due, workflow.key, true);
+
+    expect(await app.db.getRepository('cronJobOccurrences').findOne({ filterByTk: eventKey })).toMatchObject({
+      workflowKey: successor.key,
+      workflowId: successor.id,
+    });
+    expect(await workflow.countExecutions()).toBe(0);
+    expect(await successor.countExecutions()).toBe(0);
+  });
+
   it('skips a job disabled while its real cache lock is being acquired and allows a later enabled call', async () => {
     const { workflow, repository, cronJob, lock, service } = await createFixture();
     const time = Math.floor(Date.now() / 1000) * 1000;

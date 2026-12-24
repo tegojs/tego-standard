@@ -1,5 +1,7 @@
 import { App, Application, Cache, InjectLog, Logger, Service } from '@tego/server';
 
+export const CRON_JOB_LOCK_TTL = 5 * 60 * 1000;
+
 /**
  * 基于缓存的分布式锁实现，用于防止定时任务在分布式环境下重复执行
  */
@@ -14,7 +16,7 @@ export class CronJobLock {
   private cache: Cache;
   private readonly LOCK_PREFIX = 'cron-job:lock:';
   // 锁的默认 TTL 为 5 分钟，防止锁无法释放
-  private readonly DEFAULT_LOCK_TTL = 5 * 60 * 1000;
+  private readonly DEFAULT_LOCK_TTL = CRON_JOB_LOCK_TTL;
   // 当前节点的唯一标识，在初始化时生成一次
   private readonly nodeId: string;
 
@@ -88,13 +90,15 @@ export class CronJobLock {
    * @param cronJobId 任务 ID
    * @param scheduledTime 计划执行时间戳
    */
-  async release(cronJobId: number, scheduledTime: number): Promise<void> {
+  async release(cronJobId: number, scheduledTime: number): Promise<boolean> {
     const lockKey = this.getLockKey(cronJobId, scheduledTime);
     try {
       await this.cache.del(lockKey);
       this.logger.debug(`Lock released for cron job ${cronJobId} at ${scheduledTime}`);
+      return true;
     } catch (error) {
       this.logger.error(`Failed to release lock for cron job ${cronJobId}: ${error.message}`);
+      return false;
     }
   }
 

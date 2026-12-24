@@ -424,9 +424,7 @@ export default class PluginWorkflowServer extends Plugin {
         clearTimeout(this.queueDiscoveryRetryTimer);
         this.queueDiscoveryRetryTimer = null;
       }
-      if (this.events.length || this.preparing) {
-        await this.prepare();
-      }
+      await this.drainQueuedEvents();
       if (this.executing) {
         await this.executing;
       }
@@ -668,6 +666,19 @@ export default class PluginWorkflowServer extends Plugin {
     execution.workflow = workflow;
 
     return execution;
+  }
+
+  private async drainQueuedEvents() {
+    while (this.preparing) {
+      await this.preparing;
+    }
+
+    while (this.events.length) {
+      await this.prepare();
+      while (this.preparing) {
+        await this.preparing;
+      }
+    }
   }
 
   private prepare = () => {

@@ -2,6 +2,7 @@ import { EXECUTION_STATUS, PluginWorkflow } from '@tachybase/module-workflow';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { CRON_JOB_LOCK_TTL } from '../service/CronJobLock';
 import { StaticScheduleTrigger } from '../service/StaticScheduleTrigger';
 
 function model(values: Record<string, any>) {
@@ -160,7 +161,10 @@ describe('cron static schedule tenant context', () => {
     expect(states.unrelated.currentTenantDescendantIds).toEqual([]);
   });
 
-  it('retries tenant discovery failures without consuming the cron occurrence', async () => {
+  it.each([
+    { releaseResult: true, retryDelay: 1000 },
+    { releaseResult: false, retryDelay: CRON_JOB_LOCK_TTL + 1000 },
+  ])('retries discovery failures after lock release: $releaseResult', async ({ releaseResult, retryDelay }) => {
     const due = Date.now();
     const workflow = {
       key: 'tenant-workflow',
@@ -173,9 +177,15 @@ describe('cron static schedule tenant context', () => {
       repeat: null,
       limit: 1,
       limitExecuted: 0,
-    });
+    }) as any;
     Object.assign(cronJob, { increment: vi.fn(), update: vi.fn() });
     const plugin = { isReady: true, isWorkflowSync: () => true, trigger: vi.fn() };
+    let releaseLock!: () => void;
+    let lockReleaseResult = true;
+    const lockRelease = new Promise<boolean>((resolve) => {
+      releaseLock = () => resolve(lockReleaseResult);
+    });
+    const release = vi.fn(() => lockRelease);
     const service = new StaticScheduleTrigger();
     Object.assign(service as any, {
       app: { pm: { get: () => plugin } },
@@ -187,16 +197,66 @@ describe('cron static schedule tenant context', () => {
           })[name],
       },
       logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-      cronJobLock: { acquire: vi.fn().mockResolvedValue(true), release: vi.fn() },
+      cronJobLock: { acquire: vi.fn().mockResolvedValue(true), release },
     });
     const schedule = vi.spyOn(service, 'schedule').mockImplementation(() => {});
 
-    await service.trigger(cronJob.id, due);
+    const triggering = service.trigger(cronJob.id, due);
+    await vi.waitFor(() => expect(release).toHaveBeenCalledWith(cronJob.id, due));
+    expect(schedule).not.toHaveBeenCalled();
+    lockReleaseResult = releaseResult;
+    releaseLock();
+    await triggering;
 
     expect(cronJob.increment).not.toHaveBeenCalled();
     expect(cronJob.update).not.toHaveBeenCalled();
     expect(plugin.trigger).not.toHaveBeenCalled();
-    expect(schedule).toHaveBeenCalledWith(cronJob, due, true, 1000);
+    expect(schedule).toHaveBeenCalledWith(cronJob, due, true, retryDelay, workflow.key);
+  });
+
+  it('preserves the workflow binding across long-delay timer rescheduling', async () => {
+    vi.useFakeTimers();
+    try {
+      const workflowKey = 'scheduled-workflow';
+      const cronJob = model({ id: 6, workflowKey: 'updated-workflow' });
+      const service = new StaticScheduleTrigger();
+      const due = Date.now() + 2 ** 31;
+
+      service.schedule(cronJob as any, due, true, 0, workflowKey);
+      const reschedule = vi.spyOn(service, 'schedule').mockImplementation(() => {});
+
+      await vi.advanceTimersByTimeAsync(2 ** 31 - 1);
+
+      expect(reschedule).toHaveBeenCalledWith(cronJob, due, true, 0, workflowKey);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not retry a due occurrence after its workflow binding changes', async () => {
+    const due = Date.now();
+    const workflow = { key: 'new-workflow', getNodes: vi.fn().mockResolvedValue([]) };
+    const cronJob = model({ id: 5, workflowKey: workflow.key, enabled: true }) as any;
+    const workflowFindOne = vi.fn().mockResolvedValue(workflow);
+    const service = new StaticScheduleTrigger();
+    Object.assign(service as any, {
+      db: {
+        getRepository: (name) =>
+          ({
+            cronJobs: { findOne: vi.fn().mockResolvedValue(cronJob) },
+            workflows: { findOne: workflowFindOne },
+          })[name],
+      },
+      logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+      cronJobLock: { acquire: vi.fn().mockResolvedValue(true), release: vi.fn().mockResolvedValue(undefined) },
+    });
+    const schedule = vi.spyOn(service, 'schedule').mockImplementation(() => {});
+
+    await service.trigger(cronJob.id, due, 'old-workflow');
+
+    expect(workflowFindOne).not.toHaveBeenCalled();
+    expect(schedule).not.toHaveBeenCalled();
+    expect((StaticScheduleTrigger as any).inspectFields).toContain('workflowKey');
   });
 
   it('triggers a workflow with shared collections only once without tenant context', async () => {

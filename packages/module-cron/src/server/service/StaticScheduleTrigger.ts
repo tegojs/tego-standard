@@ -11,7 +11,7 @@ import parser from 'cron-parser';
 import { DATABASE_CRON_JOBS, SCHEDULE_MODE } from '../../constants';
 import { CronJobModel } from '../model/CronJobModel';
 import { parseDateWithoutMs } from '../utils';
-import { CronJobLock } from './CronJobLock';
+import { CRON_JOB_LOCK_TTL, CronJobLock } from './CronJobLock';
 
 const MAX_SAFE_INTERVAL = 2147483647;
 
@@ -29,7 +29,16 @@ function isSuccessfulProcess(process: Processor | null | void, acceptedAsync: bo
 
 @Service()
 export class StaticScheduleTrigger {
-  private static readonly inspectFields = ['startsOn', 'mode', 'endsOn', 'repeat', 'limit', 'enabled', 'limitExecuted'];
+  private static readonly inspectFields = [
+    'startsOn',
+    'mode',
+    'endsOn',
+    'repeat',
+    'limit',
+    'enabled',
+    'limitExecuted',
+    'workflowKey',
+  ];
   @App()
   private app: Application;
 
@@ -180,7 +189,13 @@ export class StaticScheduleTrigger {
     }
   }
 
-  schedule(cronJob: CronJobModel, nextTime: number, toggle = true, retryDelay = 0) {
+  schedule(
+    cronJob: CronJobModel,
+    nextTime: number,
+    toggle = true,
+    retryDelay = 0,
+    expectedWorkflowKey = cronJob.workflowKey,
+  ) {
     if (toggle) {
       const key = `${cronJob.id}@${nextTime}`;
       if (!this.timers.has(key)) {
@@ -190,11 +205,14 @@ export class StaticScheduleTrigger {
             key,
             setTimeout(() => {
               this.timers.delete(key);
-              this.schedule(cronJob, nextTime);
+              this.schedule(cronJob, nextTime, true, 0, expectedWorkflowKey);
             }, MAX_SAFE_INTERVAL),
           );
         } else {
-          this.timers.set(key, setTimeout(this.trigger.bind(this, cronJob.id, nextTime), interval));
+          this.timers.set(
+            key,
+            setTimeout(() => this.trigger(cronJob.id, nextTime, expectedWorkflowKey), interval),
+          );
         }
       }
     } else {
@@ -207,7 +225,7 @@ export class StaticScheduleTrigger {
     }
   }
 
-  async trigger(cronJobId: number, time: number) {
+  async trigger(cronJobId: number, time: number, expectedWorkflowKey?: string) {
     const eventKey = `${cronJobId}@${time}`;
     const timer = this.timers.get(eventKey);
     const retireTimer = () => {
@@ -217,6 +235,8 @@ export class StaticScheduleTrigger {
     const cancellation = this.cancellations.get(`${cronJobId}`);
     const isCurrent = () => lifecycle === this.lifecycle && cancellation === this.cancellations.get(`${cronJobId}`);
     let lockAcquired = false;
+    let retryCronJob: CronJobModel | undefined;
+    let retryWorkflowKey: string | undefined;
 
     try {
       // 尝试获取分布式锁，防止多节点重复执行
@@ -237,6 +257,11 @@ export class StaticScheduleTrigger {
 
       if (!cronJob || !cronJob.enabled) {
         this.logger.warn(`Scheduled cron job ${cronJobId} is missing or disabled`);
+        retireTimer();
+        return;
+      }
+      if (expectedWorkflowKey !== undefined && cronJob.workflowKey !== expectedWorkflowKey) {
+        this.logger.info(`cronJobs [${cronJobId}] skipped: workflow binding changed before execution`);
         retireTimer();
         return;
       }
@@ -299,7 +324,8 @@ export class StaticScheduleTrigger {
       } finally {
         if (!cancelled) {
           if (retryOccurrence) {
-            this.schedule(cronJob, time, true, 1000);
+            retryCronJob = cronJob;
+            retryWorkflowKey = expectedWorkflowKey ?? cronJob.workflowKey;
           } else {
             const allProcessesSucceeded = successes.length > 0 && successes.every(Boolean);
             if (!error && allProcessesSucceeded) {
@@ -322,7 +348,18 @@ export class StaticScheduleTrigger {
     } finally {
       if (lockAcquired) {
         retireTimer();
-        await this.cronJobLock.release(cronJobId, time);
+        const released = await this.cronJobLock.release(cronJobId, time);
+        if (retryCronJob && retryWorkflowKey !== undefined && isCurrent()) {
+          this.schedule(
+            retryCronJob,
+            time,
+            true,
+            released === false ? CRON_JOB_LOCK_TTL + 1000 : 1000,
+            retryWorkflowKey,
+          );
+        }
+      } else if (retryCronJob && retryWorkflowKey !== undefined && isCurrent()) {
+        this.schedule(retryCronJob, time, true, 1000, retryWorkflowKey);
       }
     }
   }

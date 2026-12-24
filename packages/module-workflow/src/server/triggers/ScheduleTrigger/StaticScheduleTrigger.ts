@@ -276,7 +276,6 @@ export default class StaticScheduleTrigger {
   }
 
   async trigger(workflow, time) {
-    const repeatFrom = new Date(Math.max(Date.now(), new Date(time).getTime()));
     this.timers.delete(`${workflow.id}@${time}`);
 
     const cancellation = this.cancellations.get(`${workflow.id}`);
@@ -360,6 +359,10 @@ export default class StaticScheduleTrigger {
         };
         if (this.getNextTime(planned, new Date(time - 1)) !== time || state.lastTime >= time) return;
         const tenantContexts = await getWorkflowTenantContexts(db, this.workflow.app.dataSourceManager, current);
+        if (tenantContexts.length === 0) {
+          retry = true;
+          return;
+        }
         for (const context of tenantContexts) {
           if (!active()) throw new Error('Static schedule cancelled before confirmation');
           const event = { date: new Date(time), ...(context ? { state: context.state } : {}) };
@@ -424,7 +427,7 @@ export default class StaticScheduleTrigger {
           if (retry) {
             this.schedule(current, time, true, 1000);
           } else if (current.config.repeat) {
-            const nextTime = this.getNextTime(current, repeatFrom, true);
+            const nextTime = this.getNextTime(current, new Date(time), true);
             if (nextTime) this.schedule(current, nextTime);
           }
         }

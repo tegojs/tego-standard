@@ -171,7 +171,6 @@ export class StaticScheduleTrigger {
         .find({ filter: { cancelled: false }, useMaster: true, transaction: null });
       const ids = new Set<string>();
       for (const occurrence of pending) {
-        ids.add(String(occurrence.cronJobId));
         const cancellation = this.cancellations.get(String(occurrence.cronJobId));
         const cronJob = await this.db.getRepository(DATABASE_CRON_JOBS).findOne({
           filterByTk: occurrence.cronJobId,
@@ -184,6 +183,7 @@ export class StaticScheduleTrigger {
           await occurrence.destroy();
           continue;
         }
+        ids.add(String(occurrence.cronJobId));
         this.schedule(cronJob, Number(occurrence.time), true, 1000, occurrence.workflowKey, true);
       }
       return ids;

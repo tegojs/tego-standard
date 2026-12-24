@@ -62,6 +62,36 @@ describe('static schedule durable occurrence limits and recovery', () => {
     expect(await current.countExecutions()).toBe(1);
   });
 
+  it('keeps an occurrence pending when tenant discovery returns no enabled receivers', async () => {
+    vi.mocked(getWorkflowTenantContexts).mockResolvedValueOnce([]).mockResolvedValueOnce([null]);
+
+    await scheduler.trigger(current, due);
+
+    expect((await stored())?.count ?? 0).toBe(0);
+    expect((await stored()).pendingOccurrence).toMatchObject({ time: due, workflowId: current.id });
+    expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ id: current.id }), due, true, 1000);
+
+    await scheduler.trigger(current, due);
+
+    expect((await stored()).count).toBe(1);
+    expect(await current.countExecutions()).toBe(1);
+  });
+
+  it('catches up missed repeat times after a pending occurrence succeeds', async () => {
+    const recoveryTime = Math.floor((Date.now() - 5000) / 1000) * 1000;
+    await current.update({
+      config: { ...current.config, startsOn: new Date(recoveryTime).toISOString(), repeat: 2000, limit: 2 },
+    });
+    vi.mocked(getWorkflowTenantContexts).mockRejectedValueOnce(new Error('tenant query unavailable'));
+
+    await scheduler.trigger(current, recoveryTime);
+    schedule.mockClear();
+    await scheduler.trigger(current, recoveryTime);
+
+    expect((await stored()).count).toBe(1);
+    expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ id: current.id }), recoveryTime + 2000);
+  });
+
   it.each([
     { label: 'one-time', repeat: false },
     { label: 'repeating', repeat: 3600000 },

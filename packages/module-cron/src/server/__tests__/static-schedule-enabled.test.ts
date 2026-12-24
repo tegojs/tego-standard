@@ -206,6 +206,37 @@ describe('cron state at dispatch', () => {
     }
   });
 
+  it('does not let a stale handoff suppress startup scheduling for the current workflow binding', async () => {
+    const { workflow, repository, cronJob, service } = await createFixture();
+    const successor = await app.db.getRepository('workflows').create({
+      values: { type: workflow.type, config: workflow.config, enabled: true },
+    });
+    const nextTime = Math.floor(Date.now() / 1000) * 1000 + 10000;
+    const staleTime = nextTime - 20000;
+    await repository.update({
+      filterByTk: cronJob.id,
+      values: { workflowKey: successor.key, startsOn: new Date(nextTime), repeat: '' },
+    });
+    await app.db.getRepository('cronJobOccurrences').create({
+      values: {
+        id: `${cronJob.id}@${staleTime}`,
+        cronJobId: cronJob.id,
+        time: staleTime,
+        workflowKey: workflow.key,
+        workflowId: workflow.id,
+      },
+    });
+    const schedule = vi.spyOn(service, 'schedule');
+
+    const pending = await (service as any).recoverPending();
+    const current = await repository.findOne({ filterByTk: cronJob.id });
+    service.inspect([current].filter((job) => !pending.has(String(job.id))));
+
+    expect(pending.has(String(cronJob.id))).toBe(false);
+    expect(await app.db.getRepository('cronJobOccurrences').count()).toBe(0);
+    expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ id: cronJob.id }), nextTime, true);
+  });
+
   it('preserves a successor handoff when a timer for the old binding fires', async () => {
     const { workflow, repository, cronJob, service } = await createFixture();
     const due = Math.floor(Date.now() / 1000) * 1000 - 10000;

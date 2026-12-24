@@ -1903,7 +1903,8 @@ describe('tenant resource guard', () => {
     });
 
     expect(sourceResponse.status).toBe(200);
-    expect(sourceResponse.body.data?.target ?? null).toBeNull();
+    expect(sourceResponse.body.data.id).toBe(legacySource.get('id'));
+    expect(sourceResponse.body.data.target).toBeNull();
     expect(targetResponse.status).toBe(200);
     expect(targetResponse.body.data).toBeNull();
   });
@@ -2034,7 +2035,8 @@ describe('tenant resource guard', () => {
     });
 
     expect(sourceResponse.status).toBe(200);
-    expect(sourceResponse.body.data?.target ?? null).toBeNull();
+    expect(sourceResponse.body.data.id).toBe(legacySource.get('id'));
+    expect(sourceResponse.body.data.target).toBeNull();
     expect(targetResponse.status).toBe(200);
     expect(targetResponse.body.data).toBeNull();
   });

@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/plugin-otp",
   "displayName": "Verification",
-  "version": "1.6.69",
+  "version": "1.6.70",
   "description": "verification setting.",
   "keywords": [
     "Authentication"

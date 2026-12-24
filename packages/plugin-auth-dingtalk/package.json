@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/plugin-auth-dingtalk",
   "displayName": "Auth: Ding Talk",
-  "version": "1.6.69",
+  "version": "1.6.70",
   "description": "dingding authentication.",
   "keywords": [
     "Authentication"

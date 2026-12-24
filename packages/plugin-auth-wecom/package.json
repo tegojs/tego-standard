@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/plugin-auth-wecom",
   "displayName": "Auth: WeCom",
-  "version": "1.6.69",
+  "version": "1.6.70",
   "description": "work WeChat authentication.",
   "keywords": [
     "Authentication"

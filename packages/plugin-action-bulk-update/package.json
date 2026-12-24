@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/plugin-action-bulk-update",
   "displayName": "Action: Batch update",
-  "version": "1.6.69",
+  "version": "1.6.70",
   "description": "Batch update all records or selected records.",
   "keywords": [
     "Actions"

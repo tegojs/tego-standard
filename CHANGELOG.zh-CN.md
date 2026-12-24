@@ -9,6 +9,19 @@
 
 
 
+## [1.6.70] - 2026-12-24
+
+### ✨ 新增
+
+- add a “Voided” status to the approval workflow ([#431](https://github.com/tegojs/tego-standard/pull/431)) (@dududuna)
+- **tenant**: add tenant access control across platform resources ([#423](https://github.com/tegojs/tego-standard/pull/423)) (@TomyJan)
+
+### 🐛 修复
+
+- **tenant**: harden tenant boundaries across workflows and exports ([#432](https://github.com/tegojs/tego-standard/pull/432)) (@TomyJan)
+- update SQL node trigger permissions; ([#429](https://github.com/tegojs/tego-standard/pull/429)) (@dududuna)
+- set quick launch default value ([#430](https://github.com/tegojs/tego-standard/pull/430)) (@dududuna)
+
 ## [1.6.69] - 2026-12-14
 
 ### ✨ 新增
@@ -3926,7 +3939,8 @@
 - 更新自述文件 ([#1595](https://github.com/tegojs/tego-standard/pull/1595)) (@sealday)
 
 
-[未发布]: https://github.com/tegojs/tego-standard/compare/v1.6.69...HEAD
+[未发布]: https://github.com/tegojs/tego-standard/compare/v1.6.70...HEAD
+[1.6.70]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.70
 [1.6.69]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.69
 [1.6.69-alpha.1]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.69-alpha.1
 [1.6.68]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.68

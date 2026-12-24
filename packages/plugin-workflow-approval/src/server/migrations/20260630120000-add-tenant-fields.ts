@@ -51,7 +51,7 @@ async function addIndexIfMissing(queryInterface: any, tableName: string, columnN
   }
 }
 
-async function backfillApprovalTenantIds(db: any) {
+export async function backfillApprovalTenantIds(db: any) {
   const approvals = getRegisteredModel(db, 'approvals');
   const tenants = getRegisteredModel(db, 'tenants');
   if (!approvals || !tenants) return;

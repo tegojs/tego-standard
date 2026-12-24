@@ -653,6 +653,44 @@ export default class PluginWorkflowServer extends Plugin {
         },
       );
 
+      if (workflow.type === 'schedule') {
+        // Current writes are known executions, not missed static occurrences. Keep
+        // their watermark even when execution retention removes the individual rows.
+        const versions = await (<typeof WorkflowModel>workflow.constructor).findAll({
+          where: { key: workflow.key },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+        const allExecutedByVersion = Object.fromEntries(
+          versions.map((version) => [String(version.id), workflow.allExecuted]),
+        );
+        for (const version of versions) {
+          const state = version.options?.staticSchedule;
+          if (!state?.allExecutedByVersion) continue;
+          // Preserve any genuinely unaccounted older-scheduler usage before advancing.
+          const legacyCount = Math.max(
+            0,
+            ...versions.map((item) => {
+              const previous = state.allExecutedByVersion[String(item.id)];
+              return previous === undefined ? 0 : Number(workflow.allExecuted || 0) - 1 - Number(previous || 0);
+            }),
+          );
+          await version.update(
+            {
+              options: {
+                ...version.options,
+                staticSchedule: {
+                  ...state,
+                  count: Number(state.count || 0) + legacyCount,
+                  allExecutedByVersion,
+                },
+              },
+            },
+            { transaction, hooks: false, silent: true },
+          );
+        }
+      }
+
       if (!sameTransaction) {
         await transaction.commit();
       }

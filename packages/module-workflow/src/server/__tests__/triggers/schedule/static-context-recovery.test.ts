@@ -182,6 +182,31 @@ describe('static schedule durable occurrence limits and recovery', () => {
     expect(await app.db.getModel('executions').count({ where: { key: first.key } })).toBe(2);
   });
 
+  it('does not charge Cron tenant executions against an already migrated static occurrence limit', async () => {
+    await scheduler.trigger(current, due);
+    await waitForWorkflowIdle(app);
+    expect((await stored()).count).toBe(1);
+    for (const tenantId of ['A', 'B']) {
+      await current.reload();
+      await plugin.trigger(
+        current,
+        { date: new Date(due + 1000) },
+        {
+          eventKey: `cron@${due + 1000}@${tenantId}`,
+          context: { state: { currentTenantId: tenantId } },
+        },
+      );
+      await waitForWorkflowIdle(app);
+    }
+    // Retention must not make known Cron executions look like unaccounted legacy occurrences.
+    await app.db.getModel('executions').destroy({ where: { tenantId: 'A' } });
+    await scheduler.trigger(current, due + 2000);
+    await waitForWorkflowIdle(app);
+    expect((await stored()).count).toBe(2);
+    expect(await current.countExecutions()).toBe(3);
+    expect((await stored()).lastTime).toBe(due + 2000);
+  });
+
   it('reconciles executions from an older scheduler before enforcing the shared limit', async () => {
     await current.update({ config: { ...current.config, limit: 4 } });
     await scheduler.trigger(current, due);
@@ -212,6 +237,23 @@ describe('static schedule durable occurrence limits and recovery', () => {
 
     expect(await app.db.getModel('executions').count({ where: { key: current.key } })).toBe(3);
     expect((await stored()).count).toBe(4);
+  });
+
+  it('retains actual legacy usage when a current Cron execution advances its watermark', async () => {
+    await current.update({ config: { ...current.config, limit: 4 } });
+    await scheduler.trigger(current, due);
+    await waitForWorkflowIdle(app);
+    await current.reload();
+    await app.db
+      .getModel('workflows')
+      .update({ allExecuted: current.allExecuted + 1 }, { where: { key: current.key } });
+    await current.reload();
+    await plugin.trigger(current, { date: new Date(due + 1000) }, { eventKey: 'cron-legacy-reconciliation' });
+    await waitForWorkflowIdle(app);
+    await scheduler.trigger(current, due + 2000);
+    await waitForWorkflowIdle(app);
+    expect((await stored()).count).toBe(3);
+    expect((await stored()).lastTime).toBe(due + 2000);
   });
 
   it('preserves deleted legacy usage and deduplicates retained tenant fan-out', async () => {

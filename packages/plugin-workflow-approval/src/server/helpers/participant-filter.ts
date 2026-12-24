@@ -1,9 +1,18 @@
 import { Op } from 'sequelize';
 
+import { COLLECTION_NAME_APPROVAL_CARBON_COPY } from '../../common/constants';
+
 function currentUserId(ctx) {
   const userId = ctx.state.currentUser?.id;
   if (userId == null) return ctx.throw(401);
   return userId;
+}
+
+function responseModel(ctx) {
+  const [collection, ...associations] = (ctx.action?.resourceName || '').split('.');
+  let model = ctx.db?.getCollection?.(collection)?.model;
+  for (const name of associations) model = model?.associations?.[name]?.target;
+  return model;
 }
 
 function associationName(include) {
@@ -37,39 +46,53 @@ function applyParticipantFilter(include, userId) {
   include.where = include.where ? { [Op.and]: [include.where, { userId }] } : { userId };
 }
 
-function scopeRequestedAssociation(includes, path, userId) {
+function scopeRequestedAssociation(includes, path, userId, model) {
   let currentIncludes = includes;
-  for (const name of path) {
+  for (const [index, name] of path.entries()) {
+    const association = model?.associations?.[name];
+    if (!association) return;
     const include = getOrCreateInclude(currentIncludes, name);
-    if (name === 'records' || name === 'carbonCopies') {
+    const targetName = association.target?.name;
+    if (
+      (name === 'records' && targetName === 'approvalRecords') ||
+      (name === 'carbonCopies' && targetName === COLLECTION_NAME_APPROVAL_CARBON_COPY)
+    ) {
       applyParticipantFilter(include, userId);
     }
-    if (name !== path[path.length - 1]) {
+    if (index < path.length - 1) {
       include.include = cloneIncludes(include.include);
       currentIncludes = include.include;
     }
+    model = association.target;
   }
 }
 
-function filterParticipantRows(value, userId, seen = new WeakSet()) {
+function filterParticipantRows(value, userId, model, seen = new WeakSet()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return;
   seen.add(value);
+  if (Array.isArray(value)) {
+    value.forEach((row) => filterParticipantRows(row, userId, model, seen));
+    return;
+  }
 
-  const dataValues = value.dataValues;
-  const entries = Object.entries(dataValues || value);
-  for (const [name, child] of entries) {
-    if (name === 'records' || name === 'carbonCopies') {
-      if (!Array.isArray(child)) continue;
-      const rows = child.filter((row) => (typeof row?.get === 'function' ? row.get('userId') : row?.userId) === userId);
-      if (typeof value.setDataValue === 'function') {
-        value.setDataValue(name, rows);
-      } else {
-        value[name] = rows;
-      }
-      rows.forEach((row) => filterParticipantRows(row, userId, seen));
-      continue;
+  const data = value.dataValues || value;
+  for (const [name, association] of Object.entries(model?.associations || {}) as Array<[string, any]>) {
+    const child = data[name];
+    if (!child) continue;
+    const targetName = association.target?.name;
+    const participantAssociation =
+      (name === 'records' && targetName === 'approvalRecords') ||
+      (name === 'carbonCopies' && targetName === COLLECTION_NAME_APPROVAL_CARBON_COPY);
+    if (participantAssociation && Array.isArray(child)) {
+      const rows = child.filter(
+        (row) => String(typeof row?.get === 'function' ? row.get('userId') : row?.userId) === String(userId),
+      );
+      if (typeof value.setDataValue === 'function') value.setDataValue(name, rows);
+      else value[name] = rows;
+      filterParticipantRows(rows, userId, association.target, seen);
+    } else {
+      filterParticipantRows(child, userId, association.target, seen);
     }
-    filterParticipantRows(child, userId, seen);
   }
 }
 
@@ -115,13 +138,15 @@ export function applyApprovalParticipantAssociationFilters(ctx) {
 
   const currentOptions = ctx.state.repositoryQueryOptions || {};
   const includes = cloneIncludes(currentOptions.include);
+  const model = responseModel(ctx);
   for (const path of requestedPaths) {
-    scopeRequestedAssociation(includes, path, userId);
+    scopeRequestedAssociation(includes, path, userId, model);
   }
   ctx.state.repositoryQueryOptions = { ...currentOptions, include: includes };
 }
 
 /** Removes non-participant child rows from expanded responses, including on Core versions that ignore repository includes. */
 export function filterApprovalParticipantAssociationRows(ctx) {
-  filterParticipantRows(ctx.body, currentUserId(ctx));
+  const model = responseModel(ctx);
+  filterParticipantRows(ctx.body, currentUserId(ctx), model);
 }

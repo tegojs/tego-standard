@@ -36,12 +36,16 @@ Updating the application does not revoke files already in public uploads or cach
 
 ```sh
 # Preview only. Replace /absolute/runtime-home with the actual runtime directory.
-node packages/plugin-action-export/scripts/quarantine-legacy-exports.mjs --runtime-home /absolute/runtime-home
+node packages/plugin-action-export/scripts/quarantine-legacy-exports.mjs --runtime-home /absolute/runtime-home > reviewed-exports.json
 
-# After reviewing the printed source/target list, quarantine exactly the matching files.
-node packages/plugin-action-export/scripts/quarantine-legacy-exports.mjs --runtime-home /absolute/runtime-home --apply
+# Review the JSON and remove every unapproved candidate; retain the source, target and sha256 of each selected export.
+node packages/plugin-action-export/scripts/quarantine-legacy-exports.mjs --runtime-home /absolute/runtime-home --apply --selection reviewed-exports.json
 ```
 
 The script visits only the uploads root and `uploads/tenants/<tenant>/`, skips symlinks, and matches historical worker names ending in `_YYYYMMDDHHmm[_8hex].xlsx`. It preserves ordinary attachment names and refuses overwriting quarantine files. The destination is `storage/private-exports/legacy-quarantine/`. Inspect the preview because a manually uploaded attachment can share this naming pattern. Custom historical layouts/names need an explicit incident-reviewed list; they are not silently removed. After quarantine and cache purging, independently verify that known old URLs fail anonymously and with tenant headers.
 
 脚本仅检查 uploads 根目录和 `uploads/tenants/<tenant>/`，跳过软链接，匹配以 `_YYYYMMDDHHmm[_8hex].xlsx` 结尾的历史 Worker 文件名；保留普通附件并拒绝覆盖隔离目标。目标为 `storage/private-exports/legacy-quarantine/`。手工上传附件也可能恰好同名，因此先审阅预览。自定义历史路径/文件名需另行明确清单，不会被静默删除。隔离与缓存清理后，独立验证已知旧 URL 在匿名和带租户头时均不可读。
+
+Only candidates retained in the reviewed JSON with unchanged content are moved. Unselected attachments keep their original URLs. Across filesystems, the script copies exclusively, verifies both hashes, and removes the public source only after verification. An error can follow partial progress: keep the historical URLs blocked, inspect both directories, and preview the remaining files again before retrying.
+
+只移动审阅 JSON 中保留且内容未变化的文件；未选择的附件地址保持有效。跨卷时先排他复制并校验两端摘要，再移除公开源文件。错误可能发生在部分文件已完成之后：保持旧地址不可访问，核对两端文件后重新预览剩余文件，不能把失败视为整卷隔离成功。

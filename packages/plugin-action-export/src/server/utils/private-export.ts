@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Context, Repository } from '@tego/server';
 
@@ -88,20 +88,36 @@ export async function cleanupPrivateExports(root: string, now = Date.now()) {
     if (error.code === 'ENOENT') files = [];
     else throw error;
   }
+  const retained = new Set<string>();
+  const expired: Array<{ location: string; artifact: string }> = [];
   for (const file of files) {
     const id = file.replace(/\.json$/, '');
     if (!UUID.test(id)) continue;
     const location = manifestPath(root, id);
-    let manifest: ExportManifest;
     try {
-      manifest = JSON.parse(await readFile(location, 'utf8')) as ExportManifest;
+      const manifest = JSON.parse(await readFile(location, 'utf8')) as ExportManifest;
+      if (manifest.version !== 1 || manifest.id !== id || !Number.isFinite(manifest.expiresAt)) {
+        throw new TypeError('Invalid export manifest');
+      }
+      const artifact = artifactPath(root, manifest);
+      if (manifest.expiresAt > now) {
+        retained.add(artifact);
+        retained.add(artifact + '.digest');
+      } else expired.push({ location, artifact });
     } catch (error) {
       if (error.code === 'ENOENT') continue;
-      throw error;
+      // A broken manifest must not block other tenants' downloads or cleanup.
+      if (!(error instanceof SyntaxError || error instanceof TypeError)) throw error;
+      await rename(location, location + '.invalid').catch((failure) => {
+        if (failure.code !== 'ENOENT') throw failure;
+      });
     }
-    if (manifest.expiresAt > now) continue;
-    await rm(artifactPath(root, manifest), { force: true });
-    await rm(`${artifactPath(root, manifest)}.digest`, { force: true });
+  }
+  for (const { location, artifact } of expired) {
+    if (!retained.has(artifact)) {
+      await rm(artifact, { force: true });
+      await rm(artifact + '.digest', { force: true });
+    }
     await rm(location, { force: true });
   }
   // A terminated worker may have written a file before its manifest was created.
@@ -119,7 +135,9 @@ export async function cleanupPrivateExports(root: string, now = Date.now()) {
         await removeOrphans(file, depth + 1);
       } else if (entry.isFile() && /_[a-f0-9]{8}\.xlsx(?:\.digest)?$/.test(entry.name)) {
         try {
-          if ((await lstat(file)).mtimeMs + DOWNLOAD_TTL < now) await rm(file, { force: true });
+          if (!retained.has(file) && (await lstat(file)).mtimeMs + DOWNLOAD_TTL < now) {
+            await rm(file, { force: true });
+          }
         } catch (error) {
           if (error.code !== 'ENOENT') throw error;
         }
@@ -148,7 +166,6 @@ export async function createPrivateExport(
   columns: unknown,
   title?: string,
 ) {
-  await cleanupPrivateExports(root);
   const current = identity(ctx);
   const manifest: ExportManifest = {
     version: 1,
@@ -164,7 +181,15 @@ export async function createPrivateExport(
   };
   artifactPath(root, manifest);
   await mkdir(path.join(root, 'manifests'), { recursive: true, mode: 0o700 });
-  await writeFile(manifestPath(root, manifest.id), JSON.stringify(manifest), { flag: 'wx', mode: 0o600 });
+  const location = manifestPath(root, manifest.id);
+  const temporary = location + '.' + randomUUID() + '.tmp';
+  try {
+    await writeFile(temporary, JSON.stringify(manifest), { flag: 'wx', mode: 0o600 });
+    await rename(temporary, location);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+  await cleanupPrivateExports(root);
   return { downloadId: manifest.id, expiresAt: manifest.expiresAt };
 }
 

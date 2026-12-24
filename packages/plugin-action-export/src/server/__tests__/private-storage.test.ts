@@ -1,4 +1,14 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -6,7 +16,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { quarantineLegacyExports } from '../../../scripts/quarantine-legacy-exports.mjs';
-import { cleanupPrivateExports, exportDataHash, privateExportRoot } from '../utils/private-export';
+import { cleanupPrivateExports, createPrivateExport, exportDataHash, privateExportRoot } from '../utils/private-export';
 
 const roots: string[] = [];
 function runtimeFolder() {
@@ -70,12 +80,35 @@ describe('private export storage boundary', () => {
     const preview = await quarantineLegacyExports(runtime);
     expect(preview).toHaveLength(2);
     expect(readFileSync(legacy, 'utf8')).toBe('snapshot');
-    const applied = await quarantineLegacyExports(runtime, true);
-    expect(applied).toHaveLength(2);
+    const applied = await quarantineLegacyExports(
+      runtime,
+      true,
+      preview.filter((entry) => entry.source === legacy),
+    );
+    expect(applied).toHaveLength(1);
+    expect(readFileSync(older, 'utf8')).toBe('old snapshot');
     expect(() => readFileSync(legacy)).toThrow();
     expect(readFileSync(ordinary, 'utf8')).toBe('attachment');
     expect(readFileSync(preview.find((entry) => entry.source === legacy)!.target, 'utf8')).toBe('snapshot');
   });
+
+  it.skipIf(statSync(tmpdir()).dev === statSync(process.cwd()).dev)(
+    'quarantines a reviewed file across real filesystem volumes',
+    async () => {
+      const runtime = runtimeFolder();
+      const uploadVolume = mkdtempSync(path.join(process.cwd(), 'storage', 'quarantine-volume-test-'));
+      roots.push(uploadVolume);
+      mkdirSync(path.join(runtime, 'storage'), { recursive: true });
+      symlinkSync(uploadVolume, path.join(runtime, 'storage', 'uploads'), 'junction');
+      const source = path.join(uploadVolume, 'Export_202612151723_65bf3b31.xlsx');
+      writeFileSync(source, 'cross-volume bytes');
+      const preview = await quarantineLegacyExports(runtime);
+      const moved = await quarantineLegacyExports(runtime, true, preview);
+      expect(moved).toHaveLength(1);
+      expect(readFileSync(moved[0].target, 'utf8')).toBe('cross-volume bytes');
+      expect(() => readFileSync(source)).toThrow();
+    },
+  );
 
   it('cleans terminated worker artifacts without a manifest after their retention interval', async () => {
     const runtime = runtimeFolder();
@@ -86,6 +119,48 @@ describe('private export storage boundary', () => {
     utimesSync(orphan, new Date(0), new Date(0));
     await cleanupPrivateExports(privateRoot);
     expect(() => readFileSync(orphan)).toThrow();
+  });
+
+  it('retains old artifacts referenced by live manifests and isolates corrupt manifests', async () => {
+    const runtime = runtimeFolder();
+    const privateRoot = privateExportRoot(runtime, 'main');
+    const manifests = path.join(privateRoot, 'manifests');
+    mkdirSync(manifests, { recursive: true });
+    const id = '00000000-0000-4000-8000-000000000001';
+    const broken = '00000000-0000-4000-8000-000000000002';
+    const fileName = 'Export_202612151723_65bf3b31.xlsx';
+    const artifact = path.join(privateRoot, fileName);
+    writeFileSync(artifact, 'active');
+    writeFileSync(artifact + '.digest', 'digest');
+    utimesSync(artifact, new Date(0), new Date(0));
+    utimesSync(artifact + '.digest', new Date(0), new Date(0));
+    writeFileSync(
+      path.join(manifests, id + '.json'),
+      JSON.stringify({ version: 1, id, fileName, tenantId: null, expiresAt: Date.now() + 60000 }),
+    );
+    writeFileSync(path.join(manifests, broken + '.json'), '{');
+    await cleanupPrivateExports(privateRoot);
+    expect(readFileSync(artifact, 'utf8')).toBe('active');
+    expect(readFileSync(artifact + '.digest', 'utf8')).toBe('digest');
+    expect(readFileSync(path.join(manifests, broken + '.json.invalid'), 'utf8')).toBe('{');
+    writeFileSync(path.join(manifests, broken + '.json'), '{');
+    const published = await createPrivateExport(
+      {
+        state: { currentUser: { id: 12 } },
+        action: { resourceName: 'records' },
+      } as any,
+      privateRoot,
+      fileName,
+      {},
+      [],
+    );
+    expect(JSON.parse(readFileSync(path.join(manifests, published.downloadId + '.json'), 'utf8')).fileName).toBe(
+      fileName,
+    );
+    expect(readdirSync(manifests).some((file) => file.endsWith('.tmp'))).toBe(false);
+    expect(readFileSync(artifact, 'utf8')).toBe('active');
+    await cleanupPrivateExports(privateRoot, Date.now() + 20 * 60000);
+    expect(() => readFileSync(artifact)).toThrow();
   });
 
   it('ignores root and association ordering while preserving JSON array values and queried fields', async () => {

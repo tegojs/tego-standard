@@ -1,11 +1,20 @@
-import { lstat, mkdir, readdir, realpath, rename } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { constants, createReadStream } from 'node:fs';
+import { chmod, copyFile, lstat, mkdir, readdir, readFile, realpath, rename, rm, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Both historical worker naming formats. Default operation only lists candidates for review.
 const LEGACY_NAME = /^[A-Za-z0-9._-]+_\d{12}(?:_[a-f0-9]{8})?\.xlsx$/;
 
-export async function quarantineLegacyExports(runtimeHome, apply = false) {
+async function digest(file) {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
+export async function quarantineLegacyExports(runtimeHome, apply = false, selected) {
+  if (apply && !Array.isArray(selected)) throw new Error('Apply requires an explicit reviewed candidate list');
   const uploads = path.resolve(runtimeHome, 'storage', 'uploads');
   const destination = path.resolve(runtimeHome, 'storage', 'private-exports', 'legacy-quarantine');
   const sourceRoot = await realpath(uploads);
@@ -28,6 +37,9 @@ export async function quarantineLegacyExports(runtimeHome, apply = false) {
       if (!target.startsWith(destination + path.sep) || target.startsWith(sourceRoot + path.sep)) {
         throw new Error('Invalid private quarantine destination');
       }
+      const sha256 = await digest(source);
+      if (apply && !selected.some((item) => item.source === source && item.target === target && item.sha256 === sha256))
+        continue;
       if (apply) {
         await mkdir(path.dirname(target), { recursive: true, mode: 0o700 });
         const resolvedTargetRoot = await realpath(destination);
@@ -45,25 +57,57 @@ export async function quarantineLegacyExports(runtimeHome, apply = false) {
         } catch (error) {
           if (error.code !== 'ENOENT') throw error;
         }
-        await rename(source, target);
+        try {
+          await rename(source, target);
+        } catch (error) {
+          if (error.code !== 'EXDEV') throw error;
+          await copyFile(source, target, constants.COPYFILE_EXCL);
+          try {
+            await chmod(target, 0o600);
+            if ((await digest(target)) !== sha256 || (await digest(source)) !== sha256) {
+              throw new Error('Legacy export changed during cross-volume quarantine');
+            }
+            await unlink(source);
+          } catch (failure) {
+            await rm(target, { force: true });
+            throw failure;
+          }
+        }
       }
-      moved.push({ source, target });
+      moved.push({ source, target, sha256 });
     }
   }
   await inspect(sourceRoot);
+  if (apply && moved.length !== selected.length) {
+    throw new Error(
+      'Some selected files were missing, changed, or invalid; inspect both directories before continuing',
+    );
+  }
   return moved;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const args = process.argv.slice(2);
   const position = args.indexOf('--runtime-home');
+  const selection = args.indexOf('--selection');
+  const apply = args.includes('--apply');
+  const accepted = new Set([
+    position,
+    position + 1,
+    ...(selection < 0 ? [] : [selection, selection + 1]),
+    args.indexOf('--apply'),
+  ]);
   if (
     position < 0 ||
     !args[position + 1] ||
-    args.some((arg, index) => index !== position + 1 && !['--runtime-home', '--apply'].includes(arg))
+    args.some((_, index) => !accepted.has(index)) ||
+    (apply && (selection < 0 || !args[selection + 1]))
   ) {
-    throw new Error('Usage: node quarantine-legacy-exports.mjs --runtime-home <directory> [--apply]');
+    throw new Error(
+      'Usage: node quarantine-legacy-exports.mjs --runtime-home <directory> [--apply --selection <reviewed.json>]',
+    );
   }
-  const result = await quarantineLegacyExports(path.resolve(args[position + 1]), args.includes('--apply'));
-  console.log(JSON.stringify({ applied: args.includes('--apply'), candidates: result }, null, 2));
+  const selected = selection < 0 ? undefined : JSON.parse(await readFile(args[selection + 1], 'utf8')).candidates;
+  const result = await quarantineLegacyExports(path.resolve(args[position + 1]), apply, selected);
+  console.log(JSON.stringify({ applied: apply, candidates: result }, null, 2));
 }

@@ -15,7 +15,7 @@ catalog:
   '@tachybase/test': 1.6.28
   '@tachybase/utils': 1.6.28
   '@tego/client': 1.6.28
-  '@tego/devkit': 1.6.28
+  '@tego/devkit': 1.6.29
   '@tego/server': 1.6.28
   '@types/express': 5.0.2
   '@types/lodash': ^4.17.27
@@ -77,4 +77,3 @@ patchedDependencies:
   '@antv/g2-extension-plot@0.2.2': patches/@antv__g2-extension-plot@0.2.2.patch
   '@antv/layout@1.2.14-beta.9': patches/@antv__layout@1.2.14-beta.9.patch
   '@antv/scale@0.4.16': patches/@antv__scale@0.4.16.patch
-  '@tego/devkit@1.6.28': patches/@tego__devkit@1.6.28.patch

@@ -57,7 +57,7 @@ describe('cron static schedule tenant context', () => {
     },
   );
 
-  it('dispatches enabled tenants with inherited descendants and collection-specific legacy permissions', async () => {
+  it('dispatches enabled tenants without overlapping descendant scopes', async () => {
     const workflow = {
       key: 'tenant-workflow',
       config: { collection: 'tenantCollectionA' },
@@ -154,10 +154,49 @@ describe('cron static schedule tenant context', () => {
       expect(state.currentLegacyDataTenantIds).toEqual([]);
       expect(state.workflowExcludeLegacyData).toBeUndefined();
     }
-    expect(states.root.currentTenantDescendantIds).toEqual(['child', 'grandchild']);
-    expect(states.child.currentTenantDescendantIds).toEqual(['grandchild']);
+    expect(states.root.currentTenantDescendantIds).toEqual([]);
+    expect(states.child.currentTenantDescendantIds).toEqual([]);
     expect(states.grandchild.currentTenantDescendantIds).toEqual([]);
     expect(states.unrelated.currentTenantDescendantIds).toEqual([]);
+  });
+
+  it('retries tenant discovery failures without consuming the cron occurrence', async () => {
+    const due = Date.now();
+    const workflow = {
+      key: 'tenant-workflow',
+      getNodes: vi.fn().mockRejectedValue(new Error('tenant query unavailable')),
+    };
+    const cronJob = model({
+      id: 4,
+      enabled: true,
+      workflowKey: workflow.key,
+      repeat: null,
+      limit: 1,
+      limitExecuted: 0,
+    });
+    Object.assign(cronJob, { increment: vi.fn(), update: vi.fn() });
+    const plugin = { isReady: true, isWorkflowSync: () => true, trigger: vi.fn() };
+    const service = new StaticScheduleTrigger();
+    Object.assign(service as any, {
+      app: { pm: { get: () => plugin } },
+      db: {
+        getRepository: (name) =>
+          ({
+            cronJobs: { findOne: vi.fn().mockResolvedValue(cronJob) },
+            workflows: { findOne: vi.fn().mockResolvedValue(workflow) },
+          })[name],
+      },
+      logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+      cronJobLock: { acquire: vi.fn().mockResolvedValue(true), release: vi.fn() },
+    });
+    const schedule = vi.spyOn(service, 'schedule').mockImplementation(() => {});
+
+    await service.trigger(cronJob.id, due);
+
+    expect(cronJob.increment).not.toHaveBeenCalled();
+    expect(cronJob.update).not.toHaveBeenCalled();
+    expect(plugin.trigger).not.toHaveBeenCalled();
+    expect(schedule).toHaveBeenCalledWith(cronJob, due, true, 1000);
   });
 
   it('triggers a workflow with shared collections only once without tenant context', async () => {

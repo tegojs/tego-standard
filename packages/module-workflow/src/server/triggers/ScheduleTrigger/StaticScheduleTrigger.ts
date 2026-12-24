@@ -174,10 +174,14 @@ export default class StaticScheduleTrigger {
           (result, schedule) => ({
             count: Math.max(result.count, schedule.count || 0),
             lastTime: Math.max(result.lastTime, schedule.lastTime || 0),
+            allExecutedByVersion:
+              Number(schedule.lastTime || 0) >= result.lastTime
+                ? schedule.allExecutedByVersion
+                : result.allExecutedByVersion,
           }),
-          { count: 0, lastTime: 0 },
+          { count: 0, lastTime: 0, allExecutedByVersion: undefined as Record<string, number> | undefined },
         );
-        if (!schedules.length) {
+        if (!schedules.length || !state.allExecutedByVersion) {
           const sequelize = db.sequelize;
           const [row] = await db.getModel('executions').findAll({
             attributes: [
@@ -192,7 +196,19 @@ export default class StaticScheduleTrigger {
           // Deleted history cannot reveal its fan-out. Preserve its lifetime allowance
           // conservatively once; all new occurrences count once regardless of tenants.
           const lifetime = Math.max(...versions.map((version) => Number(version.allExecuted || 0)));
-          state.count = Number(row?.count || 0) + Math.max(0, lifetime - Number(row?.retained || 0));
+          state.count = Math.max(
+            state.count,
+            Number(row?.count || 0) + Math.max(0, lifetime - Number(row?.retained || 0)),
+          );
+        } else {
+          // allExecuted is synchronized across workflow versions sharing a key.
+          state.count += Math.max(
+            0,
+            ...versions.map((version) => {
+              const previous = state.allExecutedByVersion[`${version.id}`];
+              return previous === undefined ? 0 : Number(version.allExecuted || 0) - Number(previous || 0);
+            }),
+          );
         }
         confirmedCount = state.count;
         // Keep database state separate from instances that a failed save could mutate.
@@ -219,7 +235,19 @@ export default class StaticScheduleTrigger {
           }
         }
         if (!active()) throw new Error('Static schedule cancelled before confirmation');
-        state = { count: state.count + 1, lastTime: time };
+        const executedVersions = await db.getModel('workflows').findAll({
+          where: { key: current.key },
+          attributes: ['id', 'allExecuted'],
+          raw: true,
+          transaction,
+        });
+        state = {
+          count: state.count + 1,
+          lastTime: time,
+          allExecutedByVersion: Object.fromEntries(
+            executedVersions.map((version) => [`${version.id}`, Number(version.allExecuted || 0)]),
+          ),
+        };
         confirmedCount = state.count;
         for (const version of versions) {
           await version.update(

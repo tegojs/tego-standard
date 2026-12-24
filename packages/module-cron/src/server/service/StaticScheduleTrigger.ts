@@ -180,11 +180,11 @@ export class StaticScheduleTrigger {
     }
   }
 
-  schedule(cronJob: CronJobModel, nextTime: number, toggle = true) {
+  schedule(cronJob: CronJobModel, nextTime: number, toggle = true, retryDelay = 0) {
     if (toggle) {
       const key = `${cronJob.id}@${nextTime}`;
       if (!this.timers.has(key)) {
-        const interval = Math.max(nextTime - Date.now(), 0);
+        const interval = Math.max(nextTime - Date.now(), retryDelay);
         if (interval > MAX_SAFE_INTERVAL) {
           this.timers.set(
             key,
@@ -258,8 +258,17 @@ export class StaticScheduleTrigger {
       let error = null;
       const successes: boolean[] = [];
       let cancelled = false;
+      let retryOccurrence = false;
       try {
-        const tenantContexts = await getWorkflowTenantContexts(this.db, this.app.dataSourceManager, workflow);
+        const tenantContexts = (
+          await getWorkflowTenantContexts(this.db, this.app.dataSourceManager, workflow).catch((e) => {
+            retryOccurrence = true;
+            throw e;
+          })
+        ).map((context) =>
+          // Each enabled tenant gets its own cron execution, so descendant scopes would overlap.
+          context?.state ? { ...context, state: { ...context.state, currentTenantDescendantIds: [] } } : context,
+        );
         if (!isCurrent()) {
           cancelled = true;
           return;
@@ -284,23 +293,28 @@ export class StaticScheduleTrigger {
           }
         }
       } catch (e) {
+        cancelled = !isCurrent();
         error = e;
         this.logger.error(`cronJobs [${cronJob.id}] workflow [${cronJob.workflowKey}] failed: ${e.message}`);
       } finally {
         if (!cancelled) {
-          const allProcessesSucceeded = successes.length > 0 && successes.every(Boolean);
-          if (!error && allProcessesSucceeded) {
-            await cronJob.increment(['limitExecuted', 'allExecuted', 'successExecuted']);
-            await cronJob.update({
-              lastTime: new Date(time),
-            });
+          if (retryOccurrence) {
+            this.schedule(cronJob, time, true, 1000);
           } else {
-            await cronJob.increment(['limitExecuted', 'allExecuted']);
-            await cronJob.update({
-              lastTime: new Date(time),
-            });
+            const allProcessesSucceeded = successes.length > 0 && successes.every(Boolean);
+            if (!error && allProcessesSucceeded) {
+              await cronJob.increment(['limitExecuted', 'allExecuted', 'successExecuted']);
+              await cronJob.update({
+                lastTime: new Date(time),
+              });
+            } else {
+              await cronJob.increment(['limitExecuted', 'allExecuted']);
+              await cronJob.update({
+                lastTime: new Date(time),
+              });
+            }
+            if (isCurrent()) this.scheduleNextIfNeeded(cronJob);
           }
-          if (isCurrent()) this.scheduleNextIfNeeded(cronJob);
         }
       }
     } catch (e) {

@@ -253,7 +253,7 @@ describe('workflow > Plugin', () => {
 
   describe('dispatcher', () => {
     it.each(['discovery', 'execution start'])(
-      'releases failed queue %s and resumes the persisted tenant task on the next restart',
+      'recovers a persisted tenant task after a transient queue %s failure',
       async (stage) => {
         if (!db.getCollection('queueFailureTenantResults'))
           db.collection({
@@ -331,9 +331,15 @@ describe('workflow > Plugin', () => {
           expect((await execution.reload()).status).toBe(EXECUTION_STATUS.QUEUEING);
           expect(await db.getCollection('queueFailureTenantResults').model.count()).toBe(0);
 
-          await app.stop();
-          await app.start();
-          await waitForWorkflowIdle(app);
+          if (stage === 'discovery') {
+            await waitForAssertion(async () => {
+              expect((await execution.reload()).status).toBe(EXECUTION_STATUS.RESOLVED);
+            });
+          } else {
+            await app.stop();
+            await app.start();
+            await waitForWorkflowIdle(app);
+          }
           expect((await execution.reload()).status).toBe(EXECUTION_STATUS.RESOLVED);
           const results = await db.getCollection('queueFailureTenantResults').model.findAll();
           expect(results.map((row) => [row.get('tenantId'), row.get('title')])).toEqual([

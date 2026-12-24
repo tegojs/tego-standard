@@ -182,6 +182,38 @@ describe('static schedule durable occurrence limits and recovery', () => {
     expect(await app.db.getModel('executions').count({ where: { key: first.key } })).toBe(2);
   });
 
+  it('reconciles executions from an older scheduler before enforcing the shared limit', async () => {
+    await current.update({ config: { ...current.config, limit: 4 } });
+    await scheduler.trigger(current, due);
+    await waitForWorkflowIdle(app);
+    const olderVersion = current;
+
+    current = await app.db.getRepository('workflows').create({
+      values: {
+        key: olderVersion.key,
+        type: 'schedule',
+        enabled: true,
+        config: olderVersion.config,
+        allExecuted: olderVersion.allExecuted,
+        options: olderVersion.options,
+      },
+    });
+    await scheduler.trigger(current, due + 2000);
+    await waitForWorkflowIdle(app);
+    expect((await stored()).count).toBe(2);
+
+    // Older scheduler versions synchronize all workflow versions by key, but do not update staticSchedule.
+    await olderVersion.reload();
+    await app.db
+      .getModel('workflows')
+      .update({ allExecuted: olderVersion.allExecuted + 1 }, { where: { key: current.key } });
+    await scheduler.trigger(current, due + 4000);
+    await waitForWorkflowIdle(app);
+
+    expect(await app.db.getModel('executions').count({ where: { key: current.key } })).toBe(3);
+    expect((await stored()).count).toBe(4);
+  });
+
   it('preserves deleted legacy usage and deduplicates retained tenant fan-out', async () => {
     await current.update({ allExecuted: 5, config: { ...current.config, limit: 5 } });
     await app.db.getModel('executions').bulkCreate(

@@ -164,6 +164,7 @@ export default class PluginWorkflowServer extends Plugin {
 
   private ready = false;
   private executing: Promise<void> | null = null;
+  private queueDiscoveryRetryTimer: ReturnType<typeof setTimeout> | null = null;
 
   private preparing: Promise<void> | null = null;
   private pending: Pending[] = [];
@@ -419,6 +420,10 @@ export default class PluginWorkflowServer extends Plugin {
       }
 
       this.ready = false;
+      if (this.queueDiscoveryRetryTimer) {
+        clearTimeout(this.queueDiscoveryRetryTimer);
+        this.queueDiscoveryRetryTimer = null;
+      }
       if (this.events.length || this.preparing) {
         await this.prepare();
       }
@@ -701,6 +706,14 @@ export default class PluginWorkflowServer extends Plugin {
     return this.preparing;
   };
 
+  private scheduleQueueDiscoveryRetry() {
+    if (!this.ready || this.queueDiscoveryRetryTimer) return;
+    this.queueDiscoveryRetryTimer = setTimeout(() => {
+      this.queueDiscoveryRetryTimer = null;
+      this.dispatch();
+    }, 1000);
+  }
+
   private dispatch() {
     if (this.preparing) {
       return this.preparing;
@@ -745,6 +758,7 @@ export default class PluginWorkflowServer extends Plugin {
         } catch (error) {
           this.getLogger('dispatcher').error('failed to discover queued workflow executions', error);
           this.executing = null;
+          this.scheduleQueueDiscoveryRetry();
           return;
         }
         if (execution) {

@@ -13,6 +13,7 @@ describe('void approved application', () => {
     db.collection({
       name: 'approvals',
       fields: [
+        { name: 'createdById', type: 'bigInt' },
         { name: 'status', type: 'integer' },
         { name: 'tenantId', type: 'string' },
       ],
@@ -46,7 +47,7 @@ describe('void approved application', () => {
     };
     await db.getRepository('approvals').create({
       values: [
-        { id: 1, status: 4 },
+        { id: 1, status: 4, createdById: 77 },
         { id: 2, status: 4 },
       ],
     });
@@ -119,6 +120,15 @@ describe('void approved application', () => {
     db.getCollection('approvals').options.tenancy = 'tenantScoped';
     await expect(voidApproval(ctx, vi.fn())).rejects.toMatchObject({ status: 404 });
     expect(await db.getRepository('approvalRecords').count()).toBe(3);
+  });
+
+  it('rejects a different user and unauthenticated callers without copying records', async () => {
+    for (const currentUser of [{ id: 78 }, undefined]) {
+      ctx.state.currentUser = currentUser;
+      await expect(voidApproval(ctx, vi.fn())).rejects.toMatchObject({ status: 403 });
+      expect((await db.getModel('approvals').findByPk(1)).status).toBe(4);
+      expect(await db.getRepository('approvalRecords').count()).toBe(3);
+    }
   });
 
   it('rejects missing ID and missing applications', async () => {

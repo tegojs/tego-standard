@@ -636,7 +636,13 @@ describe('workflow approval actions', () => {
         data: {},
         createdById: currentUser.id,
       },
+      context: { state: { currentUser } },
     });
+    expect(approval.get('createdById')).toBe(currentUser.id);
+    const otherUser = await db.getCollection('users').model.create({ nickname: 'other-applicant' });
+    const forbidden = await app.agent().login(otherUser).resource('approvals').void({ filterByTk: approval.id });
+    expect(forbidden.status).toBe(403);
+    expect((await approval.reload()).status).toBe(APPROVAL_STATUS.APPROVED);
     const record = await db.getRepository('approvalRecords').create({
       values: {
         approvalId: approval.id,

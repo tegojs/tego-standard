@@ -83,7 +83,7 @@ export class PluginWorkflowApproval extends Plugin {
     this.app.acl.allow('workflows', ['listApprovalFlows'], 'loggedIn');
     this.app.acl.allow(
       'approvals',
-      ['create', 'update', 'get', 'list', 'listCentralized', 'destroy', 'withdraw', 'reminder'],
+      ['create', 'update', 'get', 'list', 'listCentralized', 'destroy', 'withdraw', 'reminder', 'void'],
       'loggedIn',
     );
     this.app.acl.allow('approvalExecutions', ['get'], 'loggedIn');

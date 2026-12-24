@@ -9,14 +9,14 @@ allowedDeprecatedVersions:
 catalog:
   '@ant-design/plots': ^2.6.8
   '@antv/g2': ^5.4.8
-  '@tachybase/globals': 1.6.28
-  '@tachybase/loader': 1.6.28
-  '@tachybase/schema': 1.6.28
-  '@tachybase/test': 1.6.28
-  '@tachybase/utils': 1.6.28
-  '@tego/client': 1.6.28
-  '@tego/devkit': 1.6.29
-  '@tego/server': 1.6.28
+  '@tachybase/globals': 1.6.31
+  '@tachybase/loader': 1.6.31
+  '@tachybase/schema': 1.6.31
+  '@tachybase/test': 1.6.31
+  '@tachybase/utils': 1.6.31
+  '@tego/client': 1.6.31
+  '@tego/devkit': 1.6.31
+  '@tego/server': 1.6.31
   '@types/express': 5.0.2
   '@types/lodash': ^4.17.27
   '@types/node': 20.17.10
@@ -36,7 +36,7 @@ catalog:
   sequelize: 6.37.8
   string-width: 4.2.3
   strip-ansi: 6.0.1
-  tego: 1.6.28
+  tego: 1.6.31
   wrap-ansi: 7.0.0
 
 catalogMode: strict

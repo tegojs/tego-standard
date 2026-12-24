@@ -263,34 +263,29 @@ describe('static schedule tenant context', () => {
     ]);
   });
 
-  it('continues dispatching other tenants when one trigger fails', async () => {
+  it('persists tenant fan-out before dispatching executions', async () => {
     workflow = await app.db.getRepository('workflows').create({
       values: { type: 'schedule', enabled: false, config: { mode: 0 } },
     });
     await workflow.createNode({
       type: 'query',
-      config: { collection: 'staticScheduleTenantResults', multiple: true, params: { paginate: false } },
+      config: {
+        collection: 'staticScheduleTenantResults',
+        multiple: true,
+        params: { paginate: false },
+      },
     });
-
     const due = Math.ceil((Date.now() + 15_000) / 1000) * 1000;
     await workflow.update({ enabled: true, config: { mode: 0, startsOn: new Date(due).toISOString() } });
-
     const plugin = app.pm.get('workflow');
-    const tenantIds: string[] = [];
-    const trigger = vi.spyOn(plugin, 'trigger').mockImplementation(async (_workflow, _event, options) => {
-      const tenantId = options?.context?.state?.currentTenantId;
-      tenantIds.push(tenantId);
-      if (tenantId === 'A') throw new Error('Tenant A trigger failed');
-      return null;
-    });
-
+    const execute = vi.spyOn(plugin, 'trigger');
     try {
-      const staticTrigger = plugin.triggers.get('schedule').modes.get(0);
-      await staticTrigger.trigger(workflow, due);
+      await plugin.triggers.get('schedule').modes.get(0).trigger(workflow, due);
+      expect(execute).not.toHaveBeenCalled();
+      expect((await workflow.getExecutions()).map((execution) => execution.tenantId).sort()).toEqual(['A', 'B', 'C']);
+      expect((await workflow.reload()).options.staticSchedule.count).toBe(1);
     } finally {
-      trigger.mockRestore();
+      execute.mockRestore();
     }
-
-    expect(tenantIds).toEqual(['A', 'B', 'C']);
   });
 });

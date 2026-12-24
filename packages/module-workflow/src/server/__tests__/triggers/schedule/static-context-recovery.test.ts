@@ -1,60 +1,239 @@
+import { createMockServer, type MockServer } from '@tachybase/test';
+
+import { isolatedPostgresDatabase } from '../../../../../../module-tenant/src/server/__tests__/access-control/database';
+import { EXECUTION_STATUS } from '../../../constants';
 import { getWorkflowTenantContexts } from '../../../helpers/tenant-context';
 import StaticScheduleTrigger from '../../../triggers/ScheduleTrigger/StaticScheduleTrigger';
+import { waitForWorkflowIdle } from '../../utils';
 
 vi.mock('../../../helpers/tenant-context', () => ({ getWorkflowTenantContexts: vi.fn() }));
 
-describe('static schedule tenant recovery and occurrence limits', () => {
-  afterEach(() => vi.restoreAllMocks());
-  function fixture() {
-    const due = Math.ceil((Date.now() + 60000) / 1000) * 1000;
-    const current = {
-      id: 1,
-      key: 'schedule',
-      allExecuted: 0,
-      config: { startsOn: new Date(due).toISOString(), repeat: 2000, limit: 2 },
-      options: { staticSchedule: { count: 0 } },
-      update: vi.fn(async (values) => Object.assign(current, values)),
-    };
-    const plugin: any = {
-      app: { on: vi.fn(), db: { getRepository: () => ({ findOne: async () => current }) }, dataSourceManager: {} },
-      trigger: vi.fn(async () => {
-        current.allExecuted++;
-      }),
-      getLogger: () => ({ error: vi.fn() }),
-    };
-    const scheduler = new StaticScheduleTrigger(plugin);
-    const schedule = vi.spyOn(scheduler, 'schedule').mockImplementation(() => {});
-    return { due, current, plugin, scheduler, schedule };
-  }
-  it('continues repeating after tenant context discovery fails', async () => {
-    const f = fixture();
+describe('static schedule durable occurrence limits and recovery', () => {
+  let app: MockServer;
+  let plugin;
+  let scheduler;
+  let current;
+  let due;
+  let schedule;
+  beforeAll(async () => {
+    const postgresUrl = process.env.TENANT_ACCESS_TEST_DATABASE_URL;
+    const postgres = postgresUrl ? isolatedPostgresDatabase(postgresUrl) : null;
+    const database = postgres ? { ...postgres.options } : { dialect: 'sqlite', storage: ':memory:' };
+    await postgres?.close();
+    app = await createMockServer({
+      database,
+      plugins: ['error-handler', 'collection', 'user', 'workflow'],
+    });
+    plugin = app.pm.get('workflow');
+    scheduler = new StaticScheduleTrigger(plugin);
+  });
+  beforeEach(async () => {
+    due = Math.ceil((Date.now() + 60000) / 1000) * 1000;
+    vi.mocked(getWorkflowTenantContexts).mockResolvedValue([null]);
+    schedule = vi.spyOn(scheduler, 'schedule').mockImplementation(() => {});
+    current = await app.db.getRepository('workflows').create({
+      values: {
+        type: 'schedule',
+        enabled: true,
+        config: { mode: 0, startsOn: new Date(due).toISOString(), repeat: 2000, limit: 2 },
+      },
+    });
+    schedule.mockClear();
+  });
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await app.db.getModel('workflows').update({ enabled: false }, { where: {} });
+    await waitForWorkflowIdle(app);
+    await app.db.getRepository('jobs').destroy({ filter: {} });
+    await app.db.getRepository('executions').destroy({ filter: {} });
+    await app.db.getRepository('workflows').destroy({ filter: {} });
+  });
+  afterAll(() => app.destroy());
+  const stored = async () => (await current.reload()).options.staticSchedule;
+
+  it('retries discovery failures without consuming the last occurrence', async () => {
+    await current.update({ config: { ...current.config, limit: 1 } });
     vi.mocked(getWorkflowTenantContexts).mockRejectedValueOnce(new Error('tenant query unavailable'));
-    await f.scheduler.trigger(f.current, f.due);
-    expect(f.schedule).toHaveBeenCalledWith(f.current, f.due + 2000);
-    expect(f.current.options.staticSchedule.count).toBe(1);
+    await scheduler.trigger(current, due);
+    expect((await stored())?.count ?? 0).toBe(0);
+    expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ id: current.id }), due, true, 1000);
+    await scheduler.trigger(current, due);
+    expect((await stored()).count).toBe(1);
+    expect(await current.countExecutions()).toBe(1);
   });
-  it('counts occurrences independently of the tenant fan-out and rejects duplicate delivery', async () => {
-    const f = fixture();
+
+  it('confirms all tenant deliveries before consuming one occurrence and rejects duplicates', async () => {
     vi.mocked(getWorkflowTenantContexts).mockResolvedValue(
-      [1, 2, 3].map((id) => ({ state: { currentTenantId: id } })) as any,
+      ['A', 'B', 'C'].map((id) => ({ state: { currentTenantId: id } })) as any,
     );
-    await f.scheduler.trigger(f.current, f.due);
-    expect(f.plugin.trigger).toHaveBeenCalledTimes(3);
-    expect(f.schedule).toHaveBeenCalledWith(f.current, f.due + 2000);
-    await f.scheduler.trigger(f.current, f.due);
-    expect(f.plugin.trigger).toHaveBeenCalledTimes(3);
-    await f.scheduler.trigger(f.current, f.due + 2000);
-    expect(f.plugin.trigger).toHaveBeenCalledTimes(6);
-    expect(f.schedule).toHaveBeenCalledTimes(1);
+    await scheduler.trigger(current, due);
+    await waitForWorkflowIdle(app);
+    expect(await current.countExecutions()).toBe(3);
+    expect((await stored()).count).toBe(1);
+    await scheduler.trigger(current, due);
+    expect(await current.countExecutions()).toBe(3);
+    await scheduler.trigger(current, due + 2000);
+    await waitForWorkflowIdle(app);
+    expect(await current.countExecutions()).toBe(6);
+    expect((await stored()).count).toBe(2);
   });
-  it('does not reschedule after cancellation during failed context discovery', async () => {
-    const f = fixture();
+
+  it('can dispatch committed queued deliveries without an in-memory event', async () => {
+    vi.mocked(getWorkflowTenantContexts).mockResolvedValue(
+      ['A', 'B', 'C'].map((id) => ({ state: { currentTenantId: id } })) as any,
+    );
+    const dispatch = vi.spyOn(plugin, 'dispatch').mockImplementation(() => {});
+    try {
+      await scheduler.trigger(current, due);
+      const executions = await current.getExecutions();
+      expect(executions).toHaveLength(3);
+      expect(executions.map((execution) => execution.status)).toEqual(Array(3).fill(EXECUTION_STATUS.QUEUEING));
+      expect((await stored()).count).toBe(1);
+      expect(plugin.events).toHaveLength(0);
+      expect(plugin.pending).toHaveLength(0);
+    } finally {
+      dispatch.mockRestore();
+    }
+    plugin.dispatch();
+    await waitForWorkflowIdle(app);
+    expect((await current.getExecutions()).every((execution) => execution.status === EXECUTION_STATUS.RESOLVED)).toBe(
+      true,
+    );
+  });
+
+  it('serializes concurrent deliveries of the same occurrence', async () => {
+    await Promise.all([scheduler.trigger(current, due), scheduler.trigger(current, due)]);
+    await waitForWorkflowIdle(app);
+    expect(await current.countExecutions()).toBe(1);
+    expect((await stored()).count).toBe(1);
+  });
+
+  it('rolls back partial tenant admission and retries the same occurrence', async () => {
+    vi.mocked(getWorkflowTenantContexts).mockResolvedValue(
+      ['A', 'B', 'C'].map((id) => ({ state: { currentTenantId: id } })) as any,
+    );
+    const model = app.db.getModel('executions');
+    const failure = async (execution) => {
+      if (execution.tenantId === 'B') throw new Error('tenant admission failed');
+    };
+    model.addHook('beforeCreate', 'admission-failure', failure);
+    try {
+      await scheduler.trigger(current, due);
+      expect(await current.countExecutions()).toBe(0);
+      expect((await stored())?.count ?? 0).toBe(0);
+      expect((await current.reload()).allExecuted).toBe(0);
+    } finally {
+      model.removeHook('beforeCreate', 'admission-failure');
+    }
+    await scheduler.trigger(current, due);
+    await waitForWorkflowIdle(app);
+    expect(await current.countExecutions()).toBe(3);
+    expect((await stored()).count).toBe(1);
+  });
+
+  it('recovers from a failed historical count query', async () => {
+    const spy = vi
+      .spyOn(app.db.getModel('executions'), 'findAll')
+      .mockRejectedValueOnce(new Error('history unavailable'));
+    await scheduler.trigger(current, due);
+    spy.mockRestore();
+    expect((await stored())?.count ?? 0).toBe(0);
+    expect(schedule).toHaveBeenCalledWith(expect.anything(), due, true, 1000);
+    await scheduler.trigger(current, due);
+    expect((await stored()).count).toBe(1);
+  });
+
+  it('rolls back a failed counter save without using its mutated instance state', async () => {
+    const prototype = app.db.getModel('workflows').prototype;
+    const original = prototype.update;
+    const spy = vi.spyOn(prototype, 'update').mockImplementationOnce(async function (values, options) {
+      await original.call(this, values, options);
+      throw new Error('counter confirmation failed');
+    });
+    await scheduler.trigger(current, due);
+    spy.mockRestore();
+    expect(await current.countExecutions()).toBe(0);
+    expect((await stored())?.count ?? 0).toBe(0);
+    expect(schedule).toHaveBeenCalledWith(expect.anything(), due, true, 1000);
+    await scheduler.trigger(current, due);
+    expect((await stored()).count).toBe(1);
+  });
+
+  it('shares the committed limit across revisions and when switching back', async () => {
+    await scheduler.trigger(current, due);
+    await waitForWorkflowIdle(app);
+    const first = current;
+    current = await app.db.getRepository('workflows').create({
+      values: {
+        key: first.key,
+        type: 'schedule',
+        enabled: true,
+        config: first.config,
+        allExecuted: first.allExecuted,
+      },
+    });
+    await scheduler.trigger(current, due + 2000);
+    await waitForWorkflowIdle(app);
+    expect((await stored()).count).toBe(2);
+    expect((await first.reload()).options.staticSchedule.count).toBe(2);
+    expect(scheduler.getNextTime({ key: first.key, config: first.config, options: {} }, new Date(due))).toBeNull();
+    await first.update({ enabled: true });
+    await scheduler.trigger(first, due + 4000);
+    expect(await app.db.getModel('executions').count({ where: { key: first.key } })).toBe(2);
+  });
+
+  it('preserves deleted legacy usage and deduplicates retained tenant fan-out', async () => {
+    await current.update({ allExecuted: 5, config: { ...current.config, limit: 5 } });
+    await app.db.getModel('executions').bulkCreate(
+      ['A', 'B', 'C'].map((tenantId) => ({
+        workflowId: current.id,
+        key: current.key,
+        tenantId,
+        context: { date: new Date(due - 2000) },
+        status: 1,
+      })),
+      { hooks: false },
+    );
+    await scheduler.trigger(current, due);
+    await waitForWorkflowIdle(app);
+    // One retained occurrence + two missing historical executions + the new occurrence.
+    expect((await stored()).count).toBe(4);
+    await scheduler.trigger(current, due + 2000);
+    await waitForWorkflowIdle(app);
+    expect((await stored()).count).toBe(5);
+    await scheduler.trigger(current, due + 4000);
+    expect(await current.countExecutions()).toBe(5);
+  });
+
+  it('lets preparation waiters finish after a cancelled transaction rolls back', async () => {
+    let release!: () => void;
+    let entered!: () => void;
+    const discovered = new Promise<void>((resolve) => (entered = resolve));
+    const hold = new Promise<void>((resolve) => (release = resolve));
     vi.mocked(getWorkflowTenantContexts).mockImplementationOnce(async () => {
-      f.scheduler.off(f.current);
+      entered();
+      await hold;
+      return [null];
+    });
+    const pending = scheduler.trigger(current, due);
+    await discovered;
+    const waiting = plugin.prepare();
+    scheduler.off(current);
+    release();
+    await expect(Promise.all([pending, waiting])).resolves.toBeDefined();
+    expect(await current.countExecutions()).toBe(0);
+    expect((await stored())?.count ?? 0).toBe(0);
+  });
+
+  it('does not reschedule or commit after cancellation during discovery', async () => {
+    vi.mocked(getWorkflowTenantContexts).mockImplementationOnce(async () => {
+      scheduler.off(current);
       throw new Error('cancelled');
     });
-    await f.scheduler.trigger(f.current, f.due);
-    expect(f.schedule).toHaveBeenCalledTimes(1);
-    expect(f.schedule).toHaveBeenCalledWith(f.current, null, false);
+    await scheduler.trigger(current, due);
+    expect(schedule).toHaveBeenCalledTimes(1);
+    expect(schedule).toHaveBeenCalledWith(expect.anything(), null, false);
+    expect(await current.countExecutions()).toBe(0);
+    expect((await stored())?.count ?? 0).toBe(0);
   });
 });

@@ -13,7 +13,7 @@ import {
 } from '@tego/server';
 
 import { LRUCache } from 'lru-cache';
-import type { TransactionOptions } from 'sequelize';
+import type { Transaction, TransactionOptions } from 'sequelize';
 
 import initActions from './actions';
 import { EXECUTION_STATUS, JOB_STATUS } from './constants';
@@ -505,6 +505,40 @@ export default class PluginWorkflowServer extends Plugin {
     options: { [key: string]: any } & Transactionable = {},
   ): void | Promise<Processor | null> {
     return this.trigger(workflow, context, markEventSourceWorkflowExecution(options));
+  }
+
+  /** Persist every tenant delivery and its occurrence counter before dispatching any work. */
+  public async withScheduledExecutionTransaction(
+    callback: (
+      transaction: Transaction,
+      enqueue: (
+        workflow: WorkflowModel,
+        context: object,
+        options?: { [key: string]: any } & Transactionable,
+      ) => Promise<ExecutionModel | null>,
+    ) => Promise<void>,
+  ): Promise<void> {
+    while (this.preparing) await this.preparing;
+    if (!this.ready) throw new Error('Workflow plugin is not ready for scheduled execution');
+    const preparing = Promise.resolve().then(async () => {
+      if (this.db.options.dialect === 'sqlite' && this.executing) await this.executing;
+      await this.db.sequelize.transaction(async (transaction) => {
+        await callback(transaction, (workflow, context, options = {}) =>
+          this.createExecution(workflow, context, {
+            ...snapshotWorkflowExecutionContext(context, options),
+            transaction,
+          }),
+        );
+      });
+    });
+    // Queue/stop waiters observe completion; the occurrence caller handles failure.
+    this.preparing = preparing.catch(() => {});
+    try {
+      await preparing;
+    } finally {
+      this.preparing = null;
+      this.dispatch();
+    }
   }
 
   private async triggerSync(

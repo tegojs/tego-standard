@@ -57,8 +57,8 @@ export default class StaticScheduleTrigger {
     });
   }
 
-  getNextTime({ config, allExecuted }, currentDate, nextSecond = false) {
-    if (config.limit && allExecuted >= config.limit) {
+  getNextTime({ config, options }, currentDate, nextSecond = false) {
+    if (config.limit && (options?.staticSchedule?.count ?? 0) >= config.limit) {
       return null;
     }
     if (!config.startsOn) {
@@ -147,43 +147,65 @@ export default class StaticScheduleTrigger {
     if (!current || this.lifecycle !== lifecycle || this.cancellations.get(`${workflow.id}`) !== cancellation) {
       return;
     }
-    if (this.getNextTime(current, new Date(time - 1)) !== time) {
-      return;
+    if (!current.options?.staticSchedule) {
+      // Historical executions fan out by tenant. Count distinct scheduled dates.
+      const sequelize = this.workflow.app.db.sequelize;
+      const [row] = await this.workflow.app.db.getModel('executions').findAll({
+        attributes: [[sequelize.fn('COUNT', sequelize.fn('DISTINCT', sequelize.json('context.date'))), 'count']],
+        where: { key: current.key },
+        raw: true,
+        useMaster: true,
+        transaction: null,
+      });
+      current.set('options', { ...current.options, staticSchedule: { count: Number(row?.count || 0) } });
     }
-
-    const tenantContexts = await getWorkflowTenantContexts(
-      this.workflow.app.db,
-      this.workflow.app.dataSourceManager,
-      current,
+    if (this.getNextTime(current, new Date(time - 1)) !== time || current.options.staticSchedule.lastTime >= time)
+      return;
+    if (this.lifecycle !== lifecycle || this.cancellations.get(`${workflow.id}`) !== cancellation) return;
+    await current.update(
+      {
+        options: {
+          ...current.options,
+          staticSchedule: {
+            count: current.options.staticSchedule.count + 1,
+            lastTime: time,
+          },
+        },
+      },
+      { hooks: false, silent: true },
     );
-    if (this.lifecycle !== lifecycle || this.cancellations.get(`${workflow.id}`) !== cancellation) {
-      return;
-    }
 
-    for (const context of tenantContexts) {
-      if (this.lifecycle !== lifecycle || this.cancellations.get(`${workflow.id}`) !== cancellation) {
-        return;
+    try {
+      const tenantContexts = await getWorkflowTenantContexts(
+        this.workflow.app.db,
+        this.workflow.app.dataSourceManager,
+        current,
+      );
+      for (const context of tenantContexts) {
+        if (this.lifecycle !== lifecycle || this.cancellations.get(`${workflow.id}`) !== cancellation) return;
+        const event = { date: new Date(time), ...(context ? { state: context.state } : {}) };
+        try {
+          await this.workflow.trigger(current, event, { context });
+        } catch (error) {
+          this.workflow
+            .getLogger(workflow.id)
+            .error(
+              'failed to trigger static schedule for tenant [' + (context?.state?.currentTenantId ?? 'shared') + ']',
+              error,
+            );
+        }
       }
-      const event = { date: new Date(time), ...(context ? { state: context.state } : {}) };
-      try {
-        await this.workflow.trigger(current, event, { context });
-      } catch (error) {
-        this.workflow
-          .getLogger(workflow.id)
-          .error(
-            `failed to trigger static schedule for tenant [${context?.state?.currentTenantId ?? 'shared'}]`,
-            error,
-          );
+    } catch (error) {
+      this.workflow.getLogger(workflow.id).error('failed to build static schedule tenant contexts', error);
+    } finally {
+      if (
+        this.lifecycle === lifecycle &&
+        this.cancellations.get(`${workflow.id}`) === cancellation &&
+        current.config.repeat
+      ) {
+        const nextTime = this.getNextTime(current, repeatFrom, true);
+        if (nextTime) this.schedule(current, nextTime);
       }
-    }
-
-    if (!current.config.repeat || (current.config.limit && current.allExecuted >= current.config.limit - 1)) {
-      return;
-    }
-
-    const nextTime = this.getNextTime(current, repeatFrom, true);
-    if (nextTime) {
-      this.schedule(current, nextTime);
     }
   }
 

@@ -525,7 +525,7 @@ function scopeChartIncludes(ctx: Context, db: any, collection: any, includes: an
     const associationName = typeof include.association === 'string' ? include.association : include.as;
     const associationField = associationName ? collection?.fields?.get?.(associationName) : undefined;
     const targetCollection = associationField?.target ? db.getCollection(associationField.target) : undefined;
-    assertTenantViewConfiguration(ctx, targetCollection);
+    if (isTenantPluginEnabled(ctx)) assertTenantViewConfiguration(ctx, targetCollection);
     const tenantFilter = getTenantFilter(ctx, targetCollection, false);
     const tenantWhere = tenantFilter ? toSequelizeTenantFilter(tenantFilter) : undefined;
     const scopedInclude = tenantFilter

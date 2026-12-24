@@ -1253,6 +1253,15 @@ describe('query', () => {
       };
     };
 
+    it('permits an unconfigured view target when tenant isolation is disabled', async () => {
+      const context: any = buildContext({}, false, null);
+      context.db.getCollection('profiles').isView = () => true;
+      await expect(parseFieldAndAssociations(context, async () => {})).resolves.toBeUndefined();
+      const enabled: any = buildContext({}, true, null);
+      enabled.db.getCollection('profiles').isView = () => true;
+      await expect(parseFieldAndAssociations(enabled, async () => {})).rejects.toMatchObject({ status: 403 });
+    });
+
     it('scopes tenant-aware association includes to the current tenant', async () => {
       const context: any = buildContext({ currentTenantId: 'tenant-a' });
 

@@ -6,6 +6,15 @@ import { parseDateWithoutMs, SCHEDULE_MODE } from './utils';
 
 const MAX_SAFE_INTERVAL = 2147483647;
 
+type PendingStaticOccurrence = {
+  time: number;
+  workflowId: number | string;
+  startsOn: unknown;
+  repeat: unknown;
+  endsOn: unknown;
+  limit: unknown;
+};
+
 export default class StaticScheduleTrigger {
   private timers: Map<string, NodeJS.Timeout | null> = new Map();
 
@@ -55,14 +64,35 @@ export default class StaticScheduleTrigger {
       } else {
         this.workflow.getLogger(workflow.id).info('workflow will not be scheduled');
       }
-      this.schedule(workflow, nextTime, nextTime >= now.getTime());
+      const pending = workflow.options?.staticSchedule?.pendingOccurrence as PendingStaticOccurrence | undefined;
+      const isPending =
+        pending &&
+        String(pending.workflowId) === String(workflow.id) &&
+        pending.time === nextTime &&
+        pending.startsOn === workflow.config.startsOn &&
+        pending.repeat === workflow.config.repeat &&
+        pending.endsOn === workflow.config.endsOn &&
+        pending.limit === workflow.config.limit;
+      this.schedule(workflow, nextTime, nextTime >= now.getTime() || isPending);
     });
   }
 
-  getNextTime({ key, config, options }, currentDate, nextSecond = false) {
+  getNextTime({ id, key, config, options }, currentDate, nextSecond = false) {
     const count = Math.max(options?.staticSchedule?.count ?? 0, this.occurrenceCounts.get(key) ?? 0);
     if (config.limit && count >= config.limit) {
       return null;
+    }
+    const pending = options?.staticSchedule?.pendingOccurrence as PendingStaticOccurrence | undefined;
+    if (
+      pending &&
+      String(pending.workflowId) === String(id) &&
+      pending.startsOn === config.startsOn &&
+      pending.repeat === config.repeat &&
+      pending.endsOn === config.endsOn &&
+      pending.limit === config.limit &&
+      pending.time > (options?.staticSchedule?.lastTime ?? 0)
+    ) {
+      return pending.time;
     }
     if (!config.startsOn) {
       return null;
@@ -98,6 +128,7 @@ export default class StaticScheduleTrigger {
 
   schedule(workflow, nextTime, toggle = true, retryDelay = 0) {
     if (toggle) {
+      if (!Number.isFinite(nextTime)) return;
       const key = `${workflow.id}@${nextTime}`;
       if (!this.timers.has(key)) {
         const interval = Math.max(nextTime - Date.now(), retryDelay);
@@ -136,6 +167,114 @@ export default class StaticScheduleTrigger {
     }
   }
 
+  private getSharedState(versions) {
+    return versions.reduce(
+      (result, version) => {
+        const schedule = version.options?.staticSchedule;
+        const isLatest = Number(schedule?.lastTime || 0) >= result.lastTime;
+        return {
+          count: Math.max(result.count, Number(schedule?.count || 0)),
+          lastTime: Math.max(result.lastTime, Number(schedule?.lastTime || 0)),
+          allExecutedByVersion: isLatest ? schedule?.allExecutedByVersion : result.allExecutedByVersion,
+          pendingOccurrence: isLatest ? schedule?.pendingOccurrence : result.pendingOccurrence,
+        };
+      },
+      {
+        count: 0,
+        lastTime: 0,
+        allExecutedByVersion: undefined as Record<string, number> | undefined,
+        pendingOccurrence: undefined as PendingStaticOccurrence | undefined,
+      },
+    );
+  }
+
+  private async saveSharedState(versions, state, transaction) {
+    for (const version of versions) {
+      await version.update(
+        { options: { ...version.options, staticSchedule: state } },
+        { transaction, hooks: false, silent: true },
+      );
+    }
+  }
+
+  private matchesPendingOccurrence(pending: PendingStaticOccurrence, workflow) {
+    return (
+      pending &&
+      workflow &&
+      String(pending.workflowId) === String(workflow.id) &&
+      pending.startsOn === workflow.config.startsOn &&
+      pending.repeat === workflow.config.repeat &&
+      pending.endsOn === workflow.config.endsOn &&
+      pending.limit === workflow.config.limit
+    );
+  }
+
+  private createPendingOccurrence(workflow, time): PendingStaticOccurrence {
+    return {
+      time,
+      workflowId: workflow.id,
+      startsOn: workflow.config.startsOn,
+      repeat: workflow.config.repeat,
+      endsOn: workflow.config.endsOn,
+      limit: workflow.config.limit,
+    };
+  }
+
+  private async ensurePendingOccurrence(workflow, time, active) {
+    let accepted = false;
+    const db = this.workflow.app.db;
+    await this.workflow.withScheduledExecutionTransaction(async (transaction) => {
+      if (!active()) return;
+      const versions = await db.getModel('workflows').findAll({
+        where: { key: workflow.key },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      const current = versions.find((version) => String(version.id) === String(workflow.id));
+      if (
+        !current?.enabled ||
+        current.type !== 'schedule' ||
+        current.config.mode !== SCHEDULE_MODE.STATIC ||
+        !active()
+      ) {
+        return;
+      }
+
+      let state = this.getSharedState(versions);
+      if (state.lastTime >= time) return;
+
+      const pending = state.pendingOccurrence as PendingStaticOccurrence | undefined;
+      if (pending) {
+        const pendingOwner = versions.find((version) => String(version.id) === String(pending.workflowId));
+        if (pendingOwner?.enabled && this.matchesPendingOccurrence(pending, pendingOwner)) {
+          accepted =
+            String(pending.workflowId) === String(current.id) &&
+            pending.time === time &&
+            this.matchesPendingOccurrence(pending, current);
+          return;
+        }
+        state = {
+          count: state.count,
+          lastTime: state.lastTime,
+          allExecutedByVersion: state.allExecutedByVersion,
+        };
+      }
+
+      const planned = {
+        id: current.id,
+        key: current.key,
+        config: current.config,
+        options: { ...current.options, staticSchedule: state },
+      };
+      if (this.getNextTime(planned, new Date(time - 1)) !== time) return;
+
+      state = { ...state, pendingOccurrence: this.createPendingOccurrence(current, time) };
+      await this.saveSharedState(versions, state, transaction);
+      accepted = true;
+    }, false);
+    return accepted;
+  }
+
   async trigger(workflow, time) {
     const repeatFrom = new Date(Math.max(Date.now(), new Date(time).getTime()));
     this.timers.delete(`${workflow.id}@${time}`);
@@ -154,6 +293,7 @@ export default class StaticScheduleTrigger {
         filter: { id: workflow.id, enabled: true, type: 'schedule', 'config.mode': SCHEDULE_MODE.STATIC },
       });
       if (!current || !active()) return;
+      if (!(await this.ensurePendingOccurrence(current, time, active)) || !active()) return;
       await this.workflow.withScheduledExecutionTransaction(async (transaction, enqueue) => {
         if (!active()) return;
         const versions = await db.getModel('workflows').findAll({
@@ -213,6 +353,7 @@ export default class StaticScheduleTrigger {
         confirmedCount = state.count;
         // Keep database state separate from instances that a failed save could mutate.
         const planned = {
+          id: current.id,
           key: current.key,
           config: current.config,
           options: { ...current.options, staticSchedule: state },

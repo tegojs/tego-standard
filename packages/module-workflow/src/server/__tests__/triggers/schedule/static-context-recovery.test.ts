@@ -62,6 +62,34 @@ describe('static schedule durable occurrence limits and recovery', () => {
     expect(await current.countExecutions()).toBe(1);
   });
 
+  it.each([
+    { label: 'one-time', repeat: false },
+    { label: 'repeating', repeat: 3600000 },
+  ])('recovers a pending $label occurrence after scheduler recreation', async ({ repeat }) => {
+    const recoveryTime = Math.floor((Date.now() - 5000) / 1000) * 1000;
+    await current.update({
+      config: { ...current.config, startsOn: new Date(recoveryTime).toISOString(), repeat, limit: 1 },
+    });
+    vi.mocked(getWorkflowTenantContexts).mockRejectedValueOnce(new Error('tenant query unavailable'));
+
+    await scheduler.trigger(current, recoveryTime);
+
+    expect((await stored()).pendingOccurrence).toMatchObject({ time: recoveryTime, workflowId: current.id });
+    expect((await stored()).count).toBe(0);
+
+    const recovered = await app.db.getRepository('workflows').findOne({ filterByTk: current.id });
+    const restartedScheduler = new StaticScheduleTrigger(plugin);
+    const scheduled = vi.spyOn(restartedScheduler, 'schedule').mockImplementation(() => {});
+    restartedScheduler.inspect([recovered]);
+
+    expect(scheduled).toHaveBeenCalledWith(expect.objectContaining({ id: current.id }), recoveryTime, true);
+    await restartedScheduler.trigger(recovered, recoveryTime);
+
+    expect((await stored()).count).toBe(1);
+    expect((await stored()).lastTime).toBe(recoveryTime);
+    expect((await stored()).pendingOccurrence).toBeUndefined();
+    restartedScheduler.off(recovered);
+  });
   it('confirms all tenant deliveries before consuming one occurrence and rejects duplicates', async () => {
     vi.mocked(getWorkflowTenantContexts).mockResolvedValue(
       ['A', 'B', 'C'].map((id) => ({ state: { currentTenantId: id } })) as any,
@@ -132,9 +160,14 @@ describe('static schedule durable occurrence limits and recovery', () => {
   });
 
   it('recovers from a failed historical count query', async () => {
-    const spy = vi
-      .spyOn(app.db.getModel('executions'), 'findAll')
-      .mockRejectedValueOnce(new Error('history unavailable'));
+    const executionModel = app.db.getModel('executions');
+    const findAll = executionModel.findAll;
+    const spy = vi.spyOn(executionModel, 'findAll').mockImplementation(function (options) {
+      if (options?.where?.key === current.key && options?.raw && options?.attributes?.length === 2) {
+        return Promise.reject(new Error('history unavailable'));
+      }
+      return findAll.call(this, options);
+    });
     await scheduler.trigger(current, due);
     spy.mockRestore();
     expect((await stored())?.count ?? 0).toBe(0);

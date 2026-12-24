@@ -520,6 +520,7 @@ export default class PluginWorkflowServer extends Plugin {
         options?: { [key: string]: any } & Transactionable,
       ) => Promise<ExecutionModel | null>,
     ) => Promise<void>,
+    dispatchAfter = true,
   ): Promise<void> {
     while (this.preparing) await this.preparing;
     if (!this.ready) throw new Error('Workflow plugin is not ready for scheduled execution');
@@ -540,7 +541,7 @@ export default class PluginWorkflowServer extends Plugin {
       await preparing;
     } finally {
       this.preparing = null;
-      this.dispatch();
+      if (dispatchAfter) this.dispatch();
     }
   }
 

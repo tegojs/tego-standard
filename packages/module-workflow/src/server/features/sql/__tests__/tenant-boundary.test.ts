@@ -105,6 +105,23 @@ describe('workflow SQL physical tenant boundary', () => {
     expect(await db.getRepository('sql_scoped').count()).toBe(1);
   });
 
+  it.each([
+    "SELECT COUNT(*), lower(label), 2, 1 + 2, 'label' FROM sql_shared",
+    'SELECT label, COUNT(*) AS total FROM sql_shared GROUP BY 1 ORDER BY 2 DESC',
+    'SELECT label, id FROM sql_shared ORDER BY 2 DESC',
+    'WITH x AS (SELECT lower(label) FROM sql_shared) SELECT * FROM x',
+  ])('preserves native output names and positional grouping/ordering: %s', async (sql) => {
+    const [expected] = await db.sequelize.query(sql);
+    expect((await run(sql)).result[0]).toEqual(expected);
+  });
+
+  it.each(['SELECT label FROM sql_shared ORDER BY 2', 'SELECT label FROM sql_shared GROUP BY 0'])(
+    'rejects invalid projection ordinal: %s',
+    async (sql) => {
+      await expect(run(sql)).rejects.toThrow(/ordinal.*range/);
+    },
+  );
+
   it('does not resolve a same-named table from another schema as shared', async () => {
     await expect(run('SELECT * FROM other.sql_shared')).rejects.toThrow(/SQL workflow/);
   });

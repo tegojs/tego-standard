@@ -140,12 +140,84 @@ function captureLiterals(sql: string) {
   return { text, literals, identifiers };
 }
 
+/** Lex only for output names and ordinal parser compatibility; expressions still compile from the checked AST. */
+function sqlTokens(sql: string) {
+  const tokens: Array<{ text: string; start: number; end: number; depth: number }> = [];
+  const pattern = /'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|[A-Za-z_][A-Za-z_0-9]*|\d+(?:\.\d+)?|[^\s]/g;
+  let depth = 0;
+  for (const match of sql.matchAll(pattern)) {
+    if (match[0] === ')') depth--;
+    tokens.push({ text: match[0], start: match.index!, end: match.index! + match[0].length, depth });
+    if (match[0] === '(') depth++;
+  }
+  return tokens;
+}
+
+function selectProjectionTexts(sql: string) {
+  const tokens = sqlTokens(sql);
+  return tokens.flatMap((token, index) => {
+    if (token.text.toUpperCase() !== 'SELECT') return [];
+    const columns: string[] = [];
+    let start = tokens[index + 1]?.start ?? sql.length;
+    if (tokens[index + 1]?.text.toUpperCase() === 'DISTINCT') start = tokens[index + 2]?.start ?? sql.length;
+    for (let i = index + 1; i <= tokens.length; i++) {
+      const next = tokens[i];
+      const end =
+        !next ||
+        next.depth < token.depth ||
+        (next.depth === token.depth &&
+          /^(FROM|WHERE|GROUP|HAVING|ORDER|LIMIT|UNION|INTERSECT|EXCEPT|;)$/i.test(next.text));
+      if (end || (next.depth === token.depth && next.text === ',')) {
+        columns.push(sql.slice(start, next?.start ?? sql.length).trim());
+        if (end) break;
+        start = next.end;
+      }
+    }
+    return [columns];
+  });
+}
+
+function normalizeGroupOrdinals(sql: string) {
+  const tokens = sqlTokens(sql);
+  const ordinals = new Map<string, number>();
+  const edits: Array<{ start: number; end: number; marker: string }> = [];
+  for (let i = 0; i < tokens.length - 2; i++) {
+    if (tokens[i].text.toUpperCase() !== 'GROUP' || tokens[i + 1].text.toUpperCase() !== 'BY') continue;
+    const depth = tokens[i].depth;
+    let start = i + 2;
+    for (let j = start; j <= tokens.length; j++) {
+      const token = tokens[j];
+      const end =
+        !token ||
+        token.depth < depth ||
+        (token.depth === depth && /^(HAVING|ORDER|LIMIT|UNION|INTERSECT|EXCEPT|;)$/i.test(token.text));
+      if (end || (token.depth === depth && token.text === ',')) {
+        if (j === start + 1 && /^\d+$/.test(tokens[start].text)) {
+          const value = Number(tokens[start].text);
+          let marker = 'workflow_sql_ordinal_' + ordinals.size;
+          while (sql.includes(marker)) marker += '_';
+          ordinals.set(marker, value);
+          edits.push({ ...tokens[start], marker });
+        }
+        if (end) break;
+        start = j + 1;
+      }
+    }
+  }
+  for (const edit of edits.reverse()) sql = sql.slice(0, edit.start) + edit.marker + sql.slice(edit.end);
+  return { text: sql, ordinals };
+}
+
 /** Returns a parameterized, schema-qualified statement and its live metadata guard. */
 export function assertSqlTenantBoundary(db: any, sql: string): SqlPlan {
   const dialect = db.sequelize.getDialect();
   if (!['postgres', 'sqlite', 'mysql', 'mariadb'].includes(dialect)) sqlBoundaryError('unsupported database dialect');
   const quote = (name: string) => quoteSqlIdentifier(dialect, name);
-  const { text, literals, identifiers } = captureLiterals(sql);
+  const captured = captureLiterals(sql);
+  const { literals, identifiers } = captured;
+  const { text, ordinals } = normalizeGroupOrdinals(captured.text);
+  const projections = selectProjectionTexts(sql);
+  let projectionIndex = 0;
   let ast: any;
   try {
     ast = db.queryInterface.parseSQL(text).ast;
@@ -322,13 +394,27 @@ export function assertSqlTenantBoundary(db: any, sql: string): SqlPlan {
     }
     const distinct = typeof node.distinct === 'string' ? node.distinct : node.distinct?.type;
     if (distinct && distinct !== 'DISTINCT') sqlBoundaryError('unsupported DISTINCT');
+    const projection = projections[projectionIndex++] || [];
+    function outputName(expr: any, original: string): string | undefined {
+      if (expr.type === 'column_ref') return undefined;
+      if (dialect === 'postgres') {
+        if (expr.type === 'function' || expr.type === 'aggr_func') return expr.name.toLowerCase();
+        return '?column?';
+      }
+      if ((dialect === 'mysql' || dialect === 'mariadb') && ['string', 'single_quote_string'].includes(expr.type)) {
+        return literals.get(expr.value);
+      }
+      return original;
+    }
     const columns =
       node.columns === '*'
         ? '*'
         : node.columns
-            .map((column) => {
+            .map((column, index) => {
               keys(column, ['type', 'expr', 'as']);
-              return `${expression(column.expr, ctes)}${column.as ? ` AS ${quote(column.as)}` : ''}`;
+              const value = expression(column.expr, ctes);
+              const alias = column.as ?? outputName(column.expr, projection[index]);
+              return value + (alias ? ' AS ' + quote(alias) : '');
             })
             .join(', ');
     let result = `${withSql.length ? `WITH ${withSql.join(', ')} ` : ''}SELECT ${distinct ? 'DISTINCT ' : ''}${columns}`;
@@ -343,14 +429,30 @@ export function assertSqlTenantBoundary(db: any, sql: string): SqlPlan {
         .join('');
     }
     if (node.where) result += ` WHERE ${expression(node.where, ctes)}`;
-    if (node.groupby) result += ` GROUP BY ${node.groupby.map((v) => expression(v, ctes)).join(', ')}`;
+    function groupOrOrder(expr: any) {
+      const ordinal =
+        expr.type === 'number'
+          ? expr.value
+          : expr.type === 'column_ref' && !expr.table
+            ? ordinals.get(expr.column)
+            : undefined;
+      if (ordinal !== undefined) {
+        const hasStar = node.columns === '*' || node.columns.some((column) => column.expr?.column === '*');
+        if (!Number.isSafeInteger(ordinal) || ordinal < 1 || (!hasStar && ordinal > node.columns.length)) {
+          sqlBoundaryError('projection ordinal is out of range');
+        }
+        return String(ordinal);
+      }
+      return expression(expr, ctes);
+    }
+    if (node.groupby) result += ' GROUP BY ' + node.groupby.map(groupOrOrder).join(', ');
     if (node.having) result += ` HAVING ${expression(node.having, ctes)}`;
     if (node.orderby)
       result += ` ORDER BY ${node.orderby
         .map((v) => {
           keys(v, ['expr', 'type']);
           if (v.type && !['ASC', 'DESC'].includes(v.type)) sqlBoundaryError('unsupported ordering');
-          return `${expression(v.expr, ctes)} ${v.type || 'ASC'}`;
+          return `${groupOrOrder(v.expr)} ${v.type || 'ASC'}`;
         })
         .join(', ')}`;
     const limit = Array.isArray(node.limit) ? node.limit : node.limit?.value;

@@ -190,9 +190,32 @@ describe.skipIf(!port)('workflow SQL PostgreSQL physical boundary', () => {
     await db.sequelize.query(
       'ALTER TABLE sql_boundary.sql_scoped ADD COLUMN parent_id integer REFERENCES sql_boundary.sql_shared(id) ON DELETE CASCADE',
     );
-    await db.sequelize.query('UPDATE sql_boundary.sql_scoped SET parent_id=1');
-    await expect(run('DELETE FROM sql_shared WHERE id=1')).rejects.toThrow(/tenant-aware/);
-    expect((await run('SELECT label FROM sql_shared')).result[0]).toEqual([{ label: 'public' }]);
+    try {
+      await db.sequelize.query('UPDATE sql_boundary.sql_scoped SET parent_id=1');
+      await expect(run('DELETE FROM sql_shared WHERE id=1')).rejects.toThrow(/tenant-aware/);
+      expect((await run('SELECT label FROM sql_shared')).result[0]).toEqual([{ label: 'public' }]);
+    } finally {
+      await db.sequelize.query('ALTER TABLE sql_boundary.sql_scoped DROP COLUMN IF EXISTS parent_id');
+    }
+  });
+
+  it.each([
+    'SELECT COUNT(*), lower(label), 2 FROM sql_shared GROUP BY label',
+    'SELECT label, COUNT(*) AS total FROM sql_shared GROUP BY 1 ORDER BY 2 DESC',
+    "SELECT 'constant', lower(label) AS display FROM sql_shared ORDER BY 2",
+  ])('preserves PostgreSQL output names and projection ordinals: %s', async (sql) => {
+    const native = await db.sequelize.transaction(async (transaction) => {
+      await db.sequelize.query('SET LOCAL search_path TO sql_boundary, public', { transaction });
+      return db.sequelize.query(sql, { transaction });
+    });
+    const rows = (await run(sql)).result[0];
+    expect(rows.map((row) => Object.keys(row))).toEqual(native[0].map((row) => Object.keys(row)));
+    for (const [index, row] of rows.entries()) {
+      for (const [name, value] of Object.entries(native[0][index])) {
+        // PostgreSQL may infer unknown standalone bind values as text.
+        expect(typeof value === 'number' ? Number(row[name]) : row[name]).toEqual(value);
+      }
+    }
   });
 
   it('rejects expression indexes that can execute user functions during shared writes', async () => {
@@ -235,7 +258,14 @@ describe.skipIf(!port)('workflow SQL PostgreSQL physical boundary', () => {
     } finally {
       await db.sequelize.query('DROP TRIGGER sql_side_effect ON sql_boundary.sql_shared');
     }
+    await db.sequelize.query(
+      "CREATE OR REPLACE FUNCTION sql_boundary.leak() RETURNS text LANGUAGE sql AS 'SELECT label FROM sql_boundary.sql_scoped LIMIT 1'",
+    );
     await db.sequelize.query('ALTER TABLE sql_boundary.sql_shared ALTER COLUMN label SET DEFAULT sql_boundary.leak()');
-    await expect(run('INSERT INTO sql_shared (id) VALUES (99)')).rejects.toThrow(/SQL workflow/);
+    try {
+      await expect(run('INSERT INTO sql_shared (id) VALUES (99)')).rejects.toThrow(/SQL workflow/);
+    } finally {
+      await db.sequelize.query('ALTER TABLE sql_boundary.sql_shared ALTER COLUMN label DROP DEFAULT');
+    }
   });
 });

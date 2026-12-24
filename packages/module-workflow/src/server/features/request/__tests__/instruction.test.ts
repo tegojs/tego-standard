@@ -470,7 +470,7 @@ describe('workflow > instructions > request', () => {
           { name: 'Auth_Token', value: 'private-auth-token' },
           { name: 'X-CSRF-Token', value: 'private-csrf-token' },
           { name: 'X-XSRF-Token', value: 'private-xsrf-token' },
-          { name: 'X-Tenant-Id', value: 'forged-tenant' },
+          { name: 'X-Tenant-Id', value: 'tenant-diagnostics' },
           { name: 'X-Diagnostic-Trace', value: 'local-http-trace' },
         ];
         if (customAuthorization) {
@@ -598,11 +598,11 @@ describe('workflow > instructions > request', () => {
 });
 
 describe('workflow request tenant context header', () => {
-  it('overrides configured tenant headers for same-origin requests', () => {
+  it('preserves an explicit matching tenant for same-origin requests', () => {
     expect(
       applyTenantContextHeader(
         [
-          { name: 'x-tenant-id', value: 'forged-tenant' },
+          { name: 'x-tenant-id', value: 'tenant-a' },
           { name: 'Authorization', value: 'token' },
         ],
         '/api/settlements:calculate',
@@ -613,6 +613,17 @@ describe('workflow request tenant context header', () => {
       { name: 'Authorization', value: 'token' },
       { name: 'X-Tenant-Id', value: 'tenant-a' },
     ]);
+  });
+
+  it('rejects conflicting internal tenant headers before dispatch', () => {
+    expect(() =>
+      applyTenantContextHeader(
+        [{ name: 'X-Tenant-Id', value: 'tenant-a' }],
+        '/api/settlements:calculate',
+        'https://app.example.test',
+        'tenant-b',
+      ),
+    ).toThrow(/conflicts with the execution tenant/);
   });
 
   it('rejects an explicit internal tenant without an execution tenant context', () => {

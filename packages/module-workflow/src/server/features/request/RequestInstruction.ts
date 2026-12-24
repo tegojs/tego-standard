@@ -80,6 +80,9 @@ export function applyTenantContextHeader(
     }
     return scopedHeaders;
   }
+  if (headers.some((header) => header.name.toLowerCase() === 'x-tenant-id' && header.value !== String(tenantId))) {
+    throw new Error('Configured internal request tenant conflicts with the execution tenant context');
+  }
   return [...scopedHeaders, { name: 'X-Tenant-Id', value: String(tenantId) }];
 }
 

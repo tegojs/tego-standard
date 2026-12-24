@@ -116,6 +116,32 @@ describe('workflow request tenant propagation over local HTTP', () => {
     await app?.destroy();
   });
 
+  it('rejects an explicit tenant conflict before HTTP dispatch', async () => {
+    const workflow = await workflowModel.create({ enabled: true, type: 'syncTrigger', sync: true });
+    await workflow.createNode({
+      type: 'request',
+      config: {
+        url: origin + '/api/' + COLLECTION_NAME + ':get',
+        method: 'GET',
+        params: [{ name: 'filterByTk', value: shanghaiRecord.id }],
+        headers: [{ name: 'X-Tenant-ID', value: 'tenant-zhejiang' }],
+      },
+    });
+    const state = {
+      currentTenantId: 'tenant-shanghai',
+      currentRole: 'admin',
+      currentUser: auditUser.toJSON(),
+    };
+    const previous = capturedTenantHeaders.length;
+    await workflowPlugin.trigger(workflow, { user: { id: auditUser.id }, state }, { context: { state } });
+    await waitForWorkflowIdle(app);
+    const [execution] = await workflow.getExecutions();
+    const [job] = await execution.getJobs();
+    expect(execution.status).toBe(EXECUTION_STATUS.ERROR);
+    expect(job.status).toBe(JOB_STATUS.ERROR);
+    expect(capturedTenantHeaders).toHaveLength(previous);
+  });
+
   it.each([
     { tenantId: 'tenant-shanghai', sync: true, tenancyMode: 'tenantScoped' },
     { tenantId: 'tenant-zhejiang', sync: true, tenancyMode: 'tenantScoped' },

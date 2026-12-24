@@ -253,6 +253,23 @@ describe('association identity resolution', () => {
     expect(f.mockRequest.history.get).toHaveLength(0);
   });
 
+  it.each([false, true])('renders expression-shaped labels as text in snapshot=%s', async (snapshot) => {
+    const label = '{{ 21 * 2 }}';
+    const f = fixture(350, { schema: { 'x-read-pretty': true } });
+    f.mockRequest.onGet('/projects:list').reply(200, { data: [{ id: 350, name: label }] });
+    render(
+      snapshot ? (
+        <ActionContextProvider snapshot>
+          <RecordSimpleProvider value={{ project: { id: 350, name: label } }}>{f.view()}</RecordSimpleProvider>
+        </ActionContextProvider>
+      ) : (
+        f.view()
+      ),
+    );
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(screen.queryByText('42')).not.toBeInTheDocument();
+  });
+
   it('keeps scalar historical association snapshots visible as their identity', () => {
     const f = fixture(350, { schema: { 'x-read-pretty': true } });
     render(

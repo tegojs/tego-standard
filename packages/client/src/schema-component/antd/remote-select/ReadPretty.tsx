@@ -7,7 +7,6 @@ import { useRequest } from '../../../api-client';
 import { useDataSourceKey } from '../../../data-source/data-source/DataSourceProvider';
 import { useDataSourceHeaders } from '../../../data-source/utils';
 import { useRecord } from '../../../record-provider';
-import { useCompile } from '../../hooks';
 import { useActionContext } from '../action';
 import { EllipsisWithTooltip } from '../input/EllipsisWithTooltip';
 import { defaultFieldNames, Select } from '../select';
@@ -25,7 +24,6 @@ export const ReadPretty = observer(
     const dataSource = useDataSourceKey();
     const headers = useDataSourceHeaders(dataSource);
     const scope = useRemoteSelectScope(props.service || {}, headers);
-    const compile = useCompile();
     const resolved = useAssociationOptions(
       props.service || {},
       fieldNames,
@@ -72,11 +70,9 @@ export const ReadPretty = observer(
         <EllipsisWithTooltip ellipsis={props.ellipsis}>
           {options.map((option, index) => (
             <Tag key={index} color={option[fieldNames.color]} icon={option.icon}>
-              {compile(
-                fieldNames.formula
-                  ? fieldNames.formula.split(`{{${fieldSchema.name}}}`).join(String(option[fieldNames.label] ?? ''))
-                  : option[fieldNames.label],
-              )}
+              {fieldNames.formula
+                ? fieldNames.formula.split(`{{${fieldSchema.name}}}`).join(String(option[fieldNames.label] ?? ''))
+                : option[fieldNames.label]}
             </Tag>
           ))}
         </EllipsisWithTooltip>

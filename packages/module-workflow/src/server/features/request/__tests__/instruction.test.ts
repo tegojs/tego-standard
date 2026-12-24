@@ -1,16 +1,16 @@
-import { createServer, Server } from 'node:http';
+import { createServer, Server, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import PluginWorkflow, { EXECUTION_STATUS, JOB_STATUS, Processor } from '@tachybase/plugin-workflow';
 import { getApp, sleep } from '@tachybase/plugin-workflow-test';
 import { MockServer } from '@tachybase/test';
-import Database from '@tego/server';
+import Database, { Gateway } from '@tego/server';
 
 import jwt from 'jsonwebtoken';
 import Koa from 'koa';
 import bodyParser from 'koa-bodyparser';
 
 import { waitForAssertion, waitForWorkflowIdle, waitForWorkflowJob } from '../../../__tests__/utils';
-import { RequestConfig } from '../RequestInstruction';
+import { applyTenantContextHeader, RequestConfig } from '../RequestInstruction';
 
 const HOST = '127.0.0.1';
 const REQUEST_TIMEOUT_MS = 200;
@@ -196,6 +196,7 @@ describe('workflow > instructions > request', () => {
           expect(execution.status).toEqual(EXECUTION_STATUS.RESOLVED);
           expect(job.status).toEqual(JOB_STATUS.RESOLVED);
           expect(job.result).toMatchObject({ meta: {}, data: {} });
+          expect(JSON.stringify(job.result)).not.toContain('Bearer ');
         },
         REQUEST_JOB_WAIT_OPTIONS,
       );
@@ -224,6 +225,7 @@ describe('workflow > instructions > request', () => {
               message: `timeout of ${REQUEST_TIMEOUT_MS}ms exceeded`,
             },
           });
+          expect(JSON.stringify(job.result)).not.toContain('Bearer ');
         },
         REQUEST_JOB_WAIT_OPTIONS,
       );
@@ -421,11 +423,150 @@ describe('workflow > instructions > request', () => {
           const [job] = await execution.getJobs({ order: [['id', 'ASC']] });
           expect(job.status).toBe(JOB_STATUS.RESOLVED);
           expect(job.result.data).toMatchObject({});
+          expect(JSON.stringify(job.result)).not.toContain(token);
         });
       } finally {
         await close(server);
       }
     });
+  });
+
+  describe.each([true, false])('request diagnostics over local HTTP (sync=%s)', (sync) => {
+    it.each([
+      { status: 200, customAuthorization: false },
+      { status: 200, customAuthorization: true },
+      { status: 400, customAuthorization: false },
+      { status: 400, customAuthorization: true },
+    ])(
+      'protects persisted diagnostics for HTTP $status with customAuthorization=$customAuthorization',
+      async ({ status, customAuthorization }) => {
+        const receivedHeaders: IncomingHttpHeaders[] = [];
+        const businessData = {
+          authorization: 'business-authorization',
+          cookie: 'business-cookie',
+          headers: { 'X-Api-Key': 'business-api-key' },
+        };
+        const server = createServer((request, response) => {
+          receivedHeaders.push(request.headers);
+          request.resume();
+          response.writeHead(status, { 'Content-Type': 'application/json' });
+          response.end(
+            JSON.stringify({
+              data: businessData,
+              requestParams: { url: 'response-controlled', headers: request.headers },
+            }),
+          );
+        });
+        const port = await listen(server);
+        const origin = `http://${HOST}:${port}`;
+        const gatewayOrigin = vi.spyOn(Gateway.getInstance(), 'runAtLoop', 'get').mockReturnValue(origin);
+        const configuredHeaders = [
+          { name: sync ? 'CoOkIe' : 'cookie', value: 'session=private-cookie' },
+          { name: sync ? 'X-API-Key' : 'x-api-key', value: 'private-api-key' },
+          { name: 'API_KEY', value: 'private-underscore-key' },
+          { name: 'Proxy-Authorization', value: 'Basic private-proxy-auth' },
+          { name: 'Set-Cookie', value: 'private-set-cookie' },
+          { name: 'X-Access-Token', value: 'private-access-token' },
+          { name: 'Auth_Token', value: 'private-auth-token' },
+          { name: 'X-CSRF-Token', value: 'private-csrf-token' },
+          { name: 'X-XSRF-Token', value: 'private-xsrf-token' },
+          { name: 'X-Tenant-Id', value: 'tenant-diagnostics' },
+          { name: 'X-Diagnostic-Trace', value: 'local-http-trace' },
+        ];
+        if (customAuthorization) {
+          configuredHeaders.push({
+            name: sync ? 'aUtHoRiZaTiOn' : 'authorization',
+            value: 'Bearer private-custom-auth',
+          });
+        }
+
+        try {
+          const flow = await WorkflowModel.create({
+            type: sync ? 'syncTrigger' : 'asyncTrigger',
+            enabled: true,
+            sync,
+          });
+          const node = await flow.createNode({
+            type: 'request',
+            config: {
+              url: '/diagnostics',
+              method: 'POST',
+              headers: configuredHeaders,
+              params: [{ name: 'trace', value: 'local-http' }],
+              data: { title: 'request-body' },
+            },
+          });
+          const workflowPlugin = app.pm.get('workflow') as PluginWorkflow;
+          await workflowPlugin.trigger(
+            flow,
+            { data: {} },
+            { context: { state: { currentTenantId: 'tenant-diagnostics' } } },
+          );
+          await waitForWorkflowIdle(app, { timeout: 30000 });
+          const [execution] = await flow.getExecutions({ order: [['id', 'DESC']] });
+          const [job] = await execution.getJobs({ order: [['id', 'ASC']] });
+
+          expect(receivedHeaders).toHaveLength(1);
+          const [sentHeaders] = receivedHeaders;
+          expect(sentHeaders).toMatchObject({
+            cookie: 'session=private-cookie',
+            'x-api-key': 'private-api-key',
+            api_key: 'private-underscore-key',
+            'proxy-authorization': 'Basic private-proxy-auth',
+            'set-cookie': ['private-set-cookie'],
+            'x-access-token': 'private-access-token',
+            auth_token: 'private-auth-token',
+            'x-csrf-token': 'private-csrf-token',
+            'x-xsrf-token': 'private-xsrf-token',
+            'x-tenant-id': 'tenant-diagnostics',
+            'x-diagnostic-trace': 'local-http-trace',
+          });
+          if (customAuthorization) {
+            expect(sentHeaders.authorization).toBe('Bearer private-custom-auth');
+          } else {
+            expect(sentHeaders.authorization?.startsWith('Bearer ')).toBe(true);
+            expect(jwt.verify(sentHeaders.authorization.slice(7), process.env.APP_KEY)).toMatchObject({
+              userId: '',
+            });
+          }
+
+          expect(job.status).toBe(status === 200 ? JOB_STATUS.RESOLVED : JOB_STATUS.FAILED);
+          const serialized = JSON.stringify(job.result);
+          expect(serialized.includes(sentHeaders.authorization.slice(7))).toBe(false);
+          for (const header of configuredHeaders) {
+            if (header.name !== 'X-Tenant-Id' && header.name !== 'X-Diagnostic-Trace') {
+              expect(serialized).not.toContain(header.value);
+            }
+          }
+          expect(job.result.requestParams).toMatchObject({
+            url: '/diagnostics',
+            method: 'POST',
+            params: [{ name: 'trace', value: 'local-http' }],
+            data: { title: 'request-body' },
+            headers: { 'X-Tenant-Id': 'tenant-diagnostics', 'X-Diagnostic-Trace': 'local-http-trace' },
+          });
+          expect(node.config.headers).toEqual(configuredHeaders);
+          if (status === 200) {
+            expect(job.result.data).toEqual(businessData);
+          } else {
+            expect(job.result.error).toMatchObject({
+              status: 400,
+              code: 'ERR_BAD_REQUEST',
+              config: {
+                method: 'post',
+                url: `${origin}/diagnostics`,
+                headers: { 'X-Tenant-Id': 'tenant-diagnostics', 'X-Diagnostic-Trace': 'local-http-trace' },
+              },
+            });
+          }
+        } finally {
+          await waitForWorkflowIdle(app);
+          gatewayOrigin.mockRestore();
+          server.closeAllConnections();
+          await close(server);
+        }
+      },
+    );
   });
 
   describe('sync request', () => {
@@ -453,5 +594,60 @@ describe('workflow > instructions > request', () => {
       expect(job.status).toEqual(JOB_STATUS.RESOLVED);
       expect(job.result).toMatchObject({ meta: {}, data: {} });
     });
+  });
+});
+
+describe('workflow request tenant context header', () => {
+  it('preserves an explicit matching tenant for same-origin requests', () => {
+    expect(
+      applyTenantContextHeader(
+        [
+          { name: 'x-tenant-id', value: 'tenant-a' },
+          { name: 'Authorization', value: 'token' },
+        ],
+        '/api/settlements:calculate',
+        'https://app.example.test',
+        'tenant-a',
+      ),
+    ).toEqual([
+      { name: 'Authorization', value: 'token' },
+      { name: 'X-Tenant-Id', value: 'tenant-a' },
+    ]);
+  });
+
+  it('rejects conflicting internal tenant headers before dispatch', () => {
+    expect(() =>
+      applyTenantContextHeader(
+        [{ name: 'X-Tenant-Id', value: 'tenant-a' }],
+        '/api/settlements:calculate',
+        'https://app.example.test',
+        'tenant-b',
+      ),
+    ).toThrow(/conflicts with the execution tenant/);
+  });
+
+  it('rejects an explicit internal tenant without an execution tenant context', () => {
+    expect(() =>
+      applyTenantContextHeader(
+        [{ name: 'X-Tenant-Id', value: 'configured-tenant' }],
+        '/api/settlements:calculate',
+        'https://app.example.test',
+      ),
+    ).toThrow(/require an execution tenant context/);
+    expect(applyTenantContextHeader([], '/api/shared:list', 'https://app.example.test')).toEqual([]);
+  });
+
+  it('does not forward tenant context to an external request', () => {
+    const headers = [{ name: 'X-Tenant-Id', value: 'external-tenant' }];
+    expect(
+      applyTenantContextHeader(headers, 'https://sign.example.test/submit', 'https://app.example.test', 'tenant-a'),
+    ).toBe(headers);
+  });
+
+  it('does not forward tenant context to a protocol-relative external request', () => {
+    const headers = [{ name: 'X-Tenant-Id', value: 'external-tenant' }];
+    expect(
+      applyTenantContextHeader(headers, '//sign.example.test/submit', 'https://app.example.test', 'tenant-a'),
+    ).toBe(headers);
   });
 });

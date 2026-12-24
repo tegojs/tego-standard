@@ -76,7 +76,7 @@ describe('workflow > instructions > sql', () => {
         const [execution] = await workflow.getExecutions();
         const [sqlJob] = await execution.getJobs({ order: [['id', 'ASC']] });
         expect(execution.status).toBe(EXECUTION_STATUS.RESOLVED);
-        expect(sqlJob.status).toBe(JOB_STATUS.RESOLVED);
+        expect(sqlJob.status, JSON.stringify(sqlJob.result)).toBe(JOB_STATUS.RESOLVED);
       });
     });
 
@@ -94,7 +94,7 @@ describe('workflow > instructions > sql', () => {
         const [execution] = await workflow.getExecutions();
         const [sqlJob] = await execution.getJobs({ order: [['id', 'ASC']] });
         expect(execution.status).toBe(EXECUTION_STATUS.RESOLVED);
-        expect(sqlJob.status).toBe(JOB_STATUS.RESOLVED);
+        expect(sqlJob.status, JSON.stringify(sqlJob.result)).toBe(JOB_STATUS.RESOLVED);
       });
     });
 
@@ -132,7 +132,7 @@ describe('workflow > instructions > sql', () => {
       await waitForAssertion(async () => {
         const [execution] = await workflow.getExecutions();
         const [sqlJob] = await execution.getJobs({ order: [['id', 'ASC']] });
-        expect(sqlJob.status).toBe(JOB_STATUS.RESOLVED);
+        expect(sqlJob.status, JSON.stringify(sqlJob.result)).toBe(JOB_STATUS.RESOLVED);
         // expect(queryJob.status).toBe(JOB_STATUS.RESOLVED);
         // expect(queryJob.result.read).toBe(post.id);
       });
@@ -169,7 +169,7 @@ describe('workflow > instructions > sql', () => {
       await waitForAssertion(async () => {
         const [execution] = await workflow.getExecutions();
         const [sqlJob, queryJob] = await execution.getJobs({ order: [['id', 'ASC']] });
-        expect(sqlJob.status).toBe(JOB_STATUS.RESOLVED);
+        expect(sqlJob.status, JSON.stringify(sqlJob.result)).toBe(JOB_STATUS.RESOLVED);
         expect(queryJob.status).toBe(JOB_STATUS.RESOLVED);
         expect(queryJob.result.read).toBe(post.id);
       });
@@ -206,7 +206,7 @@ describe('workflow > instructions > sql', () => {
       await waitForAssertion(async () => {
         const [execution] = await workflow.getExecutions();
         const [sqlJob, queryJob] = await execution.getJobs({ order: [['id', 'ASC']] });
-        expect(sqlJob.status).toBe(JOB_STATUS.RESOLVED);
+        expect(sqlJob.status, JSON.stringify(sqlJob.result)).toBe(JOB_STATUS.RESOLVED);
         expect(queryJob.status).toBe(JOB_STATUS.RESOLVED);
         expect(queryJob.result).toBeNull();
       });
@@ -236,8 +236,8 @@ describe('workflow > instructions > sql', () => {
       const category = await CategoryRepo.create({ values: { title: 't1' } });
 
       const [execution] = await w2.getExecutions();
-      expect(execution.status).toBe(EXECUTION_STATUS.RESOLVED);
       const [job] = await execution.getJobs();
+      expect(execution.status, JSON.stringify(job.result)).toBe(EXECUTION_STATUS.RESOLVED);
       expect(job.status).toBe(JOB_STATUS.RESOLVED);
     });
   });

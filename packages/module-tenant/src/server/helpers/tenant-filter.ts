@@ -1,11 +1,13 @@
-import type { Context } from '@tego/server';
+import { Op, type Context } from '@tego/server';
 
 import { TENANT_ENABLED_MODES, TENANT_INHERITED_MODE } from '../constants';
 import { translateTenantError } from '../locale';
+import { assertTenantViewConfiguration } from './tenant-view';
 
 type TenantFilterContext = {
   state?: Context['state'];
   action?: Pick<Context['action'], 'actionName' | 'params' | 'mergeParams'>;
+  body?: any;
 };
 
 type TenantFilterCollection = {
@@ -90,6 +92,234 @@ function appendTenantFilter(original: any, tenantFilter: any) {
   return {
     $and: [sanitizedOriginal, tenantFilter],
   };
+}
+
+function cloneIncludes(includes: any): any[] {
+  return (Array.isArray(includes) ? includes : includes ? [includes] : []).map((include) => ({
+    ...include,
+    ...(include.include ? { include: cloneIncludes(include.include) } : {}),
+  }));
+}
+
+function getOrCreateAssociationInclude(includes: any[], name: string) {
+  let include = includes.find((item) => {
+    const includeAssociation = item.association;
+    return (typeof includeAssociation === 'string' ? includeAssociation : includeAssociation?.as) === name;
+  });
+
+  if (!include) {
+    include = { association: name };
+    includes.push(include);
+  }
+
+  // A newly added tenant include must not filter its parent. Preserve explicit or where-derived
+  // required semantics already supplied by trusted filters and authorization scopes.
+  if (include.required === undefined && !include.where) {
+    include.required = false;
+  }
+  if (include.include) {
+    include.include = cloneIncludes(include.include);
+  }
+  return include;
+}
+
+function buildAssociationWhere(collection: TenantFilterCollection, filter: any) {
+  const queryOptions = collection.repository?.buildQueryOptions?.({ filter });
+  if (!queryOptions || !Object.hasOwn(queryOptions, 'where')) {
+    throw new Error('Unable to build tenant association visibility filter');
+  }
+
+  return queryOptions.where;
+}
+
+function getAssociationTarget(collection: TenantFilterCollection, associationName: string) {
+  const association = collection.model?.associations?.[associationName];
+  if (!association) return undefined;
+
+  const db = collection.db;
+  return db?.modelCollection?.get(association.target) ?? db?.getCollection?.(association.target?.name);
+}
+
+function getAssociationPaths(options: Record<string, any>, collection: TenantFilterCollection) {
+  const candidates = [
+    ...(Array.isArray(options.appends)
+      ? options.appends
+      : typeof options.appends === 'string'
+        ? options.appends.split(',')
+        : []),
+    ...(Array.isArray(options.fields)
+      ? options.fields
+      : typeof options.fields === 'string'
+        ? options.fields.split(',')
+        : []),
+  ];
+  const paths = new Set<string>();
+
+  const addAssociationPrefix = (start: TenantFilterCollection, parts: string[], prefix: string[] = []) => {
+    let current = start;
+    const path = [...prefix];
+    for (const part of parts) {
+      const target = getAssociationTarget(current, part);
+      if (!target) break;
+      path.push(part);
+      paths.add(path.join('.'));
+      current = target;
+    }
+    return { current, path, complete: path.length - prefix.length === parts.length };
+  };
+
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string') continue;
+    const path = candidate.trim().split('(')[0];
+    if (!path) continue;
+
+    addAssociationPrefix(collection, path.split('.'));
+  }
+
+  const visitFilter = (current: TenantFilterCollection, filter: any, prefix: string[] = [], depth = 0) => {
+    if (depth > 32 || !filter || typeof filter !== 'object') return;
+    if (Array.isArray(filter)) {
+      filter.forEach((item) => visitFilter(current, item, prefix, depth + 1));
+      return;
+    }
+
+    for (const [key, value] of Object.entries(filter)) {
+      if (key === '$and' || key === '$or' || key === '$not') {
+        visitFilter(current, value, prefix, depth + 1);
+        continue;
+      }
+      if (key.startsWith('$')) continue;
+
+      const resolved = addAssociationPrefix(current, key.split('.'), prefix);
+      if (resolved.path.length > prefix.length && resolved.complete) {
+        visitFilter(resolved.current, value, resolved.path, depth + 1);
+      }
+    }
+  };
+  visitFilter(collection, options.filter);
+
+  return [...paths];
+}
+
+/** Adds visibility filters for tenant-aware targets explicitly requested through appends/fields. */
+export function applyTenantAssociationFilters<TOptions extends Record<string, any>>(
+  options: TOptions,
+  collection: TenantFilterCollection,
+  state: TenantFilterContext['state'],
+  context?: TenantFilterContext,
+): TOptions {
+  const paths = getAssociationPaths(options, collection);
+  if (!paths.length) return options;
+
+  const tenantId = getTenantId(state);
+  let includes: any[] | undefined;
+  const appliedPaths = new Set<string>();
+  for (const path of paths) {
+    const parts = path.split('.');
+    let current = collection;
+    for (let index = 0; index < parts.length; index++) {
+      const target = getAssociationTarget(current, parts[index]);
+      if (!target) break;
+
+      assertTenantViewConfiguration(context, target);
+      const mode = target.options?.tenancy;
+      const associationPath = parts.slice(0, index + 1).join('.');
+      if (TENANT_ENABLED_MODES.includes(mode) && !appliedPaths.has(associationPath)) {
+        let targetFilter: any;
+        if (tenantId == null) {
+          targetFilter = { tenantId: { $in: [] } };
+        } else {
+          const legacyTenantIds = state?.workflowExcludeLegacyData
+            ? []
+            : Array.isArray(target.options?.legacyDataTenantIds)
+              ? target.options.legacyDataTenantIds
+              : [];
+          const includeLegacyData = canReadLegacyData(tenantId, legacyTenantIds);
+          targetFilter =
+            mode === TENANT_INHERITED_MODE
+              ? buildInheritedTenantFilter([tenantId, ...(state?.currentTenantDescendantIds || [])], includeLegacyData)
+              : buildTenantFilter(tenantId, includeLegacyData);
+        }
+
+        includes ??= cloneIncludes(options.include);
+        let nestedIncludes = includes;
+        let parent = collection;
+        let targetInclude: any;
+        for (let pathIndex = 0; pathIndex <= index; pathIndex++) {
+          const pathAssociation = getAssociationTarget(parent, parts[pathIndex]);
+          targetInclude = getOrCreateAssociationInclude(nestedIncludes, parts[pathIndex]);
+          if (pathIndex < index) {
+            targetInclude.include ??= [];
+            nestedIncludes = targetInclude.include;
+          }
+          parent = pathAssociation;
+        }
+
+        const targetWhere = buildAssociationWhere(target, targetFilter);
+        targetInclude.where = targetInclude.where ? { [Op.and]: [targetInclude.where, targetWhere] } : targetWhere;
+        appliedPaths.add(associationPath);
+      }
+
+      current = target;
+    }
+  }
+
+  return includes ? { ...options, include: includes } : options;
+}
+
+function associationValue(record: any, name: string) {
+  if (typeof record?.get === 'function') return record.get(name);
+  if (record?.dataValues && Object.hasOwn(record.dataValues, name)) return record.dataValues[name];
+  return record?.[name];
+}
+
+function setAssociationValue(record: any, name: string, value: any) {
+  if (typeof record?.setDataValue === 'function') record.setDataValue(name, value);
+  else if (record?.dataValues && Object.hasOwn(record.dataValues, name)) record.dataValues[name] = value;
+  else if (record && typeof record === 'object') record[name] = value;
+}
+
+function canReadAssociationRecord(record: any, target: TenantFilterCollection, state: TenantFilterContext['state']) {
+  const tenantId = getTenantId(state);
+  if (tenantId == null) return false;
+  const owner = associationValue(record, 'tenantId');
+  if (owner === undefined) return false;
+  if (owner === null)
+    return !state?.workflowExcludeLegacyData && canReadLegacyData(tenantId, target.options?.legacyDataTenantIds);
+  const readableTenantIds =
+    target.options?.tenancy === TENANT_INHERITED_MODE
+      ? [tenantId, ...(state?.currentTenantDescendantIds || [])]
+      : [tenantId];
+  return readableTenantIds.some((id) => `${id}` === `${owner}`);
+}
+
+/** Defense in depth for runtimes that ignore repositoryQueryOptions.includes; skips equal immutable associations. */
+export function filterTenantAssociationRows(ctx: TenantFilterContext, collection?: TenantFilterCollection) {
+  if (!collection || !ctx.action || !ctx.body) return;
+  const paths = getAssociationPaths(ctx.action.params || {}, collection);
+  if (!paths.length) return;
+
+  const payload = Object.hasOwn(ctx.body, 'data') ? ctx.body.data : ctx.body;
+  const roots = Array.isArray(payload) ? payload : payload == null ? [] : [payload];
+  const filterPath = (record: any, current: TenantFilterCollection, parts: string[], index: number) => {
+    if (!record || typeof record !== 'object' || index >= parts.length) return;
+    const name = parts[index];
+    const target = getAssociationTarget(current, name);
+    if (!target) return;
+    const value = associationValue(record, name);
+    const rows = Array.isArray(value) ? value : value == null ? [] : [value];
+    const visible = TENANT_ENABLED_MODES.includes(target.options?.tenancy)
+      ? rows.filter((row) => canReadAssociationRecord(row, target, ctx.state))
+      : rows;
+    if (visible.length !== rows.length)
+      setAssociationValue(record, name, Array.isArray(value) ? visible : (visible[0] ?? null));
+    for (const row of visible) filterPath(row, target, parts, index + 1);
+  };
+
+  for (const path of paths) {
+    const parts = path.split('.');
+    for (const root of roots) filterPath(root, collection, parts, 0);
+  }
 }
 
 export function isTenantReadAction(actionName: string) {
@@ -249,7 +479,7 @@ export function applyTenantFilterToContext<TOptions extends Record<string, any>>
 ) {
   const tenancyMode = collection?.options?.tenancy;
   if (!TENANT_ENABLED_MODES.includes(tenancyMode as any)) {
-    return options;
+    return applyTenantAssociationFilters(options, collection, context?.state, context);
   }
 
   const state = {
@@ -263,28 +493,36 @@ export function applyTenantFilterToContext<TOptions extends Record<string, any>>
     return options;
   }
 
-  return {
-    ...options,
-    ...tenantParams,
-  };
+  return applyTenantAssociationFilters(
+    {
+      ...options,
+      ...tenantParams,
+    },
+    collection,
+    state,
+    context,
+  );
 }
 
 /**
  * Applies the current request tenant context to resource action params in-place.
  */
-export function applyTenantFilter(ctx: TenantFilterContext) {
+export function applyTenantFilter(
+  ctx: TenantFilterContext,
+  collection?: TenantFilterCollection,
+  applyRootFilter = true,
+) {
   const tenantId = getTenantId(ctx.state);
-  if (tenantId == null && !TENANT_ENABLED_MODES.includes(ctx.state?.currentTenancyMode as any)) {
-    return;
-  }
-
   if (!ctx.action) {
     return;
   }
 
   const { actionName, params } = ctx.action;
   const tenancyMode = ctx.state.currentTenancyMode;
-  const tenantParams = buildTenantParams(actionName, params, ctx.state, tenancyMode, ctx);
+  const tenantParams =
+    applyRootFilter && (tenantId != null || TENANT_ENABLED_MODES.includes(tenancyMode as any))
+      ? buildTenantParams(actionName, params, ctx.state, tenancyMode, ctx)
+      : null;
 
   if (tenantParams) {
     ctx.action.mergeParams(tenantParams);
@@ -294,6 +532,26 @@ export function applyTenantFilter(ctx: TenantFilterContext) {
     if ('values' in tenantParams) {
       ctx.action.params.values = tenantParams.values;
     }
+  }
+
+  if (collection) {
+    const currentRepositoryOptions = ctx.state.repositoryQueryOptions || {};
+    const associationParams = applyTenantAssociationFilters(
+      {
+        ...ctx.action.params,
+        include: currentRepositoryOptions.include,
+      },
+      collection,
+      ctx.state,
+      ctx,
+    );
+    if (associationParams.include !== currentRepositoryOptions.include) {
+      ctx.state.repositoryQueryOptions = {
+        ...currentRepositoryOptions,
+        include: associationParams.include,
+      };
+    }
+    delete ctx.action.params.include;
   }
 }
 

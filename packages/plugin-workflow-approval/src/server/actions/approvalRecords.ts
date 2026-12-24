@@ -4,19 +4,42 @@ import { actions, utils } from '@tego/server';
 
 import { ERROR_CODE_MAP } from '../constants/error-code';
 import { APPROVAL_ACTION_STATUS } from '../constants/status';
+import {
+  applyApprovalParticipantAssociationFilters,
+  approvalChildParticipantFilter,
+  filterApprovalParticipantAssociationRows,
+} from '../helpers/participant-filter';
 import { withCurrentTenantFilter } from '../helpers/tenant-filter';
 
 /**
  * Handles the approval records resource action.
  */
 export const approvalRecords = {
+  async get(ctx, next) {
+    applyApprovalParticipantAssociationFilters(ctx);
+    ctx.action.mergeParams({ filter: withCurrentTenantFilter(ctx, approvalChildParticipantFilter(ctx)) });
+    const result = await actions.get(ctx, next);
+    filterApprovalParticipantAssociationRows(ctx);
+    return result;
+  },
+  async list(ctx, next) {
+    applyApprovalParticipantAssociationFilters(ctx);
+    ctx.action.mergeParams({ filter: withCurrentTenantFilter(ctx, approvalChildParticipantFilter(ctx)) });
+    const result = await actions.list(ctx, next);
+    filterApprovalParticipantAssociationRows(ctx);
+    return result;
+  },
   async listCentralized(ctx, next) {
+    applyApprovalParticipantAssociationFilters(ctx);
     const centralizedApprovalFlow = await ctx.db.getRepository('workflows').find({
       filter: {
         type: 'approval',
         'config.centralized': true,
       },
       fields: ['id'],
+    });
+    ctx.action.mergeParams({
+      filter: approvalChildParticipantFilter(ctx),
     });
     ctx.action.mergeParams({
       filter: withCurrentTenantFilter(ctx, {
@@ -49,7 +72,9 @@ export const approvalRecords = {
       }),
     });
 
-    return actions.list(ctx, next);
+    const result = await actions.list(ctx, next);
+    filterApprovalParticipantAssociationRows(ctx);
+    return result;
   },
   async submit(ctx, next) {
     const repository = utils.getRepositoryFromParams(ctx);

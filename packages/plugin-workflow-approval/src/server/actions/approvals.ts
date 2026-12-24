@@ -11,6 +11,12 @@ import {
   runDeferredAfterCommitCallbacks,
   type DeferredAfterCommit,
 } from '../defer-after-commit';
+import {
+  applyApprovalParticipantAssociationFilters,
+  approvalApplicantFilter,
+  approvalParticipantFilter,
+  filterApprovalParticipantAssociationRows,
+} from '../helpers/participant-filter';
 import { applyTenantFilterToContext, withCurrentTenantFilter } from '../helpers/tenant-filter';
 import { getSummary, getWorkflowAppends, sendApprovalMessage, serializeError } from '../tools';
 import { voidApproval } from './void';
@@ -558,7 +564,7 @@ export const approvals = {
     const approvalTransaction = getApprovalTransaction(ctx);
     const approval = await utils.getRepositoryFromParams(ctx).findOne({
       filterByTk: ctx.action.params.filterByTk,
-      filter: withCurrentTenantFilter(ctx),
+      filter: withCurrentTenantFilter(ctx, approvalApplicantFilter(ctx)),
       context: ctx,
       transaction: approvalTransaction,
     });
@@ -788,6 +794,7 @@ export const approvals = {
     });
   },
   async listCentralized(ctx, next) {
+    applyApprovalParticipantAssociationFilters(ctx);
     const centralizedApprovalFlow = await ctx.db.getRepository('workflows').find({
       filter: {
         type: 'approval',
@@ -797,12 +804,37 @@ export const approvals = {
     });
 
     ctx.action.mergeParams({
+      filter: approvalParticipantFilter(ctx),
+    });
+    ctx.action.mergeParams({
       filter: withCurrentTenantFilter(ctx, {
         workflowId: centralizedApprovalFlow.map((item) => item.id),
       }),
     });
 
-    return await actions.list(ctx, next);
+    const result = await actions.list(ctx, next);
+    filterApprovalParticipantAssociationRows(ctx);
+    return result;
+  },
+
+  async get(ctx, next) {
+    applyApprovalParticipantAssociationFilters(ctx);
+    ctx.action.mergeParams({
+      filter: withCurrentTenantFilter(ctx, approvalParticipantFilter(ctx)),
+    });
+    const result = await actions.get(ctx, next);
+    filterApprovalParticipantAssociationRows(ctx);
+    return result;
+  },
+
+  async list(ctx, next) {
+    applyApprovalParticipantAssociationFilters(ctx);
+    ctx.action.mergeParams({
+      filter: withCurrentTenantFilter(ctx, approvalParticipantFilter(ctx)),
+    });
+    const result = await actions.list(ctx, next);
+    filterApprovalParticipantAssociationRows(ctx);
+    return result;
   },
 
   async reminder(ctx, next) {

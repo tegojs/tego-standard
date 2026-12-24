@@ -24,9 +24,9 @@ describe.skipIf(!coreEntry)('authenticated instrumentation business count bounda
     await app?.destroy();
   });
 
-  // A direct Repository count must not reveal a selected root refused by the normal read executor.
-  // 直接 Repository 统计不能泄露普通读取执行器已拒绝的选中业务根。
-  it.each([false, true])('keeps raw counts behind explicit selected-table composition (guard=%s)', async (guarded) => {
+  // Statistics must match the authenticated resource count across tenant and record boundaries.
+  // 统计结果必须遵循认证后的资源 count、租户范围和记录访问边界。
+  it.each([false, true])('applies resource count authorization (refusal guard=%s)', async (guarded) => {
     let boundary: AccessMainInstrumentationCountBoundary;
     let identity: AccessCollectionIdentity;
     let mode: 'normal' | 'async' | 'invalid' | 'throw' = 'normal';
@@ -58,6 +58,7 @@ describe.skipIf(!coreEntry)('authenticated instrumentation business count bounda
     });
     boundary = new AccessMainInstrumentationCountBoundary(app);
     await app.db.getRepository('tenants').create({ values: { id: 'B', name: 'B', enabled: true } });
+    await app.db.getRepository('tenants').create({ values: { id: 'C', name: 'C', enabled: true } });
     const role = 'instrumentation-business-editor';
     const password = 'instrumentation-business-password';
     await app.db.getRepository('roles').create({ values: { name: role, strategy: { actions: [] }, snippets: [] } });
@@ -83,20 +84,22 @@ describe.skipIf(!coreEntry)('authenticated instrumentation business count bounda
         name: collectionName,
         usingActionsConfig: true,
         actions: [
+          { name: 'count', fields: ['id', 'name', 'tenantId'] },
           { name: 'list', fields: ['id', 'name', 'tenantId'] },
           { name: 'create', fields: ['name'] },
         ],
       },
     });
     const actions = await app.db.getRepository('dataSourcesRolesResources.actions', resource.get('id')).find({});
-    expect(actions.map((action) => action.get('name')).sort()).toEqual(['create', 'list']);
+    expect(actions.map((action) => action.get('name')).sort()).toEqual(['count', 'create', 'list']);
     for (const action of actions)
       expect([...action.get('fields')].sort()).toEqual(
-        action.get('name') === 'list' ? ['id', 'name', 'tenantId'] : ['name'],
+        action.get('name') === 'create' ? ['name'] : ['id', 'name', 'tenantId'],
       );
     const collection = app.db.getCollection(collectionName);
     const rows = () => collection.model.findAll({ raw: true, order: [['id', 'ASC']] });
     expect(await rows()).toEqual([]);
+    await collection.model.create({ name: 'Known harmless task', tenantId: 'C' }, { hooks: false });
     identity = { dataSourceKey: 'main', collectionKey: stored.get('key'), collectionName };
     await app.db.collection(accessConfigHistory).model.sync();
     const registry = new AccessMainRootResourceRegistry(app);
@@ -131,26 +134,29 @@ describe.skipIf(!coreEntry)('authenticated instrumentation business count bounda
       .resource(collectionName)
       .create({ values: { name: 'Known harmless task' } });
     expect(created.status).toBe(200);
-    expect(await rows()).toEqual([{ id: 1, name: 'Known harmless task', tenantId: 'B' }]);
+    expect(await rows()).toEqual([
+      { id: 1, name: 'Known harmless task', tenantId: 'C' },
+      { id: 2, name: 'Known harmless task', tenantId: 'B' },
+    ]);
     const visible = await agent()
       .resource(collectionName)
       .list({ fields: ['id', 'name', 'tenantId'] });
     expect(visible.status).toBe(200);
-    expect(visible.body.data).toEqual([{ id: 1, name: 'Known harmless task', tenantId: 'B' }]);
+    expect(visible.body.data).toEqual([{ id: 2, name: 'Known harmless task', tenantId: 'B' }]);
     await app.db.getRepository('statisticsConfig').create({
       values: {
         title: 'Known task count',
-        statisticsOptions: { collection: collectionName, collectionFilter: { id: 1 } },
+        statisticsOptions: { collection: collectionName, collectionFilter: { name: 'Known harmless task' } },
       },
     });
     const baseline = await agent().get('/instrumentation:list');
-    expect(baseline.status).toBe(200);
+    expect(baseline.status, JSON.stringify(baseline.body)).toBe(200);
     expect(baseline.body.data.customData).toEqual({ 'Known task count': 1 });
     if (guarded) {
       const captured = observed.at(-1)!;
       expect(Object.isFrozen(captured)).toBe(true);
       expect(captured.collection).toBe(collection);
-      expect(captured.params).toEqual({ filter: { id: 1 } });
+      expect(captured.params).toEqual({ filter: { name: 'Known harmless task' } });
       expect(String(captured.context.state.currentUser.id)).toBe(String(user.get('id')));
       expect(captured.context.state.currentRole).toBe(role);
       expect(captured.context.state.currentTenantId).toBe('B');
@@ -173,12 +179,13 @@ describe.skipIf(!coreEntry)('authenticated instrumentation business count bounda
     });
     const protectedCount = await agent().get('/instrumentation:list');
     if (!guarded) {
-      // The plugin alone deliberately retains its original path; server composition owns opt-in.
-      // 插件单独使用仍保留旧路径，由服务端显式组合选择接入。
       expect(protectedCount.status).toBe(200);
-      expect(protectedCount.body.data.customData).toEqual({ 'Known task count': 1 });
-      expect(rawCounts).toBe(1);
-      expect(await rows()).toEqual([{ id: 1, name: 'Known harmless task', tenantId: 'B' }]);
+      expect(protectedCount.body.data.customData).toEqual({ 'Known task count': 0 });
+      expect(rawCounts).toBe(0);
+      expect(await rows()).toEqual([
+        { id: 1, name: 'Known harmless task', tenantId: 'C' },
+        { id: 2, name: 'Known harmless task', tenantId: 'B' },
+      ]);
       return;
     }
     expect(protectedCount.status, JSON.stringify(protectedCount.body)).toBe(400);
@@ -193,9 +200,9 @@ describe.skipIf(!coreEntry)('authenticated instrumentation business count bounda
     }
     mode = 'normal';
     selectedKeys.clear();
-    const unchangedLegacy = await agent().get('/instrumentation:list');
-    expect(unchangedLegacy.status).toBe(200);
-    expect(unchangedLegacy.body.data.customData).toEqual({ 'Known task count': 1 });
+    const currentTenantCount = await agent().get('/instrumentation:list');
+    expect(currentTenantCount.status).toBe(200);
+    expect(currentTenantCount.body.data.customData).toEqual({ 'Known task count': 1 });
     expect(rawCounts).toBe(1);
     failCount = true;
     const legacyFailure = await agent().get('/instrumentation:list');
@@ -204,6 +211,9 @@ describe.skipIf(!coreEntry)('authenticated instrumentation business count bounda
     expect(rawCounts).toBe(2);
     plugin.options.collectionCountGuard = false as never;
     await expect(plugin.beforeLoad()).rejects.toThrow(/must be a function/);
-    expect(await rows()).toEqual([{ id: 1, name: 'Known harmless task', tenantId: 'B' }]);
+    expect(await rows()).toEqual([
+      { id: 1, name: 'Known harmless task', tenantId: 'C' },
+      { id: 2, name: 'Known harmless task', tenantId: 'B' },
+    ]);
   });
 });

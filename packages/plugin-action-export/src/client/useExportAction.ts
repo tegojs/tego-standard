@@ -1,5 +1,4 @@
 import {
-  useAPIClient,
   useBlockRequestContext,
   useCollection_deprecated,
   useCollectionManager_deprecated,
@@ -13,10 +12,11 @@ import { saveAs } from 'file-saver';
 import lodash from 'lodash';
 import { useTranslation } from 'react-i18next';
 
+import { downloadExportResponse } from './download-export';
+
 export const useExportAction = () => {
   const { service, resource } = useBlockRequestContext();
   const tableCtx = useTableBlockContext();
-  const apiClient = useAPIClient();
   const actionSchema = useFieldSchema();
   const compile = useCompile();
   const { getCollectionJoinField } = useCollectionManager_deprecated();
@@ -45,32 +45,23 @@ export const useExportAction = () => {
       const hide = message.loading(t('Exporting Data...'), 0); // 显示加载状态
 
       try {
-        const response = await resource.export(
-          {
-            title: compile(title),
-            appends: service.params[0]?.appends?.join(),
-            filter: JSON.stringify(filter),
-            sort: service.params[0]?.sort,
+        const params = {
+          title: compile(title),
+          appends: service.params[0]?.appends?.join(),
+          filter: JSON.stringify(filter),
+          sort: service.params[0]?.sort,
+        };
+        const columns = compile(exportSettings);
+        const response = await resource.export(params, {
+          method: 'post',
+          data: {
+            columns,
           },
-          {
-            method: 'post',
-            data: {
-              columns: compile(exportSettings),
-            },
-            responseType: 'blob',
-          },
-        );
-        const { data } = response;
-        if (data.type === 'application/json') {
-          const text = await data.text();
-          const {
-            data: { filename },
-          } = JSON.parse(text);
-          window.location.href = filename;
-        } else {
-          const blob = new Blob([data], { type: 'application/x-xls' });
-          saveAs(blob, `${compile(title)}.xlsx`);
-        }
+          responseType: 'blob',
+        });
+        const data = await downloadExportResponse(resource, params, columns, response.data);
+        const blob = new Blob([data], { type: 'application/x-xls' });
+        saveAs(blob, `${compile(title)}.xlsx`);
         hide(); // 隐藏加载状态
       } catch (error) {
         console.error(error);

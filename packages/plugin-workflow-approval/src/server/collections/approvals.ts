@@ -1,5 +1,7 @@
 import { defineCollection } from '@tego/server';
 
+import { COLLECTION_NAME_APPROVAL_CARBON_COPY } from '../../common/constants';
+
 // 审批-发起
 export default defineCollection({
   namespace: 'workflow.approvals',
@@ -52,6 +54,12 @@ export default defineCollection({
       name: 'records',
       target: 'approvalRecords',
       onDelete: 'CASCADE',
+    },
+    {
+      type: 'hasMany',
+      name: 'carbonCopies',
+      target: COLLECTION_NAME_APPROVAL_CARBON_COPY,
+      foreignKey: 'approvalId',
     },
     {
       type: 'integer',

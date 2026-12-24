@@ -1548,14 +1548,7 @@ describe('workflow > instructions > tenant filter', () => {
   });
 
   describe('sql instruction tenant isolation boundary', () => {
-    it('sql instruction does NOT apply tenant filtering — by design', async () => {
-      // The SQL instruction executes raw SQL and bypasses the repository layer.
-      // It does NOT call applyTenantFilterToContext() and therefore does not
-      // scope queries to the execution's tenant.
-      //
-      // This test documents that behavior as a deliberate design decision.
-      // SQL statements are opaque to the framework and cannot be safely rewritten.
-      // Workflow authors must manually include tenantId conditions in their SQL.
+    it('rejects SQL referencing a tenant-aware collection', async () => {
       const workflow = await WorkflowModel.create({
         enabled: true,
         type: 'syncTrigger',
@@ -1570,28 +1563,10 @@ describe('workflow > instructions > tenant filter', () => {
       });
 
       await createSameTitleTenantPosts();
+      const job = await triggerWorkflow(workflow);
 
-      await plugin.trigger(
-        workflow,
-        {
-          data: {},
-          state: tenantContext,
-        },
-        {
-          context: {
-            state: tenantContext,
-          },
-        },
-      );
-
-      const [execution] = await workflow.getExecutions();
-      const [job] = await execution.getJobs();
-
-      expect(job.status).toBe(JOB_STATUS.RESOLVED);
-      // SQL returns ALL rows (both tenant-a and tenant-b) because it does NOT
-      // apply tenant filtering. This is the expected behavior.
-      const rows = job.result[0]; // sequelize.query returns [rows, metadata]
-      expect(rows.length).toBe(2);
+      expect(job.status).toBe(JOB_STATUS.ERROR);
+      expect(job.result.message).toContain('tenant-aware collection');
     });
   });
 });

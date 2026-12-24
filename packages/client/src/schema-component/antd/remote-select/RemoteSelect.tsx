@@ -14,6 +14,7 @@ import { mergeFilter } from '../../../filter-provider/utils';
 import { useCompile } from '../../hooks';
 import { defaultFieldNames, Select } from '../select';
 import { ReadPretty } from './ReadPretty';
+import { useAssociationOptions, useIsAssociation, useRemoteSelectScope } from './useAssociationOptions';
 
 const EMPTY = 'N/A';
 
@@ -48,6 +49,8 @@ const InternalRemoteSelect = connect(
     } = props;
     const dataSource = useDataSourceKey();
     const headers = useDataSourceHeaders(dataSource);
+    const association = useIsAssociation();
+    const scope = useRemoteSelectScope(service, headers);
     const [open, setOpen] = useState(false);
     const firstRun = useRef(false);
     const fieldSchema = useFieldSchema();
@@ -68,7 +71,7 @@ const InternalRemoteSelect = connect(
         return getInterface(targetField.interface)?.filterable?.operators?.[0]?.value || '$includes';
       }
       return '$includes';
-    }, [targetField]);
+    }, [targetField, getInterface]);
     const compile = useCompile();
 
     const mapOptionsToTags = useCallback(
@@ -132,7 +135,7 @@ const InternalRemoteSelect = connect(
           return options;
         }
       },
-      [targetField?.uiSchema, fieldNames],
+      [targetField?.uiSchema, targetField?.type, fieldNames, mapOptions, compile],
     );
     const params = {
       ...service?.params,
@@ -141,27 +144,47 @@ const InternalRemoteSelect = connect(
     if (fieldNames['formula']) {
       params['paginate'] = false;
     } else {
-      params['pageSize'] = 200;
+      params['pageSize'] ??= 200;
     }
-    const { data, run, loading } = useRequest(
-      {
-        action: 'list',
-        ...service,
-        headers,
-        params,
+    const {
+      data: response,
+      run,
+      loading,
+      error,
+    } = useRequest<{ scope: string; api: typeof scope.api; result: any }>(
+      async (overrides = {}) => {
+        if (!scope.isCurrent()) return;
+        const result = await scope.api.request({
+          action: 'list',
+          ...service,
+          headers: scope.headers,
+          params: { ...params, ...overrides },
+        });
+        return { scope: scope.key, api: scope.api, result: result?.data };
       },
       {
-        manual,
+        manual: true,
         debounceWait: wait,
       },
     );
+    const data =
+      !error && scope.isCurrent() && response?.api === scope.api && response?.scope === scope.key
+        ? response.result
+        : undefined;
+    const selectedValue = value === undefined ? defaultValue : value;
+    const {
+      options: verifiedValueOptions,
+      loading: resolving,
+      refresh: refreshSelected,
+    } = useAssociationOptions(service, fieldNames, selectedValue, scope, association);
     const runDep = useMemo(
       () =>
         JSON.stringify({
           service,
           fieldNames,
+          scope: scope.key,
         }),
-      [service, fieldNames],
+      [service, fieldNames, scope.key],
     );
     const CustomRenderCom = useCallback(() => {
       if (searchData.current && CustomDropdownRender) {
@@ -176,14 +199,14 @@ const InternalRemoteSelect = connect(
         );
       }
       return null;
-    }, [searchData.current]);
+    }, [CustomDropdownRender]);
 
     useEffect(() => {
       // Lazy load
-      if (firstRun.current) {
+      if (!manual || firstRun.current) {
         run();
       }
-    }, [runDep]);
+    }, [runDep, run, manual]);
 
     const onSearch = async (search) => {
       run({
@@ -202,20 +225,47 @@ const InternalRemoteSelect = connect(
     };
 
     const options = useMemo(() => {
-      const v = value || defaultValue;
-      if (!data?.data?.length) {
-        return v != null ? (Array.isArray(v) ? v : [v]) : [];
-      }
-      const valueOptions =
-        (v != null && (Array.isArray(v) ? v : [{ ...v, [fieldNames.value]: v[fieldNames.value] || v }])) || [];
-      const filtered = typeof optionFilter === 'function' ? data.data.filter(optionFilter) : data.data;
-      return uniqBy(filtered.concat(valueOptions ?? []), fieldNames.value);
-    }, [value, defaultValue, data?.data, fieldNames.value, optionFilter]);
+      const fetchedOptions = data?.data || [];
+      const filtered = typeof optionFilter === 'function' ? fetchedOptions.filter(optionFilter) : fetchedOptions;
+      const currentValues = selectedValue == null ? [] : Array.isArray(selectedValue) ? selectedValue : [selectedValue];
+      const currentValueOptions = currentValues
+        .filter((item) => item != null)
+        .map((item) =>
+          item && typeof item === 'object'
+            ? { ...item, [fieldNames.value]: item[fieldNames.value] || item }
+            : { [fieldNames.value]: item },
+        );
+      return uniqBy(filtered.concat(association ? verifiedValueOptions : currentValueOptions), fieldNames.value);
+    }, [data?.data, fieldNames.value, association, optionFilter, verifiedValueOptions, selectedValue]);
+    const safeValue = useMemo(() => {
+      if (!association) return value;
+      if (selectedValue === undefined || selectedValue === null) return null;
+      const available = new Map(options.map((option) => [option[fieldNames.value], option]));
+      const resolve = (item) => {
+        const id = item && typeof item === 'object' ? item[fieldNames.value] : item;
+        return available.has(id) ? (objectValue ? available.get(id) : id) : undefined;
+      };
+      return Array.isArray(selectedValue)
+        ? selectedValue.map(resolve).filter((item) => item !== undefined)
+        : (resolve(selectedValue) ?? null);
+    }, [fieldNames.value, association, objectValue, options, selectedValue, value]);
+    const safeDefaultValue = useMemo(() => {
+      if (!association || defaultValue === undefined || defaultValue === null) return defaultValue;
+      const available = new Map(options.map((option) => [option[fieldNames.value], option]));
+      const resolve = (item) => {
+        const id = item && typeof item === 'object' ? item[fieldNames.value] : item;
+        return available.has(id) ? (objectValue ? available.get(id) : id) : undefined;
+      };
+      return Array.isArray(defaultValue)
+        ? defaultValue.map(resolve).filter((item) => item !== undefined)
+        : resolve(defaultValue);
+    }, [defaultValue, fieldNames.value, association, objectValue, options]);
     const onDropdownVisibleChange = (visible) => {
       setOpen(visible);
       searchData.current = null;
       if (visible) {
         run();
+        refreshSelected();
       }
       firstRun.current = true;
     };
@@ -230,10 +280,10 @@ const InternalRemoteSelect = connect(
         onSearch={onSearch}
         onDropdownVisibleChange={onDropdownVisibleChange}
         objectValue={objectValue}
-        value={value}
-        defaultValue={defaultValue}
+        value={safeValue}
+        defaultValue={safeDefaultValue}
         {...others}
-        loading={data! ? loading : true}
+        loading={loading || (association && resolving)}
         options={mapOptionsToTags(options)}
         rawOptions={options}
         dropdownRender={(menu) => {
@@ -242,8 +292,8 @@ const InternalRemoteSelect = connect(
             <>
               {isQuickAdd ? (
                 <>
-                  {!(data?.data.length === 0 && searchData?.current) && menu}
-                  {data?.data.length > 0 && searchData?.current && !isFullMatch && <Divider style={{ margin: 0 }} />}
+                  {!(data?.data?.length === 0 && searchData?.current) && menu}
+                  {data?.data?.length > 0 && searchData?.current && !isFullMatch && <Divider style={{ margin: 0 }} />}
                   {!isFullMatch && <CustomRenderCom />}
                 </>
               ) : (

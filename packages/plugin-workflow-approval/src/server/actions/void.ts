@@ -18,6 +18,11 @@ export async function voidApproval(ctx, next) {
       transaction,
     });
     ctx.assert(approval, 404, 'Approval not found');
+    ctx.assert(
+      ctx.state.currentUser?.id != null && String(approval.get('createdById')) === String(ctx.state.currentUser.id),
+      403,
+      'Only the applicant can void an application',
+    );
     ctx.assert(approval.status === APPROVAL_STATUS.APPROVED, 409, 'Only approved applications can be voided');
 
     const recordsRepository = ctx.db.getRepository('approvalRecords');

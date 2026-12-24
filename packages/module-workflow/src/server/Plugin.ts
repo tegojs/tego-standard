@@ -13,7 +13,7 @@ import {
 } from '@tego/server';
 
 import { LRUCache } from 'lru-cache';
-import type { TransactionOptions } from 'sequelize';
+import type { Transaction, TransactionOptions } from 'sequelize';
 
 import initActions from './actions';
 import { EXECUTION_STATUS, JOB_STATUS } from './constants';
@@ -77,6 +77,8 @@ type Pending = [ExecutionModel, JobModel?, Transactionable?];
 
 type CachedEvent = [WorkflowModel, any, { context?: any } & Transactionable];
 
+const WORKFLOW_EXECUTION_CONTEXT_SNAPSHOT = Symbol('workflow-execution-context-snapshot');
+
 export interface WorkflowPluginOptions extends PluginOptions {
   /** Server bootstrap only; selected executors own the complete write and response projection. */
   createResolver?: WorkflowCreateResolver;
@@ -115,11 +117,11 @@ function extractTenantContext(context: any, options: any = {}) {
   }
 
   return {
-    currentTenant: state.currentTenant,
+    currentTenant: state.currentTenant ? { ...state.currentTenant } : state.currentTenant,
     currentTenantId: state.currentTenantId,
-    currentTenantDescendantIds: state.currentTenantDescendantIds || [],
+    currentTenantDescendantIds: [...(state.currentTenantDescendantIds || [])],
     currentTenancyMode: state.currentTenancyMode,
-    currentLegacyDataTenantIds: state.currentLegacyDataTenantIds || [],
+    currentLegacyDataTenantIds: [...(state.currentLegacyDataTenantIds || [])],
     workflowExcludeLegacyData: state.workflowExcludeLegacyData === true,
   };
 }
@@ -133,6 +135,16 @@ function extractAuthContext(context: any, options: any = {}) {
   return {
     currentRole: state.currentRole,
     currentUserId: state.currentUser?.id,
+  };
+}
+
+function snapshotWorkflowExecutionContext(context: any, options: any = {}) {
+  return {
+    ...options,
+    [WORKFLOW_EXECUTION_CONTEXT_SNAPSHOT]: {
+      tenantContext: extractTenantContext(context, options),
+      authContext: extractAuthContext(context, options),
+    },
   };
 }
 
@@ -152,6 +164,7 @@ export default class PluginWorkflowServer extends Plugin {
 
   private ready = false;
   private executing: Promise<void> | null = null;
+  private queueDiscoveryRetryTimer: ReturnType<typeof setTimeout> | null = null;
 
   private preparing: Promise<void> | null = null;
   private pending: Pending[] = [];
@@ -407,9 +420,11 @@ export default class PluginWorkflowServer extends Plugin {
       }
 
       this.ready = false;
-      if (this.events.length || this.preparing) {
-        await this.prepare();
+      if (this.queueDiscoveryRetryTimer) {
+        clearTimeout(this.queueDiscoveryRetryTimer);
+        this.queueDiscoveryRetryTimer = null;
       }
+      await this.drainQueuedEvents();
       if (this.executing) {
         await this.executing;
       }
@@ -465,6 +480,9 @@ export default class PluginWorkflowServer extends Plugin {
       return;
     }
 
+    // Capture request identity before asynchronous event preparation can observe later state changes. / 在异步事件准备前保存请求身份，避免后续状态变化影响执行归属。
+    options = snapshotWorkflowExecutionContext(context, options);
+
     if (this.isWorkflowSync(workflow)) {
       return this.triggerSync(workflow, context, options);
     }
@@ -490,6 +508,41 @@ export default class PluginWorkflowServer extends Plugin {
     options: { [key: string]: any } & Transactionable = {},
   ): void | Promise<Processor | null> {
     return this.trigger(workflow, context, markEventSourceWorkflowExecution(options));
+  }
+
+  /** Persist every tenant delivery and its occurrence counter before dispatching any work. */
+  public async withScheduledExecutionTransaction(
+    callback: (
+      transaction: Transaction,
+      enqueue: (
+        workflow: WorkflowModel,
+        context: object,
+        options?: { [key: string]: any } & Transactionable,
+      ) => Promise<ExecutionModel | null>,
+    ) => Promise<void>,
+    dispatchAfter = true,
+  ): Promise<void> {
+    while (this.preparing) await this.preparing;
+    if (!this.ready) throw new Error('Workflow plugin is not ready for scheduled execution');
+    const preparing = Promise.resolve().then(async () => {
+      if (this.db.options.dialect === 'sqlite' && this.executing) await this.executing;
+      await this.db.sequelize.transaction(async (transaction) => {
+        await callback(transaction, (workflow, context, options = {}) =>
+          this.createExecution(workflow, context, {
+            ...snapshotWorkflowExecutionContext(context, options),
+            transaction,
+          }),
+        );
+      });
+    });
+    // Queue/stop waiters observe completion; the occurrence caller handles failure.
+    this.preparing = preparing.catch(() => {});
+    try {
+      await preparing;
+    } finally {
+      this.preparing = null;
+      if (dispatchAfter) this.dispatch();
+    }
   }
 
   private async triggerSync(
@@ -546,8 +599,9 @@ export default class PluginWorkflowServer extends Plugin {
         return null;
       }
 
-      const tenantContext = extractTenantContext(context, options);
-      const authContext = extractAuthContext(context, options);
+      const contextSnapshot = options[WORKFLOW_EXECUTION_CONTEXT_SNAPSHOT];
+      const tenantContext = contextSnapshot ? contextSnapshot.tenantContext : extractTenantContext(context, options);
+      const authContext = contextSnapshot ? contextSnapshot.authContext : extractAuthContext(context, options);
       const executionOrigin = getWorkflowExecutionOrigin(options);
       const executionOptions: CreateOptions = {
         transaction,
@@ -600,6 +654,44 @@ export default class PluginWorkflowServer extends Plugin {
         },
       );
 
+      if (workflow.type === 'schedule') {
+        // Current writes are known executions, not missed static occurrences. Keep
+        // their watermark even when execution retention removes the individual rows.
+        const versions = await (<typeof WorkflowModel>workflow.constructor).findAll({
+          where: { key: workflow.key },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+        const allExecutedByVersion = Object.fromEntries(
+          versions.map((version) => [String(version.id), workflow.allExecuted]),
+        );
+        for (const version of versions) {
+          const state = version.options?.staticSchedule;
+          if (!state?.allExecutedByVersion) continue;
+          // Preserve any genuinely unaccounted older-scheduler usage before advancing.
+          const legacyCount = Math.max(
+            0,
+            ...versions.map((item) => {
+              const previous = state.allExecutedByVersion[String(item.id)];
+              return previous === undefined ? 0 : Number(workflow.allExecuted || 0) - 1 - Number(previous || 0);
+            }),
+          );
+          await version.update(
+            {
+              options: {
+                ...version.options,
+                staticSchedule: {
+                  ...state,
+                  count: Number(state.count || 0) + legacyCount,
+                  allExecutedByVersion,
+                },
+              },
+            },
+            { transaction, hooks: false, silent: true },
+          );
+        }
+      }
+
       if (!sameTransaction) {
         await transaction.commit();
       }
@@ -613,6 +705,19 @@ export default class PluginWorkflowServer extends Plugin {
     execution.workflow = workflow;
 
     return execution;
+  }
+
+  private async drainQueuedEvents() {
+    while (this.preparing) {
+      await this.preparing;
+    }
+
+    while (this.events.length) {
+      await this.prepare();
+      while (this.preparing) {
+        await this.preparing;
+      }
+    }
   }
 
   private prepare = () => {
@@ -650,6 +755,14 @@ export default class PluginWorkflowServer extends Plugin {
 
     return this.preparing;
   };
+
+  private scheduleQueueDiscoveryRetry() {
+    if (!this.ready || this.queueDiscoveryRetryTimer) return;
+    this.queueDiscoveryRetryTimer = setTimeout(() => {
+      this.queueDiscoveryRetryTimer = null;
+      this.dispatch();
+    }, 1000);
+  }
 
   private dispatch() {
     if (this.preparing) {
@@ -695,6 +808,7 @@ export default class PluginWorkflowServer extends Plugin {
         } catch (error) {
           this.getLogger('dispatcher').error('failed to discover queued workflow executions', error);
           this.executing = null;
+          this.scheduleQueueDiscoveryRetry();
           return;
         }
         if (execution) {

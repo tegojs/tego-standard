@@ -8,13 +8,13 @@ import { tenantConfigurableProperties } from './tenant-configurable-properties';
 import { TenantManagement } from './TenantManagement';
 import TenantMenuProvider from './TenantMenuProvider';
 
-/** Template names that support tenant-level data isolation. */
-const TENANT_CAPABLE_TEMPLATES = ['general', 'expression', 'tree'];
+/** Templates with repository reads that can apply per-record tenant filters. */
+const TENANT_CAPABLE_TEMPLATES = ['general', 'expression', 'tree', 'view'];
 
 const SQL_COLLECTION_TENANT_WARNING_KEY =
   '⚠ Tenant isolation warning: SQL collections do not support tenant isolation. The SQL statement is executed as-is with no automatic tenantId filtering. If tenant-scoped data access is needed, manually include tenantId conditions in your SQL, or use a general collection with proper tenancy configuration.';
 const VIEW_COLLECTION_TENANT_WARNING_KEY =
-  '⚠ Tenant isolation warning: View collections do not support tenant isolation. Queries are executed as raw SQL with no automatic tenantId filtering. If tenant-level data isolation is required, implement row-level security policies (e.g. PostgreSQL RLS) on the underlying database view.';
+  'Tenant-scoped views must expose a real tenantId column. Unconfigured views and raw database-view queries are blocked while tenant isolation is enabled.';
 const SQL_COLLECTION_TENANT_WARNING = `{{t("${SQL_COLLECTION_TENANT_WARNING_KEY}")}}`;
 const VIEW_COLLECTION_TENANT_WARNING = `{{t("${VIEW_COLLECTION_TENANT_WARNING_KEY}")}}`;
 const WORKFLOW_SQL_TENANT_WARNING = '{{t("SQL_NODE_TENANT_ISOLATION_WARNING", { ns: "workflow" })}}';
@@ -65,7 +65,7 @@ class PluginTenantClient extends Plugin {
     // Register tenant-specific schema components
     this.app.addComponents({ LegacyDataTenantSelect });
 
-    // Inject tenancy fields into collection templates that support tenant isolation
+    // Inject tenancy fields into templates whose normal repository reads can apply tenant filters.
     const ctm = this.app.dataSourceManager.collectionTemplateManager;
     for (const name of TENANT_CAPABLE_TEMPLATES) {
       const tpl = ctm.getCollectionTemplate(name);

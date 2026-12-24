@@ -1839,4 +1839,235 @@ describe('tenant resource guard', () => {
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect((await itemRepository.findById(itemA.get('id'))).get(foreignKey)).toBe(listA.get('id'));
   });
+
+  it('filters tenant-hidden targets from appends on readable legacy records', async () => {
+    app = await createTenantApp();
+    await app.db.getRepository('tenants').create({
+      values: [
+        { id: 'tenant-a', name: 'tenant-a', title: 'Tenant A' },
+        { id: 'tenant-b', name: 'tenant-b', title: 'Tenant B' },
+      ],
+    });
+
+    const user = await app.db.getRepository('users').create({
+      values: {
+        username: 'tenant_legacy_append_reader',
+        email: 'tenant-legacy-append-reader@example.com',
+        phone: '10000000091',
+        password: '123456',
+        roles: ['root'],
+        tenants: ['tenant-a'],
+        defaultTenantId: 'tenant-a',
+      },
+    });
+
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_append_targets',
+        tenancy: 'tenantScoped',
+        fields: [{ type: 'string', name: 'title' }],
+      },
+      context: {},
+    });
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_legacy_append_sources',
+        tenancy: 'tenantScoped',
+        legacyDataTenantIds: ['tenant-a'],
+        fields: [
+          { type: 'string', name: 'title' },
+          { type: 'belongsTo', name: 'target', target: 'tenant_append_targets' },
+        ],
+      },
+      context: {},
+    });
+
+    const targetCollection = app.db.getCollection('tenant_append_targets');
+    const foreignTarget = await targetCollection.repository.create({
+      values: { title: 'Tenant B target' },
+      context: { state: { currentTenant: { id: 'tenant-b' }, currentTenantId: 'tenant-b' } },
+    });
+    const sourceCollection = app.db.getCollection('tenant_legacy_append_sources');
+    const foreignKey = sourceCollection.model.associations.target.foreignKey;
+    const legacySource = await sourceCollection.repository.create({
+      values: { title: 'Readable legacy source', [foreignKey]: foreignTarget.get('id') },
+    });
+
+    const agent = app.agent().login(user);
+    const sourceResponse = await agent.resource(sourceCollection.name).get({
+      filterByTk: legacySource.get('id'),
+      appends: ['target'],
+    });
+    const targetResponse = await agent.resource(targetCollection.name).get({
+      filterByTk: foreignTarget.get('id'),
+    });
+
+    expect(sourceResponse.status).toBe(200);
+    expect(sourceResponse.body.data.id).toBe(legacySource.get('id'));
+    expect(sourceResponse.body.data.target).toBeNull();
+    expect(targetResponse.status).toBe(200);
+    expect(targetResponse.body.data).toBeNull();
+  });
+
+  it('keeps a visible tenant association on a nested field projection', async () => {
+    app = await createTenantApp();
+    await app.db.getRepository('tenants').create({
+      values: [{ id: 'tenant-a', name: 'tenant-a', title: 'Tenant A' }],
+    });
+    const user = await app.db.getRepository('users').create({
+      values: {
+        username: 'tenant_projected_append_reader',
+        email: 'tenant-projected-append-reader@example.com',
+        phone: '10000000095',
+        password: '123456',
+        roles: ['root'],
+        tenants: ['tenant-a'],
+        defaultTenantId: 'tenant-a',
+      },
+    });
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_projected_append_targets',
+        tenancy: 'tenantScoped',
+        fields: [{ type: 'string', name: 'title' }],
+      },
+      context: {},
+    });
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_projected_append_sources',
+        tenancy: 'tenantScoped',
+        fields: [
+          { type: 'string', name: 'title' },
+          { type: 'belongsTo', name: 'target', target: 'tenant_projected_append_targets' },
+        ],
+      },
+      context: {},
+    });
+
+    const targetRepository = app.db.getRepository('tenant_projected_append_targets');
+    const target = await targetRepository.create({
+      values: { title: 'Visible target' },
+      context: tenantContext('tenant-a'),
+    });
+    const sourceCollection = app.db.getCollection('tenant_projected_append_sources');
+    const foreignKey = sourceCollection.model.associations.target.foreignKey;
+    const source = await sourceCollection.repository.create({
+      values: { title: 'Visible source', [foreignKey]: target.get('id') },
+      context: tenantContext('tenant-a'),
+    });
+
+    const response = await app
+      .agent()
+      .login(user)
+      .resource(sourceCollection.name)
+      .get({
+        filterByTk: source.get('id'),
+        appends: ['target'],
+        fields: ['id', 'target.title'],
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data?.target?.title).toBe('Visible target');
+    expect(response.body.data?.target?.tenantId).toBe('tenant-a');
+  });
+
+  it('filters tenant-hidden targets from inherited legacy association sources', async () => {
+    app = await createTenantApp();
+    await app.db.getRepository('tenants').create({
+      values: [
+        { id: 'tenant-a', name: 'tenant-a', title: 'Tenant A' },
+        { id: 'tenant-b', name: 'tenant-b', title: 'Tenant B' },
+      ],
+    });
+
+    const user = await app.db.getRepository('users').create({
+      values: {
+        username: 'tenant_inherited_append_reader',
+        email: 'tenant-inherited-append-reader@example.com',
+        phone: '10000000093',
+        password: '123456',
+        roles: ['root'],
+        tenants: ['tenant-a'],
+        defaultTenantId: 'tenant-a',
+      },
+    });
+
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_inherited_append_targets',
+        tenancy: 'tenantInherited',
+        fields: [{ type: 'string', name: 'title' }],
+      },
+      context: {},
+    });
+    await app.db.getRepository('collections').create({
+      values: {
+        name: 'tenant_inherited_append_sources',
+        tenancy: 'tenantInherited',
+        legacyDataTenantIds: ['tenant-a'],
+        fields: [
+          { type: 'string', name: 'title' },
+          { type: 'belongsTo', name: 'target', target: 'tenant_inherited_append_targets' },
+        ],
+      },
+      context: {},
+    });
+
+    const targetCollection = app.db.getCollection('tenant_inherited_append_targets');
+    const target = await targetCollection.repository.create({
+      values: { title: 'Tenant B target' },
+      context: { state: { currentTenant: { id: 'tenant-b' }, currentTenantId: 'tenant-b' } },
+    });
+    const sourceCollection = app.db.getCollection('tenant_inherited_append_sources');
+    const foreignKey = sourceCollection.model.associations.target.foreignKey;
+    const legacySource = await sourceCollection.repository.create({
+      values: { title: 'Readable inherited legacy source', [foreignKey]: target.get('id') },
+    });
+
+    const agent = app.agent().login(user);
+    const sourceResponse = await agent.resource(sourceCollection.name).get({
+      filterByTk: legacySource.get('id'),
+      appends: ['target'],
+    });
+    const targetResponse = await agent.resource(targetCollection.name).get({
+      filterByTk: target.get('id'),
+    });
+
+    expect(sourceResponse.status).toBe(200);
+    expect(sourceResponse.body.data.id).toBe(legacySource.get('id'));
+    expect(sourceResponse.body.data.target).toBeNull();
+    expect(targetResponse.status).toBe(200);
+    expect(targetResponse.body.data).toBeNull();
+  });
+
+  it('blocks unscoped raw SQL and database-view queries while tenant isolation is enabled', async () => {
+    app = await createTenantApp();
+    const user = await app.db.getRepository('users').create({
+      values: {
+        username: 'tenant_raw_query_reader',
+        email: 'tenant-raw-query-reader@example.com',
+        phone: '10000000092',
+        password: '123456',
+        roles: ['root'],
+      },
+    });
+    const agent = app.agent().login(user);
+    const viewName = 'tenant_raw_view_boundary';
+    const dropView = `DROP VIEW IF EXISTS ${viewName}`;
+    await app.db.sequelize.query(dropView);
+    await app.db.sequelize.query(`CREATE VIEW ${viewName} AS SELECT 1 AS id`);
+
+    try {
+      const viewResponse = await agent.resource('dbViews').query({ filterByTk: viewName, pageSize: 10 });
+      const sqlResponse = await agent.resource('sqlCollection').execute({
+        values: { sql: 'SELECT 1 AS value' },
+      });
+
+      expect(viewResponse.status).toBe(403);
+      expect(sqlResponse.status).toBe(403);
+    } finally {
+      await app.db.sequelize.query(dropView);
+    }
+  });
 });

@@ -234,7 +234,7 @@ describe('workerExportXlsx – tenant module NOT loaded', () => {
     expect(result).not.toContain('tenants');
 
     // 2. File should exist and NOT be under a tenants/<id> directory
-    const expectedFile = path.join(tempDir, result.replace('storage/uploads/', ''));
+    const expectedFile = path.join(tempDir, result.slice(ExportPlugin.defaultSavePath.length + 1));
     expect(existsSync(expectedFile)).toBe(true);
     expect(expectedFile).not.toMatch(/tenants[/\\]/);
 

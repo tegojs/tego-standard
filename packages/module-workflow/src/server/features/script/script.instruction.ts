@@ -354,9 +354,13 @@ async function convertByTsCode(code, data, processor: Processor) {
   // 执行默认导出的函数
   const func = sandbox.exports.default;
 
-  const result = await func(data || {}, {
-    ...options,
+  const executionContext = options.httpContext || options.context || {};
+  const scriptOptions = Object.freeze({
+    db: options.db,
+    context: Object.freeze({ db: options.db, state: executionContext.state }),
+    httpContext: Object.freeze({ db: options.db, state: executionContext.state }),
   });
+  const result = await func(data || {}, scriptOptions);
 
   return result;
 }

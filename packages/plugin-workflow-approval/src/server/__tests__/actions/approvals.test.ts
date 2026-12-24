@@ -479,6 +479,153 @@ describe('workflow approval actions', () => {
     expect(rows.map((record) => record.index)).toEqual(['valid-pending', 'archived-completed']);
   });
 
+  it('does not expose approval snapshots to authenticated users who are not participants', async () => {
+    const approval = await createApproval({ amountA: 10, amountB: 20 }, {}, { centralized: true });
+    const approvalExecution = await db.getRepository('approvalExecutions').findOne({
+      filter: { approvalId: approval.get('id') },
+    });
+    const assignedUser = await db.getCollection('users').model.create({ nickname: 'assigned-reviewer' });
+    const outsider = await db.getCollection('users').model.create({ nickname: 'unrelated-user' });
+    const record = await db.getRepository('approvalRecords').create({
+      values: {
+        approvalId: approval.get('id'),
+        approvalExecutionId: approvalExecution.get('id'),
+        executionId: approvalExecution.get('executionId'),
+        workflowId: approval.get('workflowId'),
+        userId: assignedUser.get('id'),
+        status: APPROVAL_ACTION_STATUS.PENDING,
+        snapshot: { marker: 'confidential-approval-snapshot' },
+      },
+    });
+    const carbonCopy = await db.getRepository('approvalCarbonCopy').create({
+      values: {
+        approvalId: approval.get('id'),
+        executionId: approvalExecution.get('executionId'),
+        workflowId: approval.get('workflowId'),
+        userId: assignedUser.get('id'),
+        status: APPROVAL_STATUS.SUBMITTED,
+        snapshot: { marker: 'confidential-carbon-copy-snapshot' },
+      },
+    });
+    const outsiderAgent = app.agent().login(outsider);
+
+    const responses = await Promise.all([
+      outsiderAgent.resource('approvals').get({ filterByTk: approval.get('id') }),
+      outsiderAgent.resource('approvals').listCentralized({ paginate: false }),
+      outsiderAgent.resource('approvalExecutions').get({ filterByTk: approvalExecution.get('id') }),
+      outsiderAgent.resource('approvalRecords').get({ filterByTk: record.get('id') }),
+      outsiderAgent.resource('approvalRecords').listCentralized({ paginate: false }),
+      outsiderAgent.resource('approvalCarbonCopy').get({ filterByTk: carbonCopy.get('id') }),
+      outsiderAgent.resource('approvalCarbonCopy').listCentralized({ paginate: false }),
+    ]);
+
+    const serialized = JSON.stringify(responses.map((response) => response.body));
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200, 200, 200, 200]);
+    expect(serialized).not.toContain('confidential-approval-snapshot');
+    expect(serialized).not.toContain('confidential-carbon-copy-snapshot');
+    expect(JSON.stringify(responses.map((response) => response.body))).not.toContain(String(approval.get('id')));
+
+    const reviewerAgent = app.agent().login(assignedUser);
+    const applicantResponses = await Promise.all([
+      agent.resource('approvals').get({ filterByTk: approval.get('id') }),
+      agent.resource('approvalRecords').get({ filterByTk: record.get('id') }),
+      agent.resource('approvalCarbonCopy').get({ filterByTk: carbonCopy.get('id') }),
+      reviewerAgent.resource('approvals').get({ filterByTk: approval.get('id') }),
+      reviewerAgent.resource('approvalRecords').get({ filterByTk: record.get('id') }),
+      reviewerAgent.resource('approvalCarbonCopy').get({ filterByTk: carbonCopy.get('id') }),
+    ]);
+    expect(applicantResponses.map((response) => response.status)).toEqual([200, 200, 200, 200, 200, 200]);
+    expect(JSON.stringify(applicantResponses.map((response) => response.body))).toContain(
+      'confidential-approval-snapshot',
+    );
+    expect(JSON.stringify(applicantResponses.map((response) => response.body))).toContain(
+      'confidential-carbon-copy-snapshot',
+    );
+  });
+
+  it('limits expanded approval task and copy rows to the current user from every approval resource', async () => {
+    const approval = await createApproval({ amountA: 10, amountB: 20 }, {}, { centralized: true });
+    const approvalExecution = await db.getRepository('approvalExecutions').findOne({
+      filter: { approvalId: approval.get('id') },
+    });
+    const otherUser = await db.getCollection('users').model.create({ nickname: 'other-approval-participant' });
+    await approvalExecution.update({ snapshot: { marker: 'shared-execution-snapshot' } });
+
+    const ownRecord = await db.getRepository('approvalRecords').create({
+      values: {
+        approvalId: approval.get('id'),
+        approvalExecutionId: approvalExecution.get('id'),
+        executionId: approvalExecution.get('executionId'),
+        workflowId: approval.get('workflowId'),
+        userId: currentUser.get('id'),
+        status: APPROVAL_ACTION_STATUS.PENDING,
+        comment: 'own-approval-record',
+        snapshot: { marker: 'own-approval-record-snapshot' },
+      },
+    });
+    await db.getRepository('approvalRecords').create({
+      values: {
+        approvalId: approval.get('id'),
+        approvalExecutionId: approvalExecution.get('id'),
+        executionId: approvalExecution.get('executionId'),
+        workflowId: approval.get('workflowId'),
+        userId: otherUser.get('id'),
+        status: APPROVAL_ACTION_STATUS.PENDING,
+        comment: 'other-approval-record',
+        snapshot: { marker: 'other-approval-record-snapshot' },
+      },
+    });
+    const ownCopy = await db.getRepository('approvalCarbonCopy').create({
+      values: {
+        approvalId: approval.get('id'),
+        executionId: approvalExecution.get('executionId'),
+        workflowId: approval.get('workflowId'),
+        userId: currentUser.get('id'),
+        status: APPROVAL_STATUS.SUBMITTED,
+        snapshot: { marker: 'own-approval-copy-snapshot' },
+      },
+    });
+    await db.getRepository('approvalCarbonCopy').create({
+      values: {
+        approvalId: approval.get('id'),
+        executionId: approvalExecution.get('executionId'),
+        workflowId: approval.get('workflowId'),
+        userId: otherUser.get('id'),
+        status: APPROVAL_STATUS.SUBMITTED,
+        snapshot: { marker: 'other-approval-copy-snapshot' },
+      },
+    });
+
+    const responses = await Promise.all([
+      agent.resource('approvals').get({
+        filterByTk: approval.get('id'),
+        appends: ['records', 'carbonCopies', 'approvalExecutions'],
+      }),
+      agent.resource('approvalRecords').get({
+        filterByTk: ownRecord.get('id'),
+        appends: ['approval.records', 'approval.carbonCopies', 'approval.approvalExecutions'],
+      }),
+      agent.resource('approvalCarbonCopy').get({
+        filterByTk: ownCopy.get('id'),
+        appends: ['approval.records', 'approval.carbonCopies', 'approval.approvalExecutions'],
+      }),
+      agent.resource('approvalExecutions').get({
+        filterByTk: approvalExecution.get('id'),
+        appends: ['records', 'approval.records', 'approval.carbonCopies'],
+      }),
+    ]);
+
+    const serialized = JSON.stringify(responses.map((response) => response.body));
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200]);
+    expect(serialized).toContain('own-approval-record');
+    expect(serialized).toContain('own-approval-record-snapshot');
+    expect(serialized).toContain('own-approval-copy-snapshot');
+    expect(serialized).not.toContain('other-approval-record');
+    expect(serialized).not.toContain('other-approval-record-snapshot');
+    expect(serialized).not.toContain('other-approval-copy-snapshot');
+    expect(serialized).toContain('shared-execution-snapshot');
+  });
+
   it('voids approved applications through the registered resource action', async () => {
     const workflow = await createApprovalWorkflow();
     const approval = await db.getRepository('approvals').create({
@@ -489,7 +636,13 @@ describe('workflow approval actions', () => {
         data: {},
         createdById: currentUser.id,
       },
+      context: { state: { currentUser } },
     });
+    expect(approval.get('createdById')).toBe(currentUser.id);
+    const otherUser = await db.getCollection('users').model.create({ nickname: 'other-applicant' });
+    const forbidden = await app.agent().login(otherUser).resource('approvals').void({ filterByTk: approval.id });
+    expect(forbidden.status).toBe(403);
+    expect((await approval.reload()).status).toBe(APPROVAL_STATUS.APPROVED);
     const record = await db.getRepository('approvalRecords').create({
       values: {
         approvalId: approval.id,
@@ -1912,6 +2065,7 @@ ctx.body = [firstPersonArray].filter((subArr) => subArr.length > 0);`,
         currentTenant: { id: 'tenant-a' },
         currentTenantId: 'tenant-a',
         currentRole: 'root',
+        currentUser: { id: currentUser.get('id') },
       },
       transaction: { id: 'business-transaction', sequelize: businessSequelize },
       throw(status: number) {
@@ -1925,7 +2079,7 @@ ctx.body = [firstPersonArray].filter((subArr) => subArr.length > 0);`,
     expect(approvalFindOne).toHaveBeenCalledWith(
       expect.objectContaining({
         filterByTk: 'approval-b',
-        filter: { tenantId: 'tenant-a' },
+        filter: { $and: [{ createdById: currentUser.get('id') }, { tenantId: 'tenant-a' }] },
         context: ctx,
         transaction: undefined,
       }),
@@ -1998,6 +2152,7 @@ ctx.body = [firstPersonArray].filter((subArr) => subArr.length > 0);`,
         currentTenant: { id: 'tenant-a' },
         currentTenantId: 'tenant-a',
         currentRole: 'root',
+        currentUser: { id: currentUser.get('id') },
       },
       transaction: businessTransaction,
       throw(errorStatus: number) {
@@ -2070,6 +2225,7 @@ ctx.body = [firstPersonArray].filter((subArr) => subArr.length > 0);`,
         },
         state: {
           currentRole: 'root',
+          currentUser: { id: currentUser.get('id') },
         },
         throw(errorStatus: number) {
           const error: any = new Error(`HTTP ${errorStatus}`);
@@ -2145,6 +2301,7 @@ ctx.body = [firstPersonArray].filter((subArr) => subArr.length > 0);`,
       },
       state: {
         currentRole: 'root',
+        currentUser: { id: currentUser.get('id') },
       },
       throw(errorStatus: number) {
         const error: any = new Error(`HTTP ${errorStatus}`);
@@ -2254,6 +2411,7 @@ ctx.body = [firstPersonArray].filter((subArr) => subArr.length > 0);`,
         currentTenant: { id: 'tenant-a' },
         currentTenantId: 'tenant-a',
         currentRole: 'root',
+        currentUser: { id: currentUser.get('id') },
       },
       throw(errorStatus: number) {
         const error: any = new Error(`HTTP ${errorStatus}`);
@@ -2328,6 +2486,7 @@ ctx.body = [firstPersonArray].filter((subArr) => subArr.length > 0);`,
         currentTenant: { id: 'tenant-a' },
         currentTenantId: 'tenant-a',
         currentRole: 'root',
+        currentUser: { id: currentUser.get('id') },
       },
       transaction: { id: 'approval-transaction' },
       throw(errorStatus: number) {

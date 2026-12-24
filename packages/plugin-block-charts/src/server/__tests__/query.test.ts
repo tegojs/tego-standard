@@ -1197,6 +1197,7 @@ describe('query', () => {
           associations: {},
           rawAttributes: {
             tenantId: { field: 'tenantId' },
+            name: { field: 'name' },
           },
         },
         context: {
@@ -1215,6 +1216,9 @@ describe('query', () => {
         },
         fields: new Map([['profile', { type: 'belongsTo', target: 'profiles' }]]),
         model: {
+          associations: {
+            profile: { target: targetCollection.model },
+          },
           getAttributes: () => ({}),
         },
       };
@@ -1249,6 +1253,15 @@ describe('query', () => {
       };
     };
 
+    it('permits an unconfigured view target when tenant isolation is disabled', async () => {
+      const context: any = buildContext({}, false, null);
+      context.db.getCollection('profiles').isView = () => true;
+      await expect(parseFieldAndAssociations(context, async () => {})).resolves.toBeUndefined();
+      const enabled: any = buildContext({}, true, null);
+      enabled.db.getCollection('profiles').isView = () => true;
+      await expect(parseFieldAndAssociations(enabled, async () => {})).rejects.toMatchObject({ status: 403 });
+    });
+
     it('scopes tenant-aware association includes to the current tenant', async () => {
       const context: any = buildContext({ currentTenantId: 'tenant-a' });
 
@@ -1260,6 +1273,20 @@ describe('query', () => {
           attributes: [],
           where: { tenantId: 'tenant-a' },
         },
+      ]);
+    });
+
+    it('scopes tenant-aware associations generated from chart filters', async () => {
+      const context: any = buildContext({ currentTenantId: 'tenant-a' });
+      context.action.params.values.filter = { profile: { name: 'Visible' } };
+
+      await parseFieldAndAssociations(context, async () => {});
+
+      expect(context.action.params.values.include).toEqual([
+        expect.objectContaining({
+          association: 'profile',
+          where: expect.objectContaining({ tenantId: 'tenant-a' }),
+        }),
       ]);
     });
 

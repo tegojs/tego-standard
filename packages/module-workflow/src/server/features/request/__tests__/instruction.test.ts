@@ -615,14 +615,15 @@ describe('workflow request tenant context header', () => {
     ]);
   });
 
-  it('removes configured tenant headers from same-origin requests without a tenant context', () => {
-    expect(
+  it('rejects an explicit internal tenant without an execution tenant context', () => {
+    expect(() =>
       applyTenantContextHeader(
-        [{ name: 'X-Tenant-Id', value: 'forged-tenant' }],
+        [{ name: 'X-Tenant-Id', value: 'configured-tenant' }],
         '/api/settlements:calculate',
         'https://app.example.test',
       ),
-    ).toEqual([]);
+    ).toThrow(/require an execution tenant context/);
+    expect(applyTenantContextHeader([], '/api/shared:list', 'https://app.example.test')).toEqual([]);
   });
 
   it('does not forward tenant context to an external request', () => {

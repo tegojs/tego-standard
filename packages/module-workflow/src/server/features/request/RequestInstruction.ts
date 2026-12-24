@@ -74,7 +74,12 @@ export function applyTenantContextHeader(
   if (!internalRequest) return headers;
 
   const scopedHeaders = headers.filter((header) => header.name.toLowerCase() !== 'x-tenant-id');
-  if (tenantId === undefined || tenantId === null) return scopedHeaders;
+  if (tenantId === undefined || tenantId === null || tenantId === '') {
+    if (scopedHeaders.length !== headers.length) {
+      throw new Error('Internal workflow requests with an explicit tenant require an execution tenant context');
+    }
+    return scopedHeaders;
+  }
   return [...scopedHeaders, { name: 'X-Tenant-Id', value: String(tenantId) }];
 }
 

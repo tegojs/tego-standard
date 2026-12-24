@@ -52,8 +52,16 @@ export async function quarantineLegacyExports(runtimeHome, apply = false, select
           throw new Error('Quarantine target must remain inside its private root');
         }
         try {
-          await lstat(target);
-          throw new Error(`Quarantine target already exists: ${target}`);
+          const existing = await lstat(target);
+          if (!existing.isFile() || existing.isSymbolicLink() || (await digest(target)) !== sha256) {
+            throw new Error(`Quarantine target does not match the reviewed file: ${target}`);
+          }
+          // Resume an interrupted cross-volume copy without overwriting its private copy.
+          await chmod(target, 0o600);
+          if ((await digest(source)) !== sha256) throw new Error('Legacy export changed during quarantine recovery');
+          await unlink(source);
+          moved.push({ source, target, sha256 });
+          continue;
         } catch (error) {
           if (error.code !== 'ENOENT') throw error;
         }

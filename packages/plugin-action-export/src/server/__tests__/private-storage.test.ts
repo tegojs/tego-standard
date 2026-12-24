@@ -92,6 +92,38 @@ describe('private export storage boundary', () => {
     expect(readFileSync(preview.find((entry) => entry.source === legacy)!.target, 'utf8')).toBe('snapshot');
   });
 
+  it('resumes a verified private copy and continues the remaining reviewed candidates', async () => {
+    const runtime = runtimeFolder();
+    const uploads = path.join(runtime, 'storage', 'uploads');
+    mkdirSync(uploads, { recursive: true });
+    const first = path.join(uploads, 'Export_202612151723_65bf3b31.xlsx');
+    const second = path.join(uploads, 'Export_202612151724_65bf3b32.xlsx');
+    writeFileSync(first, 'reviewed bytes');
+    writeFileSync(second, 'second export');
+    const preview = await quarantineLegacyExports(runtime);
+    const interrupted = preview.find((entry) => entry.source === first)!;
+    mkdirSync(path.dirname(interrupted.target), { recursive: true });
+    writeFileSync(interrupted.target, 'reviewed bytes');
+    expect(await quarantineLegacyExports(runtime, true, preview)).toHaveLength(2);
+    expect(() => readFileSync(first)).toThrow();
+    expect(() => readFileSync(second)).toThrow();
+    expect(readFileSync(interrupted.target, 'utf8')).toBe('reviewed bytes');
+  });
+
+  it('preserves the public source when an existing private copy differs', async () => {
+    const runtime = runtimeFolder();
+    const uploads = path.join(runtime, 'storage', 'uploads');
+    mkdirSync(uploads, { recursive: true });
+    const source = path.join(uploads, 'Export_202612151723_65bf3b31.xlsx');
+    writeFileSync(source, 'reviewed bytes');
+    const preview = await quarantineLegacyExports(runtime);
+    mkdirSync(path.dirname(preview[0].target), { recursive: true });
+    writeFileSync(preview[0].target, 'incomplete copy');
+    await expect(quarantineLegacyExports(runtime, true, preview)).rejects.toThrow(/does not match/);
+    expect(readFileSync(source, 'utf8')).toBe('reviewed bytes');
+    expect(readFileSync(preview[0].target, 'utf8')).toBe('incomplete copy');
+  });
+
   it.skipIf(statSync(tmpdir()).dev === statSync(process.cwd()).dev)(
     'quarantines a reviewed file across real filesystem volumes',
     async () => {

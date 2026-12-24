@@ -1,0 +1,22 @@
+diff --git a/lib/builder/build/buildClient.mjs b/lib/builder/build/buildClient.mjs
+index fccd0a87ae4942bae90a44e548f97dad8549ae63..0411188c0f7f10a21d09b6942b3aa5478e349973 100644
+--- a/lib/builder/build/buildClient.mjs
++++ b/lib/builder/build/buildClient.mjs
+@@ -8,10 +8,14 @@ import { build as tsupBuild } from "tsup";
+ import { globExcludeFiles } from "./constant.mjs";
+ async function buildClient(cwd, userConfig, sourcemap = false, log) {
+   log("build client");
+-  const cwdWin = cwd.replaceAll(/\\/g, "/");
+-  const cwdUnix = cwd.replaceAll(/\//g, "\\");
++  const cwdNormalized = cwd.replaceAll(/\\/g, "/").replace(/\/+$/, "");
+   const external = function(id) {
+-    if (id.startsWith(".") || id.startsWith(cwdUnix) || id.startsWith(cwdWin)) {
++    const normalizedId = id.replaceAll(/\\/g, "/");
++    if (
++      normalizedId.startsWith(".") ||
++      normalizedId === cwdNormalized ||
++      normalizedId.startsWith(`${cwdNormalized}/`)
++    ) {
+       return false;
+     }
+     return true;

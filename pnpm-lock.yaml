@@ -71,6 +71,9 @@ patchedDependencies:
   '@antv/scale@0.4.16':
     hash: d557671b9fdf801b4f75e56ac09dce69300095db47dab47a50a5d36f43f941a6
     path: patches/@antv__scale@0.4.16.patch
+  '@tego/devkit@1.6.28':
+    hash: 455224af7bae499de6cb2f8c0785a4c61d9c564b55a9219cf7e2553593aed259
+    path: patches/@tego__devkit@1.6.28.patch
 
 importers:
 
@@ -96,7 +99,7 @@ importers:
         version: 1.6.28(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
       '@tego/devkit':
         specifier: 1.6.28
-        version: 1.6.28(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)
+        version: 1.6.28(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)(patch_hash=455224af7bae499de6cb2f8c0785a4c61d9c564b55a9219cf7e2553593aed259)
       '@types/node':
         specifier: 20.17.10
         version: 20.17.10
@@ -225,7 +228,7 @@ importers:
         version: link:../../packages/client
       '@tego/devkit':
         specifier: 1.6.28
-        version: 1.6.28(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)
+        version: 1.6.28(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)(patch_hash=455224af7bae499de6cb2f8c0785a4c61d9c564b55a9219cf7e2553593aed259)
       '@types/react':
         specifier: 18.3.23
         version: 18.3.23
@@ -26274,7 +26277,7 @@ snapshots:
       - tedious
       - utf-8-validate
 
-  '@tego/devkit@1.6.28(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)':
+  '@tego/devkit@1.6.28(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)(patch_hash=455224af7bae499de6cb2f8c0785a4c61d9c564b55a9219cf7e2553593aed259)':
     dependencies:
       '@hapi/topo': 6.0.2
       '@inquirer/prompts': 7.10.1(@types/node@20.17.10)

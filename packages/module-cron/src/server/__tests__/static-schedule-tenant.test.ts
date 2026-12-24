@@ -13,6 +13,14 @@ function model(values: Record<string, any>) {
   };
 }
 
+function occurrenceStore() {
+  return {
+    findOne: vi.fn().mockResolvedValue(null),
+    create: vi.fn().mockImplementation(async ({ values }) => values),
+    destroy: vi.fn(),
+  };
+}
+
 describe('cron static schedule tenant context', () => {
   it.each([
     { ready: true, sync: false, status: undefined, successful: true },
@@ -41,6 +49,7 @@ describe('cron static schedule tenant context', () => {
         db: {
           getRepository: (name) =>
             ({
+              cronJobOccurrences: occurrenceStore(),
               cronJobs: { findOne: vi.fn().mockResolvedValue(cronJob) },
               workflows: { findOne: vi.fn().mockResolvedValue(workflow) },
             })[name],
@@ -93,6 +102,7 @@ describe('cron static schedule tenant context', () => {
       execution: { status: EXECUTION_STATUS.RESOLVED },
     });
     const repositories = {
+      cronJobOccurrences: occurrenceStore(),
       cronJobs: { findOne: vi.fn().mockResolvedValue(cronJob) },
       workflows: { findOne: vi.fn().mockResolvedValue(workflow) },
       tenants: {
@@ -192,6 +202,7 @@ describe('cron static schedule tenant context', () => {
       db: {
         getRepository: (name) =>
           ({
+            cronJobOccurrences: occurrenceStore(),
             cronJobs: { findOne: vi.fn().mockResolvedValue(cronJob) },
             workflows: { findOne: vi.fn().mockResolvedValue(workflow) },
           })[name],
@@ -211,7 +222,7 @@ describe('cron static schedule tenant context', () => {
     expect(cronJob.increment).not.toHaveBeenCalled();
     expect(cronJob.update).not.toHaveBeenCalled();
     expect(plugin.trigger).not.toHaveBeenCalled();
-    expect(schedule).toHaveBeenCalledWith(cronJob, due, true, retryDelay, workflow.key);
+    expect(schedule).toHaveBeenCalledWith(cronJob, due, true, retryDelay, workflow.key, true);
   });
 
   it('preserves the workflow binding across long-delay timer rescheduling', async () => {
@@ -227,7 +238,7 @@ describe('cron static schedule tenant context', () => {
 
       await vi.advanceTimersByTimeAsync(2 ** 31 - 1);
 
-      expect(reschedule).toHaveBeenCalledWith(cronJob, due, true, 0, workflowKey);
+      expect(reschedule).toHaveBeenCalledWith(cronJob, due, true, 0, workflowKey, false);
     } finally {
       vi.useRealTimers();
     }
@@ -243,6 +254,7 @@ describe('cron static schedule tenant context', () => {
       db: {
         getRepository: (name) =>
           ({
+            cronJobOccurrences: occurrenceStore(),
             cronJobs: { findOne: vi.fn().mockResolvedValue(cronJob) },
             workflows: { findOne: workflowFindOne },
           })[name],
@@ -302,6 +314,7 @@ describe('cron static schedule tenant context', () => {
       db: {
         getRepository: (name: string) =>
           ({
+            cronJobOccurrences: occurrenceStore(),
             cronJobs: { findOne: vi.fn().mockResolvedValue(cronJob) },
             workflows: { findOne: vi.fn().mockResolvedValue(workflow) },
           })[name],

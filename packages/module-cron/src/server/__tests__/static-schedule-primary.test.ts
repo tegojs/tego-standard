@@ -5,6 +5,7 @@ import { withAmbientTransactions } from '../../../../module-tenant/src/server/__
 import { isolatedPostgresDatabase } from '../../../../module-tenant/src/server/__tests__/access-control/database';
 import { waitForFastAssertion } from '../../../../module-workflow/src/server/__tests__/utils';
 import cronJobs from '../../collections/cronJobs';
+import cronJobOccurrences from '../collections/cronJobOccurrences';
 import { CronJobModel } from '../model/CronJobModel';
 import { CronJobLock } from '../service/CronJobLock';
 import { StaticScheduleTrigger } from '../service/StaticScheduleTrigger';
@@ -44,6 +45,7 @@ describe.skipIf(!postgresUrl)('cron primary enabled authority', () => {
     });
     app.db.registerModels({ CronJobModel });
     app.db.collection(cronJobs);
+    app.db.collection(cronJobOccurrences);
     app.db.collection({ name: 'primaryCronSource', tenancy: 'shared', fields: [] });
     app.db.collection({
       name: 'primaryCronResults',

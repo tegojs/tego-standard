@@ -14,6 +14,7 @@ import { parseDateWithoutMs } from '../utils';
 import { CRON_JOB_LOCK_TTL, CronJobLock } from './CronJobLock';
 
 const MAX_SAFE_INTERVAL = 2147483647;
+const RECOVERY_INTERVAL = 5000;
 
 function isSuccessfulProcess(process: Processor | null | void, acceptedAsync: boolean) {
   // Async trigger returns void after accepting an event; this counts dispatches, not eventual outcomes.
@@ -54,6 +55,8 @@ export class StaticScheduleTrigger {
   private timers: Map<string, NodeJS.Timeout | null> = new Map();
   private lifecycle = {};
   private cancellations = new Map<string, object>();
+  private recoveryTimer?: NodeJS.Timeout;
+  private recovering?: Promise<Set<string>>;
 
   async load() {
     this.app.on('afterStart', async (app) => {
@@ -65,13 +68,26 @@ export class StaticScheduleTrigger {
         transaction: null,
       });
       if (lifecycle !== this.lifecycle) return;
+      clearInterval(this.recoveryTimer);
+      this.recoveryTimer = setInterval(() => {
+        this.recoverPending().catch((error) => this.logger.error('failed to recover cron occurrences', error));
+      }, RECOVERY_INTERVAL);
+      this.recoveryTimer.unref();
+      const pending = await this.recoverPending();
+      if (lifecycle !== this.lifecycle) return;
       this.inspect(
-        cronJobs.filter((cronJob) => cancellations.get(`${cronJob.id}`) === this.cancellations.get(`${cronJob.id}`)),
+        cronJobs.filter(
+          (cronJob) =>
+            !pending.has(String(cronJob.id)) &&
+            cancellations.get(String(cronJob.id)) === this.cancellations.get(String(cronJob.id)),
+        ),
       );
     });
 
     this.app.on('beforeStop', () => {
       this.lifecycle = {};
+      this.recovering = undefined;
+      clearInterval(this.recoveryTimer);
       this.cancellations.clear();
       for (const timer of this.timers.values()) {
         clearInterval(timer);
@@ -92,6 +108,12 @@ export class StaticScheduleTrigger {
         return;
       }
       this.off(cronjob);
+      if (cronjob.id != null) {
+        await this.db.getRepository('cronJobOccurrences').destroy({
+          filter: { cronJobId: cronjob.id },
+          transaction: options.transaction,
+        });
+      }
     });
 
     this.db.on(`${DATABASE_CRON_JOBS}.afterSave`, async (cronjob: CronJobModel, options) => {
@@ -111,8 +133,12 @@ export class StaticScheduleTrigger {
       }
     });
 
-    this.db.on(`${DATABASE_CRON_JOBS}.afterDestroy`, async (cronjob) => {
+    this.db.on(`${DATABASE_CRON_JOBS}.afterDestroy`, async (cronjob, options) => {
       this.off(cronjob);
+      await this.db.getRepository('cronJobOccurrences').destroy({
+        filter: { cronJobId: cronjob.id },
+        transaction: options.transaction,
+      });
     });
 
     this.app.resourcer.use(
@@ -134,6 +160,38 @@ export class StaticScheduleTrigger {
       },
       { tag: 'addNextTimeToCronJobs' },
     );
+  }
+
+  private recoverPending(): Promise<Set<string>> {
+    if (this.recovering) return this.recovering;
+    const lifecycle = this.lifecycle;
+    const recovering = (async () => {
+      const pending = await this.db
+        .getRepository('cronJobOccurrences')
+        .find({ filter: { cancelled: false }, useMaster: true, transaction: null });
+      const ids = new Set<string>();
+      for (const occurrence of pending) {
+        ids.add(String(occurrence.cronJobId));
+        const cancellation = this.cancellations.get(String(occurrence.cronJobId));
+        const cronJob = await this.db.getRepository(DATABASE_CRON_JOBS).findOne({
+          filterByTk: occurrence.cronJobId,
+          useMaster: true,
+          transaction: null,
+        });
+        if (lifecycle !== this.lifecycle) break;
+        if (cancellation !== this.cancellations.get(String(occurrence.cronJobId))) continue;
+        if (!cronJob?.enabled || cronJob.workflowKey !== occurrence.workflowKey) {
+          await occurrence.destroy();
+          continue;
+        }
+        this.schedule(cronJob, Number(occurrence.time), true, 1000, occurrence.workflowKey, true);
+      }
+      return ids;
+    })();
+    this.recovering = recovering;
+    return recovering.finally(() => {
+      if (this.recovering === recovering) this.recovering = undefined;
+    });
   }
 
   inspect(cronJobs: CronJobModel[]) {
@@ -195,6 +253,7 @@ export class StaticScheduleTrigger {
     toggle = true,
     retryDelay = 0,
     expectedWorkflowKey = cronJob.workflowKey,
+    requiresHandoff = false,
   ) {
     if (toggle) {
       const key = `${cronJob.id}@${nextTime}`;
@@ -205,13 +264,13 @@ export class StaticScheduleTrigger {
             key,
             setTimeout(() => {
               this.timers.delete(key);
-              this.schedule(cronJob, nextTime, true, 0, expectedWorkflowKey);
+              this.schedule(cronJob, nextTime, true, 0, expectedWorkflowKey, requiresHandoff);
             }, MAX_SAFE_INTERVAL),
           );
         } else {
           this.timers.set(
             key,
-            setTimeout(() => this.trigger(cronJob.id, nextTime, expectedWorkflowKey), interval),
+            setTimeout(() => this.trigger(cronJob.id, nextTime, expectedWorkflowKey, requiresHandoff), interval),
           );
         }
       }
@@ -225,7 +284,7 @@ export class StaticScheduleTrigger {
     }
   }
 
-  async trigger(cronJobId: number, time: number, expectedWorkflowKey?: string) {
+  async trigger(cronJobId: number, time: number, expectedWorkflowKey?: string, requiresHandoff = false) {
     const eventKey = `${cronJobId}@${time}`;
     const timer = this.timers.get(eventKey);
     const retireTimer = () => {
@@ -255,12 +314,15 @@ export class StaticScheduleTrigger {
         .findOne({ filterByTk: cronJobId, useMaster: true, transaction: null })) as CronJobModel;
       if (!isCurrent()) return;
 
+      const occurrences = this.db.getRepository('cronJobOccurrences');
       if (!cronJob || !cronJob.enabled) {
+        await occurrences.destroy({ filterByTk: eventKey });
         this.logger.warn(`Scheduled cron job ${cronJobId} is missing or disabled`);
         retireTimer();
         return;
       }
       if (expectedWorkflowKey !== undefined && cronJob.workflowKey !== expectedWorkflowKey) {
+        await occurrences.destroy({ filterByTk: eventKey });
         this.logger.info(`cronJobs [${cronJobId}] skipped: workflow binding changed before execution`);
         retireTimer();
         return;
@@ -271,14 +333,41 @@ export class StaticScheduleTrigger {
       // TODO: 保存pluginWorkflow
       const pluginWorkflow = this.app.pm.get('workflow') as PluginWorkflow;
 
+      let occurrence = await occurrences.findOne({ filterByTk: eventKey, useMaster: true, transaction: null });
+      // A recovered timer may outlive the handoff another node completed/cancelled.
+      // Ordinary explicit retries retain their original behavior.
+      if (requiresHandoff && !occurrence) return;
+      if (occurrence?.cancelled) return;
+      if (occurrence && occurrence.workflowKey !== cronJob.workflowKey) {
+        await occurrences.destroy({ filterByTk: eventKey });
+        return;
+      }
       const workflow = await this.db.getRepository('workflows').findOne({
-        filter: { key: cronJob.workflowKey, enabled: true },
+        filter: { key: cronJob.workflowKey, enabled: true, ...(occurrence ? { id: occurrence.workflowId } : {}) },
         useMaster: true,
         transaction: null,
       });
-      if (!workflow || !isCurrent()) {
+      if (!isCurrent()) return;
+      if (!workflow) {
+        if (occurrence) {
+          this.logger.warn(`cronJobs [${cronJobId}] cancelled occurrence: workflow version is no longer enabled`);
+          await occurrence.update({ cancelled: true });
+          this.scheduleNextIfNeeded(cronJob);
+        }
         return;
       }
+      if (!occurrence) {
+        occurrence = await occurrences.create({
+          values: {
+            id: eventKey,
+            cronJobId,
+            time,
+            workflowKey: cronJob.workflowKey,
+            workflowId: workflow.id,
+          },
+        });
+      }
+      if (!isCurrent()) return;
 
       let error = null;
       const successes: boolean[] = [];
@@ -294,6 +383,11 @@ export class StaticScheduleTrigger {
           // Each enabled tenant gets its own cron execution, so descendant scopes would overlap.
           context?.state ? { ...context, state: { ...context.state, currentTenantDescendantIds: [] } } : context,
         );
+        if (!isCurrent()) {
+          cancelled = true;
+          return;
+        }
+        await occurrences.destroy({ filterByTk: eventKey });
         if (!isCurrent()) {
           cancelled = true;
           return;
@@ -356,10 +450,11 @@ export class StaticScheduleTrigger {
             true,
             released === false ? CRON_JOB_LOCK_TTL + 1000 : 1000,
             retryWorkflowKey,
+            true,
           );
         }
       } else if (retryCronJob && retryWorkflowKey !== undefined && isCurrent()) {
-        this.schedule(retryCronJob, time, true, 1000, retryWorkflowKey);
+        this.schedule(retryCronJob, time, true, 1000, retryWorkflowKey, true);
       }
     }
   }

@@ -4,6 +4,7 @@ import { CacheManager } from '@tego/server';
 
 import { waitForFastAssertion } from '../../../../module-workflow/src/server/__tests__/utils';
 import cronJobs from '../../collections/cronJobs';
+import cronJobOccurrences from '../collections/cronJobOccurrences';
 import { CronJobModel } from '../model/CronJobModel';
 import { CronJobLock } from '../service/CronJobLock';
 import { StaticScheduleTrigger } from '../service/StaticScheduleTrigger';
@@ -23,6 +24,7 @@ describe('cron state at dispatch', () => {
     });
     app.db.registerModels({ CronJobModel });
     app.db.collection(cronJobs);
+    app.db.collection(cronJobOccurrences);
     app.db.collection({ name: 'cronContextSource', tenancy: 'shared', fields: [] });
     app.db.collection({
       name: 'cronEnabledResults',
@@ -69,6 +71,140 @@ describe('cron state at dispatch', () => {
     Object.assign(service, { app, db: app.db, logger: app.logger, cronJobLock: lock });
     return { workflow, repository, cronJob, lock, service };
   }
+
+  it('loads the durable handoff collection through the Cron plugin lifecycle', async () => {
+    app = await createMockServer({
+      database: { dialect: 'sqlite', storage: ':memory:' },
+      plugins: ['error-handler', 'collection', 'user', 'workflow', 'cron'],
+    });
+    expect(await app.db.getRepository('cronJobOccurrences').count()).toBe(0);
+  });
+
+  it.each(['', '2000'])(
+    'recovers an overdue occurrence after discovery fails and the node restarts: %s',
+    async (repeat) => {
+      const { workflow, repository, cronJob, service } = await createFixture();
+      const due = Math.floor(Date.now() / 1000) * 1000 - 10000;
+      await repository.update({ filterByTk: cronJob.id, values: { startsOn: new Date(due), repeat, limit: 1 } });
+      await service.load();
+      const discovery = vi
+        .spyOn(app.db.getModel('workflows').prototype, 'getNodes')
+        .mockRejectedValueOnce(new Error('tenant discovery unavailable'));
+      try {
+        await service.trigger(cronJob.id, due, workflow.key);
+        expect(await workflow.countExecutions()).toBe(0);
+        expect((await repository.findOne({ filterByTk: cronJob.id })).limitExecuted).toBe(0);
+        await app.stop();
+        await app.start();
+        await waitForFastAssertion(async () => {
+          const executions = await workflow.getExecutions();
+          expect(
+            executions.map((execution) => [execution.tenantId, new Date(execution.context.date).getTime()]),
+          ).toEqual([['B', due]]);
+        });
+        expect((await repository.findOne({ filterByTk: cronJob.id })).limitExecuted).toBe(1);
+      } finally {
+        discovery.mockRestore();
+        service.off(cronJob);
+      }
+    },
+  );
+
+  it('lets a different node recover a discovery handoff after losing a competing-lock timer', async () => {
+    const { workflow, cronJob, lock, service } = await createFixture();
+    const due = Math.floor(Date.now() / 1000) * 1000 - 10000;
+    const discovery = vi
+      .spyOn(app.db.getModel('workflows').prototype, 'getNodes')
+      .mockRejectedValueOnce(new Error('tenant discovery unavailable'));
+    const nextLock = new CronJobLock();
+    Object.assign(nextLock, { app, logger: app.logger });
+    await nextLock.load();
+    const nextNode = new StaticScheduleTrigger();
+    Object.assign(nextNode, { app, db: app.db, logger: app.logger, cronJobLock: nextLock });
+    try {
+      await service.trigger(cronJob.id, due, workflow.key);
+      service.off(cronJob); // The first process loses every retry timer.
+      expect(await lock.acquire(cronJob.id, due)).toBe(true);
+      await (nextNode as any).recoverPending();
+      await waitForFastAssertion(() => expect((nextNode as any).timers.size).toBe(0));
+      expect(await workflow.countExecutions()).toBe(0);
+      await lock.release(cronJob.id, due);
+      await (nextNode as any).recoverPending();
+      await waitForFastAssertion(async () => {
+        expect((await workflow.getExecutions()).map((execution) => new Date(execution.context.date).getTime())).toEqual(
+          [due],
+        );
+      });
+      expect((await cronJob.reload()).limitExecuted).toBe(1);
+      expect(await app.db.getRepository('cronJobOccurrences').count()).toBe(0);
+    } finally {
+      await lock.release(cronJob.id, due);
+      discovery.mockRestore();
+      service.off(cronJob);
+      nextNode.off(cronJob);
+    }
+  });
+
+  it('does not reinterpret a recovery timer after its durable handoff is gone', async () => {
+    const { workflow, cronJob, service } = await createFixture();
+    const due = Math.floor(Date.now() / 1000) * 1000 - 10000;
+    await service.trigger(cronJob.id, due, workflow.key, true);
+    expect(await workflow.countExecutions()).toBe(0);
+    expect((await cronJob.reload()).limitExecuted).toBe(0);
+    // An explicit invocation remains valid; only recovery timers require a handoff.
+    await service.trigger(cronJob.id, due, workflow.key);
+    await waitForFastAssertion(async () => expect(await workflow.countExecutions()).toBe(1));
+    expect((await cronJob.reload()).limitExecuted).toBe(1);
+  });
+
+  it('cancels a durable handoff when the Cron configuration is changed', async () => {
+    const { workflow, repository, cronJob, service } = await createFixture();
+    await service.load();
+    const due = Math.floor(Date.now() / 1000) * 1000 - 10000;
+    const discovery = vi
+      .spyOn(app.db.getModel('workflows').prototype, 'getNodes')
+      .mockRejectedValueOnce(new Error('tenant discovery unavailable'));
+    try {
+      await service.trigger(cronJob.id, due, workflow.key);
+      expect(await app.db.getRepository('cronJobOccurrences').count()).toBe(1);
+      // Creating another job must not broaden an undefined-id cleanup to this handoff.
+      await repository.create({ values: { name: 'unrelated', enabled: false, startsOn: new Date(), repeat: '' } });
+      expect(await app.db.getRepository('cronJobOccurrences').count()).toBe(1);
+      await repository.update({ filterByTk: cronJob.id, values: { startsOn: new Date(Date.now() + 60000) } });
+      expect(await app.db.getRepository('cronJobOccurrences').count()).toBe(0);
+      expect(await workflow.countExecutions()).toBe(0);
+    } finally {
+      discovery.mockRestore();
+      service.off(cronJob);
+    }
+  });
+
+  it('does not transfer a discovery retry to a successor version of the same workflow key', async () => {
+    const { workflow, cronJob, service } = await createFixture();
+    const due = Math.floor(Date.now() / 1000) * 1000 - 10000;
+    const schedule = vi.spyOn(service, 'schedule').mockImplementation(() => {});
+    const discovery = vi
+      .spyOn(app.db.getModel('workflows').prototype, 'getNodes')
+      .mockRejectedValueOnce(new Error('tenant discovery unavailable'));
+    try {
+      await service.trigger(cronJob.id, due, workflow.key);
+      const successor = await app.db.getRepository('workflows').create({
+        values: { key: workflow.key, type: workflow.type, config: workflow.config, enabled: true },
+      });
+      await workflow.update({ enabled: false });
+      await service.trigger(cronJob.id, due, workflow.key);
+      expect(await workflow.countExecutions()).toBe(0);
+      expect(await successor.countExecutions()).toBe(0);
+      // A timer already held by another node must not reinterpret the cancelled slot.
+      await service.trigger(cronJob.id, due, workflow.key);
+      expect(await successor.countExecutions()).toBe(0);
+      expect((await cronJob.reload()).limitExecuted).toBe(0);
+    } finally {
+      discovery.mockRestore();
+      schedule.mockRestore();
+      service.off(cronJob);
+    }
+  });
 
   it('skips a job disabled while its real cache lock is being acquired and allows a later enabled call', async () => {
     const { workflow, repository, cronJob, lock, service } = await createFixture();

@@ -54,6 +54,31 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
     expect(processor.getParsedValue).toHaveBeenNthCalledWith(2, 'items', 1);
   });
 
+  it('provides the application database to TypeScript scripts', async () => {
+    const db = {
+      getRepository: vi.fn(() => 'users-repository'),
+    };
+    const instruction = new ScriptInstruction({ app: { db, modules: {}, logger: { error: vi.fn() } } } as any);
+    const result = await instruction.run(
+      {
+        id: 1,
+        config: {
+          type: 'ts',
+          code: `export default async (_data, options) => options.context.db.getRepository('users');`,
+        },
+      } as any,
+      undefined,
+      {
+        options: { plugin: instruction.workflow },
+      } as any,
+    );
+
+    expect(result).toEqual({
+      result: 'users-repository',
+      status: JOB_STATUS.RESOLVED,
+    });
+    expect(db.getRepository).toHaveBeenCalledWith('users');
+  });
   it('preserves undefined sources so scripts can distinguish missing paths', async () => {
     const instruction = new ScriptInstruction({} as any);
     const processor = {

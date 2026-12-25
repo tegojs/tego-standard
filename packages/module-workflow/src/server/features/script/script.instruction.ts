@@ -355,10 +355,11 @@ async function convertByTsCode(code, data, processor: Processor) {
   const func = sandbox.exports.default;
 
   const executionContext = options.httpContext || options.context || {};
+  const db = options.db ?? app.db;
   const scriptOptions = Object.freeze({
-    db: options.db,
-    context: Object.freeze({ db: options.db, state: executionContext.state }),
-    httpContext: Object.freeze({ db: options.db, state: executionContext.state }),
+    db,
+    context: Object.freeze({ db, state: executionContext.state }),
+    httpContext: Object.freeze({ db, state: executionContext.state }),
   });
   const result = await func(data || {}, scriptOptions);
 

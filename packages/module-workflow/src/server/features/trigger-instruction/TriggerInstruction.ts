@@ -8,7 +8,15 @@ import Processor from '../../Processor';
 export class TriggerInstruction extends Instruction {
   async run(node, input, processor: Processor) {
     const { workflowKey, sourceArray = [], model } = node.config;
-    const wfRepo = this.workflow.db.getRepository('workflows');
+    // The registry normally binds this instruction to the installed workflow plugin. Persisted
+    // executions can still arrive with a detached instruction instance, so prefer the processor's
+    // installed plugin before falling back to the instruction binding.
+    const workflow = this.workflow ?? processor?.options?.plugin;
+    const db = workflow?.db ?? processor?.options?.context?.db ?? processor?.options?.httpContext?.db;
+    if (!workflow || !db) {
+      throw new Error('Workflow plugin database context is unavailable');
+    }
+    const wfRepo = db.getRepository('workflows');
     const wf = await wfRepo.findOne({
       filter: { key: workflowKey, enabled: true },
       useMaster: true,
@@ -27,7 +35,7 @@ export class TriggerInstruction extends Instruction {
     const hasDangerousNodes = wf.nodes?.some((node) => dangerousNodeTypes.includes(node.type));
 
     if (hasDangerousNodes) {
-      this.workflow
+      workflow
         .getLogger(wf.id)
         .warn(
           `Triggering workflow ${workflowKey} contains potentially dangerous nodes: ${dangerousNodeTypes.join(', ')}`,
@@ -80,7 +88,7 @@ export class TriggerInstruction extends Instruction {
       };
 
       if (wf.sync) {
-        const p = await this.workflow.trigger(wf, triggerData, triggerOptions);
+        const p = await workflow.trigger(wf, triggerData, triggerOptions);
         if (!p) {
           return {
             status: JOB_STATUS.FAILED,
@@ -118,7 +126,7 @@ export class TriggerInstruction extends Instruction {
           nodeKey: node.key,
           upstreamId: input?.id ?? null,
         });
-        this.workflow.trigger(wf, triggerData, {
+        workflow.trigger(wf, triggerData, {
           ...triggerOptions,
           parentNode: node.id,
           parent: processor.execution,
@@ -126,7 +134,7 @@ export class TriggerInstruction extends Instruction {
         return pendingJob;
       }
     } catch (error) {
-      this.workflow.getLogger(wf.id).error(`Error triggering sub-workflow ${workflowKey}:`, error);
+      workflow.getLogger(wf.id).error(`Error triggering sub-workflow ${workflowKey}:`, error);
       return {
         status: JOB_STATUS.FAILED,
         result: `Sub-workflow trigger error: ${error.message}`,

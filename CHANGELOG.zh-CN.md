@@ -7,6 +7,12 @@
 
 ## [未发布]
 
+### 🐛 修复
+
+- **workflow**: recover detached trigger instruction context [da80556](https://github.com/tegojs/tego-standard/commit/da80556f249c99b16a1b07aa2efc60c7e91a0c87) (@TomyJan)
+- **workflow**: resolve script database context [3d71dab](https://github.com/tegojs/tego-standard/commit/3d71daba56253fb39b2143004725067222e5b95b) (@TomyJan)
+- **workflow**: restore database in TypeScript script context [a1c69d3](https://github.com/tegojs/tego-standard/commit/a1c69d322457b0eb123c7cf9cb8dd28497eea8cf) (@TomyJan)
+
 
 
 ## [1.6.70] - 2026-12-24

@@ -79,6 +79,32 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
     });
     expect(db.getRepository).toHaveBeenCalledWith('users');
   });
+  it('prefers the event database context when processor options omit a database', async () => {
+    const eventDb = {
+      getRepository: vi.fn(() => 'event-users-repository'),
+    };
+    const instruction = new ScriptInstruction({} as any);
+    const result = await instruction.run(
+      {
+        id: 1,
+        config: {
+          type: 'ts',
+          code: `export default async (_data, options) => options.db.getRepository('users');`,
+        },
+      } as any,
+      undefined,
+      {
+        options: { plugin: {}, httpContext: { db: eventDb } },
+      } as any,
+    );
+
+    expect(result).toEqual({
+      result: 'event-users-repository',
+      status: JOB_STATUS.RESOLVED,
+    });
+    expect(eventDb.getRepository).toHaveBeenCalledWith('users');
+  });
+
   it('preserves undefined sources so scripts can distinguish missing paths', async () => {
     const instruction = new ScriptInstruction({} as any);
     const processor = {

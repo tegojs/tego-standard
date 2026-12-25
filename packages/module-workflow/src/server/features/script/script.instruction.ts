@@ -31,7 +31,7 @@ export class ScriptInstruction extends Instruction {
     let actualCode = code;
     if (codeSource === 'remote' && codeUrl && codeType) {
       try {
-        const app = processor.options.plugin.app;
+        const app = processor.options?.plugin?.app ?? this.workflow?.app;
         // 获取 workflow 模块的 RemoteCodeFetcher 服务
         const remoteCodeFetcher = getRemoteCodeFetcher(app);
 
@@ -154,8 +154,8 @@ export class ScriptInstruction extends Instruction {
           }
         }
       } catch (error) {
-        const app = processor.options.plugin.app;
-        app.logger.error('Failed to fetch remote code for script node', {
+        const app = processor.options?.plugin?.app ?? this.workflow?.app;
+        app?.logger?.error('Failed to fetch remote code for script node', {
           error: error instanceof Error ? error.message : String(error),
           nodeId: node.id,
           codeUrl,
@@ -163,7 +163,7 @@ export class ScriptInstruction extends Instruction {
         // 如果远程获取失败，尝试使用缓存作为后备
         const codeCache = node.config.codeCache as { content: string; timestamp?: number } | undefined;
         if (codeCache?.content) {
-          app.logger.warn(`[Workflow Node ${node.id}] Remote fetch failed, using cached code as fallback`);
+          app?.logger?.warn(`[Workflow Node ${node.id}] Remote fetch failed, using cached code as fallback`);
           actualCode = codeCache.content;
         } else if (!code) {
           // 如果没有缓存也没有本地代码，抛出错误
@@ -226,7 +226,7 @@ export class ScriptInstruction extends Instruction {
           result = await convertByJsCode(actualCode, data);
           break;
         case 'ts':
-          result = await convertByTsCode(actualCode, data, processor);
+          result = await convertByTsCode(actualCode, data, processor, this.workflow);
           break;
         default:
       }
@@ -287,9 +287,9 @@ async function convertByJsCode(code, data) {
   return ctx.body;
 }
 
-async function convertByTsCode(code, data, processor: Processor) {
+async function convertByTsCode(code, data, processor: Processor, workflow?: any) {
   const options = processor.options;
-  const app = processor.options.plugin.app;
+  const app = processor.options?.plugin?.app ?? workflow?.app;
 
   const compiledCode = transform(code, {
     sourceType: 'module',
@@ -328,7 +328,7 @@ async function convertByTsCode(code, data, processor: Processor) {
       return require.call(this, '@tachybase/module-pdf');
     }
     // 拦截逻辑：优先检查自定义模块表
-    if (app.modules[moduleName]) {
+    if (app?.modules?.[moduleName]) {
       return app.modules[moduleName];
     }
     return require.call(this, moduleName);
@@ -348,14 +348,17 @@ async function convertByTsCode(code, data, processor: Processor) {
   try {
     script.runInContext(sandbox);
   } catch (error) {
-    app.logger.error('Cloud Component ', { error });
+    app?.logger?.error('Cloud Component ', { error });
   }
 
   // 执行默认导出的函数
   const func = sandbox.exports.default;
 
-  const executionContext = options.httpContext || options.context || {};
-  const db = options.db ?? app.db;
+  const executionContext = {
+    ...options.context,
+    ...options.httpContext,
+  };
+  const db = options.db ?? executionContext.db ?? app?.db;
   const scriptOptions = Object.freeze({
     db,
     context: Object.freeze({ db, state: executionContext.state }),

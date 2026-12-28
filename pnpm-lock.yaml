@@ -93,10 +93,10 @@ importers:
         version: 7.8.0(@types/node@20.17.10)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/devkit':
         specifier: 1.6.31
-        version: 1.6.31(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)
+        version: 1.6.31(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(typanion@3.14.0)(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)
       '@types/node':
         specifier: 20.17.10
         version: 20.17.10
@@ -156,7 +156,7 @@ importers:
         version: 5.8.3
       vitest:
         specifier: ^3.2.4
-        version: 3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1)
+        version: 3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1)
 
   apps/desktop:
     devDependencies:
@@ -225,7 +225,7 @@ importers:
         version: link:../../packages/client
       '@tego/devkit':
         specifier: 1.6.31
-        version: 1.6.31(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)
+        version: 1.6.31(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)
       '@types/react':
         specifier: 18.3.23
         version: 18.3.23
@@ -460,7 +460,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -502,7 +502,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -523,7 +523,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -583,7 +583,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -591,8 +591,8 @@ importers:
         specifier: 1.6.31
         version: 1.6.31(@types/node@20.17.10)(pg@8.23.1)
       '@types/archiver':
-        specifier: ^5.3.4
-        version: 5.3.4
+        specifier: ^8.0.0
+        version: 8.0.0
       '@types/file-saver':
         specifier: ^2.0.7
         version: 2.0.7
@@ -603,8 +603,8 @@ importers:
         specifier: 5.22.5
         version: 5.22.5(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       archiver:
-        specifier: ^7.0.1
-        version: 7.0.1
+        specifier: ^8.0.0
+        version: 8.0.0(bare-buffer@3.7.4)
       content-disposition:
         specifier: ^0.5.4
         version: 0.5.4
@@ -652,7 +652,7 @@ importers:
     devDependencies:
       '@antv/g6':
         specifier: ^5.0.49
-        version: 5.0.49(workerize-loader@2.0.2(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)))
+        version: 5.0.49(workerize-loader@2.0.2(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)))
       '@babel/core':
         specifier: 7.27.4
         version: 7.27.4
@@ -697,7 +697,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -776,7 +776,7 @@ importers:
         version: link:../module-error-handler
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -815,7 +815,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -854,7 +854,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -899,7 +899,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -920,7 +920,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -956,7 +956,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -998,7 +998,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1076,7 +1076,7 @@ importers:
         version: 1.0.0-alpha.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1130,7 +1130,7 @@ importers:
         version: 5.0.2
       vitest:
         specifier: ^3.2.4
-        version: 3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
+        version: 3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       ws:
         specifier: ^8.18.3
         version: 8.18.3
@@ -1151,7 +1151,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1193,7 +1193,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1241,7 +1241,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1314,7 +1314,7 @@ importers:
         version: link:../module-workflow
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1365,7 +1365,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1389,7 +1389,7 @@ importers:
         version: link:../module-user
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1419,7 +1419,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1452,7 +1452,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1533,7 +1533,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1599,7 +1599,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1695,7 +1695,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1725,7 +1725,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1752,7 +1752,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1788,7 +1788,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1815,7 +1815,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1857,7 +1857,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1902,7 +1902,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1929,7 +1929,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1971,7 +1971,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2001,7 +2001,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2034,7 +2034,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2070,7 +2070,7 @@ importers:
         version: 6.1.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@ant-design/x':
         specifier: ^1.6.0
-        version: 1.6.0(@types/node@20.17.10)(antd@5.22.5(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 1.6.0(@types/node@20.17.10)(antd@5.22.5(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       '@tachybase/client':
         specifier: workspace:*
         version: link:../client
@@ -2079,7 +2079,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2115,7 +2115,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2154,7 +2154,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2187,7 +2187,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2217,7 +2217,7 @@ importers:
         version: link:../module-auth
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2259,7 +2259,7 @@ importers:
         version: link:../module-auth
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2286,7 +2286,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2313,7 +2313,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2349,7 +2349,7 @@ importers:
         version: link:../module-auth
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2370,7 +2370,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2397,7 +2397,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2433,7 +2433,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2496,7 +2496,7 @@ importers:
         version: link:../module-auth
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2529,7 +2529,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2587,7 +2587,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2644,7 +2644,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2680,7 +2680,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2710,7 +2710,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2752,7 +2752,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2803,7 +2803,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2836,7 +2836,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2872,7 +2872,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2917,7 +2917,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -2925,8 +2925,8 @@ importers:
         specifier: 1.6.31
         version: 1.6.31(@types/node@20.17.10)(pg@8.23.1)
       '@types/archiver':
-        specifier: ^5.3.4
-        version: 5.3.4
+        specifier: ^8.0.0
+        version: 8.0.0
       '@types/file-saver':
         specifier: ^2.0.7
         version: 2.0.7
@@ -2937,8 +2937,8 @@ importers:
         specifier: 5.22.5
         version: 5.22.5(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       archiver:
-        specifier: ^7.0.1
-        version: 7.0.1
+        specifier: ^8.0.0
+        version: 8.0.0(bare-buffer@3.7.4)
       dayjs:
         specifier: 1.11.23
         version: 1.11.23
@@ -3020,7 +3020,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3038,7 +3038,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3083,7 +3083,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3101,7 +3101,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3125,7 +3125,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3143,7 +3143,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3176,7 +3176,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3206,7 +3206,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3248,7 +3248,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3290,7 +3290,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3314,7 +3314,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3353,7 +3353,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3386,7 +3386,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3413,7 +3413,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3434,7 +3434,7 @@ importers:
         version: 16.2.1(i18next@25.10.10(typescript@5.9.3))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
       tar-fs:
         specifier: ^3.1.0
-        version: 3.1.0
+        version: 3.1.0(bare-buffer@3.7.4)
 
   packages/plugin-manual-notification:
     devDependencies:
@@ -3446,7 +3446,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3473,7 +3473,7 @@ importers:
         version: link:../module-error-handler
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3503,7 +3503,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3536,7 +3536,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3596,7 +3596,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3641,7 +3641,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3689,7 +3689,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3716,7 +3716,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3755,7 +3755,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3788,7 +3788,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3812,7 +3812,7 @@ importers:
         version: link:../module-auth
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3860,7 +3860,7 @@ importers:
         version: link:../module-acl
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3881,7 +3881,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3914,7 +3914,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3956,7 +3956,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3983,7 +3983,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -4022,7 +4022,7 @@ importers:
         version: 1.6.31(react@18.3.1)
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -4076,7 +4076,7 @@ importers:
         version: link:../client
       '@tachybase/test':
         specifier: 1.6.31
-        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+        version: 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@tego/client':
         specifier: 1.6.31
         version: 1.6.31(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(monaco-editor@0.52.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -6667,6 +6667,9 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.10':
     resolution: {integrity: sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w==}
 
+  '@isaacs/nonrecursive-glob-match@1.1.11':
+    resolution: {integrity: sha512-sOusAQgGncjOTVw+B4F9fZOiyW4Azu+iMCg7zGOSCCUE6G3NgYL7FITkl2vb1sKbSTbZq+7vbd9OYqcGi4ls2g==}
+
   '@isaacs/string-locale-compare@1.1.0':
     resolution: {integrity: sha512-SQ7Kzhh9+D+ZW9MA0zkYv3VXhIDNx+LzM6EJ+/65I3QY+enU6Itte7E5XX7EWrqLW2FN4n06GWzBnPoC3th2aQ==}
 
@@ -9136,8 +9139,8 @@ packages:
   '@types/ace@0.0.52':
     resolution: {integrity: sha512-YPF9S7fzpuyrxru+sG/rrTpZkC6gpHBPF14W3x70kqVOD+ks6jkYLapk4yceh36xej7K4HYxcyz9ZDQ2lTvwgQ==}
 
-  '@types/archiver@5.3.4':
-    resolution: {integrity: sha512-Lj7fLBIMwYFgViVVZHEdExZC3lVYsl+QL0VmdNdIzGZH544jHveYWij6qdnBgJQDnR7pMKliN9z2cPZFEbhyPw==}
+  '@types/archiver@8.0.0':
+    resolution: {integrity: sha512-YpXPbEuv9+eUIPPQWUPahj3cvs9isWRuF+J4z+KbdYVDO3rWorWQFxUVHnwPu2AgKwvgpki5F2VMX0Xx+mX45A==}
 
   '@types/argparse@1.0.38':
     resolution: {integrity: sha512-ebDJ9b0e702Yr7pWgB0jzm+CX4Srzz8RcXtLJDJB+BSccqMa36uyH/zUsSYao5+BD1ytv3k3rPYCq4mAE1hsXA==}
@@ -9279,6 +9282,9 @@ packages:
 
   '@types/eslint@9.6.1':
     resolution: {integrity: sha512-FXx2pKgId/WyYo2jXw63kk7/+TY7u7AziEJxJAnSFzHlqTAS3Ync6SvgYAN/k4/PQpnnVuzoMuVnByKK2qp0ag==}
+
+  '@types/estree@1.0.11':
+    resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
   '@types/estree@1.0.8':
     resolution: {integrity: sha512-dWHzHa2WqEXI/O1E9OjrocMTKJl2mSrEolh1Iomrv6U+JuNwaHXsXx9bLu5gG7BUWFIN0skIQJQ/L1rIex4X6w==}
@@ -9788,6 +9794,11 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
+  acorn@8.19.2:
+    resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
+    engines: {node: '>=0.4.0'}
+    hasBin: true
+
   add-dom-event-listener@1.1.0:
     resolution: {integrity: sha512-WCxx1ixHT0GQU9hb0KI/mhgRQhnU+U3GvwY6ZvVjYq8rsihIGoaIOUbY0yMPBxLH5MDtr0kz3fisWGNcbWW7Jw==}
 
@@ -9846,14 +9857,6 @@ packages:
     resolution: {integrity: sha512-4CjkH20If1lhR5CGtqkrVg3bbOtFEG80X9v6jDOIUhbzzbB+UzPBGy8GQhUNVZ0yvMHdMpawCOcy5ydGMsagGQ==}
     peerDependencies:
       ajv: ^7.0.0
-    peerDependenciesMeta:
-      ajv:
-        optional: true
-
-  ajv-formats@2.1.1:
-    resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
-    peerDependencies:
-      ajv: ^8.0.0
     peerDependenciesMeta:
       ajv:
         optional: true
@@ -10025,17 +10028,13 @@ packages:
     resolution: {integrity: sha512-KVgf4XQVrTjhyWmx6cte4RxonPLR9onExufI1jhvw/MQ4BB6IsZD5gT8Lq+u/+pRkWna/6JoHpiQioaqFP5Rzw==}
     engines: {node: '>= 10'}
 
-  archiver-utils@5.0.2:
-    resolution: {integrity: sha512-wuLJMmIBQYCsGZgYLTy5FIB2pF6Lfb6cXMSF8Qywwk3t20zWnAi7zLcQFdKQmIB8wyZpY5ER38x08GbwtR2cLA==}
-    engines: {node: '>= 14'}
-
   archiver@5.3.2:
     resolution: {integrity: sha512-+25nxyyznAXF7Nef3y0EbBeqmGZgeN/BxHX29Rs39djAfaFalmQ89SE6CWyDCHzGL0yt/ycBtNOmGTW0FyGWNw==}
     engines: {node: '>= 10'}
 
-  archiver@7.0.1:
-    resolution: {integrity: sha512-ZcbTaIqJOfCc03QwD468Unz/5Ir8ATtvAHsK+FdXbDIbGfihqh9mrvdcYunQzqn4HrvWWaFyaxJhGZagaJJpPQ==}
-    engines: {node: '>= 14'}
+  archiver@8.0.0:
+    resolution: {integrity: sha512-fV1orZfsnPn9BaSByR/qE67rJCLJEy2Ox5bq7nJh+jquWaNh6Sfec75kJ2T6PtdGUbPQlrVoSVCEOa5SdiTQ1g==}
+    engines: {node: '>=18'}
 
   are-we-there-yet@3.0.1:
     resolution: {integrity: sha512-QZW4EDmGwlYur0Yyf/b2uGucHQMa8aFUP7eu9ddR73vvhFyt4V0Vl3QHPcTNJ8l6qYOBdxgXdnBXQrHilfRQBg==}
@@ -10161,6 +10160,14 @@ packages:
   b4a@1.6.7:
     resolution: {integrity: sha512-OnAYlL5b7LEkALw87fUVafQw5rVR9RjwGd4KUwNQ6DrrNmaVaUCgLipfVlzrPQ4tWOR9P0IXGNOx50jYCCdSJg==}
 
+  b4a@1.9.1:
+    resolution: {integrity: sha512-wQ4kgHP47WD4hWCOU8O5F+uqRpalCJLHxWmuY8KSjg2TttSIe7UP/MRvXHQi7jiV5B6N0aVWnMEZed0rDYtGdg==}
+    peerDependencies:
+      react-native-b4a: '*'
+    peerDependenciesMeta:
+      react-native-b4a:
+        optional: true
+
   babel-loader@10.1.1:
     resolution: {integrity: sha512-JwKSzk2kjIe7mgPK+/lyZ2QAaJcpahNAdM+hgR2HI8D0OJVkdj8Rl6J3kaLYki9pwF7P2iWnD8qVv80Lq1ABtg==}
     engines: {node: ^18.20.0 || ^20.10.0 || >=22.0.0}
@@ -10211,12 +10218,33 @@ packages:
     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
     engines: {node: 18 || 20 || >=22}
 
+  bare-buffer@3.7.4:
+    resolution: {integrity: sha512-J7JAMtFcCrE9/5BtnexA+iyxoZB23YYmY0UHxtAyYMt531pex700+phkJ0ofqczoJAzBYVo10ZivEkKgq/7dSQ==}
+    engines: {bare: '>=1.20.0'}
+
+  bare-events@2.10.3:
+    resolution: {integrity: sha512-FA6flBh37AHHzhKco3xneGIfGYaMiPw1D5mn7SlWkqV/QLLqi46ZOSzULnaiATntxshiB1OAdte+B1bHnIw38Q==}
+    peerDependencies:
+      bare-abort-controller: '*'
+    peerDependenciesMeta:
+      bare-abort-controller:
+        optional: true
+
   bare-events@2.6.0:
     resolution: {integrity: sha512-EKZ5BTXYExaNqi3I3f9RtEsaI/xBSGjE0XZCZilPzFAV/goswFHuPd9jEZlPIZ/iNZJwDSao9qRiScySz7MbQg==}
 
   bare-fs@4.1.6:
     resolution: {integrity: sha512-25RsLF33BqooOEFNdMcEhMpJy8EoR88zSMrnOQOaM3USnOK2VmaJ1uaQEwPA6AQjrv1lXChScosN6CzbwbO9OQ==}
     engines: {bare: '>=1.16.0'}
+    peerDependencies:
+      bare-buffer: '*'
+    peerDependenciesMeta:
+      bare-buffer:
+        optional: true
+
+  bare-fs@4.10.0:
+    resolution: {integrity: sha512-ETg4YPgkd8qKr3cgtcMMTgz0+Fk2szCuRpCnyKSfHKx8KsRwJrwMBNXkq80OU6o80O4o9iFe7+TYsAhB3UlaVw==}
+    engines: {bare: '>=1.28.0'}
     peerDependencies:
       bare-buffer: '*'
     peerDependenciesMeta:
@@ -10230,6 +10258,23 @@ packages:
   bare-path@3.0.0:
     resolution: {integrity: sha512-tyfW2cQcB5NN8Saijrhqn0Zh7AnFNsnczRcuWODH0eYAXBsJ5gVxAUuNr7tsHSC6IZ77cA0SitzT+s47kot8Mw==}
 
+  bare-path@3.1.3:
+    resolution: {integrity: sha512-8r+FVU/o4zcFmpCDqbqAYhHHbtXPP+cyZKo7DRGRWc7OLlNs4TMaSQEpXL/sIdzyEG0M7RHw4B7xYMGrTc+qrg==}
+
+  bare-stream@2.13.4:
+    resolution: {integrity: sha512-PcrQ8lVLbiJscNm1Kez+Yp4Gy4AHGcN1lzwjvf5NybWen7VvEgUfyfnXYJ2zNqWnzOfCb1Abq6lH8ti0syQszA==}
+    peerDependencies:
+      bare-abort-controller: '*'
+      bare-buffer: '*'
+      bare-events: '*'
+    peerDependenciesMeta:
+      bare-abort-controller:
+        optional: true
+      bare-buffer:
+        optional: true
+      bare-events:
+        optional: true
+
   bare-stream@2.6.5:
     resolution: {integrity: sha512-jSmxKJNJmHySi6hC42zlZnq00rga4jjxcgNZjY9N5WlOe/iOoGRtdwGsHzQv2RlH2KOYMwGUXhf2zXd32BA9RA==}
     peerDependencies:
@@ -10240,6 +10285,9 @@ packages:
         optional: true
       bare-events:
         optional: true
+
+  bare-url@2.7.0:
+    resolution: {integrity: sha512-48b3W9LRAceBrmsMr5IbSyC1MedLDfhOUOmpnBhCBNCPskfFf+2Ruo0uGn17BxfLTjBavg4bfAOZKRXWRAF1gg==}
 
   base64-arraybuffer@1.0.2:
     resolution: {integrity: sha512-I3yl4r9QB5ZRY3XuJVEPfc2XhZO6YweFPI+UovAzn+8/hb3oJ6lnysaFcjVpkCPfVWFUDvoZ8kmVDP7WyRtYtQ==}
@@ -10360,8 +10408,14 @@ packages:
   brace-expansion@1.1.11:
     resolution: {integrity: sha512-iCuPHDFgrHX7H2vEI/5xpz07zSHB00TpugqhmYtVmMO6518mCuRMoOYFldEBl0g187ufozdaHgWKcYFb61qGiA==}
 
+  brace-expansion@1.1.22:
+    resolution: {integrity: sha512-CKLDTuSsN0+r1ThM0WkzzBI7dnPI6xEGfa/JnVYIK9JNBA1N1NyPwXVHor//NKD/y3sDxp764sZdLhFK7pH8XQ==}
+
   brace-expansion@2.0.1:
     resolution: {integrity: sha512-XnAIvQ8eM+kC6aULx6wuQiwVsnzsi9d3WxzV3FpWTGA19F621kwdbsAcFKXgKUHZWsy+mY6iL1sHTxWEFCytDA==}
+
+  brace-expansion@2.1.8:
+    resolution: {integrity: sha512-BnlDzDYQoplTsZSvPi86CNzmbcb07X8ufR8fk1zivaiEJlXJkiq1MQyDCVmlWcsWbj6aWXqHnrwwevbrm/Saig==}
 
   brace-expansion@5.1.6:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
@@ -10960,9 +11014,9 @@ packages:
     resolution: {integrity: sha512-D3uMHtGc/fcO1Gt1/L7i1e33VOvD4A9hfQLP+6ewd+BvG/gQ84Yh4oftEhAdjSMgBgwGL+jsppT7JYNpo6MHHg==}
     engines: {node: '>= 10'}
 
-  compress-commons@6.0.2:
-    resolution: {integrity: sha512-6FqVXeETqWPoGcfzrXb37E50NP0LXT8kAMu5ooZayhWWdgEY4lBEEcbQNXtkuKQsGduxiIcI4gOTsxTmuq/bSg==}
-    engines: {node: '>= 14'}
+  compress-commons@7.0.1:
+    resolution: {integrity: sha512-g0S8KAD8qf4+V//pr3BfB1aBnARLXNz2Gx+jmHU0LEriUuoQUOPOulVquHKTJ8+EAIIO7fhseNDr9wK5Q9FKBQ==}
+    engines: {node: '>=18'}
 
   compressible@2.0.18:
     resolution: {integrity: sha512-AF3r7P5dWxL8MxyITRMlORQNaOA2IkAFaTr4k7BUumjPtRpGDTZpl0Pb1XCO6JeDCBdp126Cgs9sMxqSjgYyRg==}
@@ -11176,9 +11230,9 @@ packages:
     resolution: {integrity: sha512-NT7w2JVU7DFroFdYkeq8cywxrgjPHWkdX1wjpRQXPX5Asews3tA+Ght6lddQO5Mkumffp3X7GEqku3epj2toIw==}
     engines: {node: '>= 10'}
 
-  crc32-stream@6.0.0:
-    resolution: {integrity: sha512-piICUB6ei4IlTv1+653yq5+KoqfBYmj9bw6LqXoOneTMDXk5nM1qt12mFW1caG3LlJXEKW1Bp0WggEmIfQB34g==}
-    engines: {node: '>= 14'}
+  crc32-stream@7.0.1:
+    resolution: {integrity: sha512-IBWsY8xznyQrcHn8h4bC8/4ErNke5elzgG8GcqF4RFPw6aHkWWRc7Tgw6upjaTX/CT/yQgqYENkxYsTYN+hW2g==}
+    engines: {node: '>=18'}
 
   crc@3.8.0:
     resolution: {integrity: sha512-iX3mfgcTMIq3ZKLIsVFAbv7+Mc10kxabAGQb8HvjA1o3T1PIYprbakQ65d3I+2HGHt6nSKkM9PYjgoJO2KcFBQ==}
@@ -11845,8 +11899,8 @@ packages:
     resolution: {integrity: sha512-OclLMSug+k2A0JKuf494im25ANRBVW8qsjmwbgX7lQ8P82H21PQ1PWkoYwb9y5yMBS69BPlwtzdIFClo3+7kOQ==}
     engines: {node: '>= 0.11.14'}
 
-  enhanced-resolve@5.24.1:
-    resolution: {integrity: sha512-7DdUaTjmNwMcH2gLr1qycesKII3BK4RLy/mdAb7x10Lq7bR4aNKHt1BR1ZALSv0rPM/hF5wYF0PhGop/rJm8vw==}
+  enhanced-resolve@5.27.3:
+    resolution: {integrity: sha512-2NjfiEb9rnQdwYRribMsOKy+XV7pCs4tMw3Irqmdfw6re4dHxGdTkrbdXH54kdkOy2SOPN191ORPDpWN4K9zQQ==}
     engines: {node: '>=10.13.0'}
 
   enquirer@2.4.1:
@@ -12002,6 +12056,9 @@ packages:
 
   eventemitter3@5.0.1:
     resolution: {integrity: sha512-GWkBvjiSZK87ELrYOSESUYeVIc9mvLLf/nXalMOS5dYrgZq9o5OVkbZAVM06CVxYsCwH9BDZFPlQTlPA1j4ahA==}
+
+  events-universal@1.0.1:
+    resolution: {integrity: sha512-LUd5euvbMLpwOF8m6ivPCbhQeSiYVNb8Vs0fQ8QjXo0JTkEHpz8pxdQf0gStltaPpw0Cca8b39KxvK9cfKRiAw==}
 
   events@3.3.0:
     resolution: {integrity: sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==}
@@ -12556,6 +12613,9 @@ packages:
 
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
+
+  graceful-fs@4.2.12:
+    resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
   graceful-git@4.0.0:
     resolution: {integrity: sha512-zK/rCH/I0DMKpPBLCElXGI7za3EnXeQFdiK6CTP02Tt1N1L+bMLghZY7cXozlx9M2bx4Q0zrY9ADYP3eI8haIw==}
@@ -13158,6 +13218,10 @@ packages:
     resolution: {integrity: sha512-LnQR4bZ9IADDRSkvpqMGvt/tEJWclzklNgSw48V5EAaAeDd6qGvN8ei6k5p0tvxSR171VmGyHuTiAOfxAbr8kA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
+  is-stream@4.0.1:
+    resolution: {integrity: sha512-Dnz92NInDqYckGEUJv689RbRiTSEHCQ7wOVeALbkOz999YpqT46yMRIGtSNl2iCL1waAZSx40+h59NV/EwzV/A==}
+    engines: {node: '>=18'}
+
   is-subdir@1.2.0:
     resolution: {integrity: sha512-2AT6j+gXe/1ueqbW6fLZJiIw3F8iXGJtt0yDrZaBhAZEG1raiTxKWU+IPqMCzQAXOUCKdA4UDMgacKH25XG2Cw==}
     engines: {node: '>=4'}
@@ -13222,9 +13286,9 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  isexe@3.1.1:
-    resolution: {integrity: sha512-LpB/54B+/2J5hqQ7imZHfdU31OlgQqx7ZicVlkm9kzg9/w8GKLEcFfJl/t7DCEDueOyBAD6zCCwTO6Fzs0NoEQ==}
-    engines: {node: '>=16'}
+  isexe@3.1.5:
+    resolution: {integrity: sha512-6B3tLtFqtQS4ekarvLVMZ+X+VlvQekbe4taUkf/rhVO3d/h0M2rfARm/pXLcPEsjjMsFgrFgSrhQIxcSVrBz8w==}
+    engines: {node: '>=18'}
 
   isexe@4.0.0:
     resolution: {integrity: sha512-FFUtZMpoZ8RqHS3XeXEmHWLA4thH+ZxCv2lOiPIn1Xc7CxrqhWzNSDzD+/chS/zbYezmiwWLdQC09JdQKmthOw==}
@@ -14250,15 +14314,30 @@ packages:
     resolution: {integrity: sha512-IPZ167aShDZZUMdRk66cyQAW3qr0WzbHkPdMYa8bzZhlHhO3jALbKdxcaak7W9FfT2rZNpQuUu4Od7ILEpXSaw==}
     engines: {node: 20 || >=22}
 
+  minimatch@10.2.6:
+    resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
+    engines: {node: 18 || 20 || >=22}
+
   minimatch@11.0.22:
     resolution: {integrity: sha512-1/hfIjxy9W/DwrhEJSixQiEok82IMlLFK8Wsov3AkQrDz4nYD2jkRhSApxw0enJAodDGUf6Z14aS0IFj5f9SxA==}
+    engines: {node: 20 || >=22}
+
+  minimatch@11.0.23:
+    resolution: {integrity: sha512-WHiydKyU5ZyO/Oyu3Cvgzx/P6Gxh8B7Gef9f+AprkOKVyFkCFuxPxvf1zCG1RUiQ1XkKINqazRCtpQSWgAm4Hw==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.2:
     resolution: {integrity: sha512-J7p63hRiAjw1NDEww1W7i37+ByIrOWO5XQQAzZ3VOcL0PNybwpfmV/N05zFAzwQ9USyEcX6t3UO+K5aqBQOIHw==}
 
+  minimatch@3.1.5:
+    resolution: {integrity: sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==}
+
   minimatch@5.1.6:
     resolution: {integrity: sha512-lKwV/1brpG6mBUFHtb7NUmtABCb2WZZmm2wNiOA5hAb8VdCS4B3dtMWyvcoViccwAW/COERjXLt0zP1zXUN26g==}
+    engines: {node: '>=10'}
+
+  minimatch@5.1.9:
+    resolution: {integrity: sha512-7o1wEA2RyMP7Iu7GNba9vc0RWWGACJOCZBJX2GJWip0ikV+wcOsgVuY9uE8CPiyQhkGFSlhuSkZPavN7u1c2Fw==}
     engines: {node: '>=10'}
 
   minimatch@9.0.1:
@@ -14267,6 +14346,10 @@ packages:
 
   minimatch@9.0.5:
     resolution: {integrity: sha512-G6T0ZX48xgozx7587koeX9Ys2NYy6Gmv//P89sEte9V9whIapMNF4idKxnW2QtCcLiTWlb/wfCabAtAFWhhBow==}
+    engines: {node: '>=16 || 14 >=14.17'}
+
+  minimatch@9.0.9:
+    resolution: {integrity: sha512-OBwBN9AL4dqmETlpS2zasx+vTeWclWzkblfZk7KTA5j3jeOONz/tRCnZomUyvNg83wL5Zv9Ss6HMJXAgL8R2Yg==}
     engines: {node: '>=16 || 14 >=14.17'}
 
   minimist@1.2.8:
@@ -16222,8 +16305,16 @@ packages:
     resolution: {integrity: sha512-oIGGmcpTLwPga8Bn6/Z75SVaH1z5dUut2ibSyAMVhmUggWpmDn2dapB0n7f8nwaSiRtepAsfJyfXIO5DCVAODg==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
+  readable-stream@4.8.0:
+    resolution: {integrity: sha512-2jhTTU3Eilp/2DMT71gbcoqC35eQHasMJH0RHkYxwlxIv3+FR6Y5xAFZIwEGLxKkjZYEFlsiMNIdwUqjK2lLHQ==}
+    engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
   readdir-glob@1.1.3:
     resolution: {integrity: sha512-v05I2k7xN8zXvPD9N+z/uhXPaj0sUFCe2rcWZIpBsqxfP7xXFQ0tipAd/wjj1YxWyWtUS5IDJpOG82JKt2EAVA==}
+
+  readdir-glob@3.0.1:
+    resolution: {integrity: sha512-6UdiqL7idIzoG025g8bcAzldybObz+kfxfIN2lqHzUx9rw+47udkHvI7Cok3hoDhJpqeloIBr+zpzUW9Prkn0w==}
+    engines: {node: '>=18'}
 
   readdirp@3.6.0:
     resolution: {integrity: sha512-hOS089on8RduqdbhvQ5Z37A0ESjsqz6qnRcffsMU3495FuTdqSm+7bhJ29JvIOsBDEEnan5DPu9t3To9VRlMzA==}
@@ -16589,9 +16680,15 @@ packages:
   scheduler@0.23.2:
     resolution: {integrity: sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ==}
 
-  schema-utils@4.3.3:
-    resolution: {integrity: sha512-eflK8wEtyOE6+hsaRVPxvUKYCpRgzLqDTb8krvAsRIwOGlHoSgYLgBXoubGgLd2fT41/OUYdb48v4k4WWHQurA==}
+  schema-utils@4.8.7:
+    resolution: {integrity: sha512-TL0+BLZQMYoG5cSl7jn7SnQKYXMZPrffVBvvQHI47awo/mYo708xdEepGvK6LZ+Y1in9lo7EfcrO7R//OQifZQ==}
     engines: {node: '>= 10.13.0'}
+    hasBin: true
+    peerDependencies:
+      webpack: ^5.0.0
+    peerDependenciesMeta:
+      webpack:
+        optional: true
 
   screenfull@5.2.0:
     resolution: {integrity: sha512-9BakfsO2aUQN2K9Fdbj87RJIEZ82Q9IGim7FqM5OsebfoFC6ZHXgDq/KvniuLTPdeM8wY2o6Dj3WQ7KeQCj3cA==}
@@ -17082,6 +17179,9 @@ packages:
   streamx@2.22.1:
     resolution: {integrity: sha512-znKXEBxfatz2GBNK02kRnCXjV+AA4kjZIUxeWSr3UGirZMJfTE9uiwKHobnbgxWyL/JWro8tTq+vOqAK1/qbSA==}
 
+  streamx@2.28.1:
+    resolution: {integrity: sha512-zEzXb0s5Cds7tqMH6rhZ05lcJydCWiQPEwiNngVqzsxCc962vLY4Uw+mW7od8kDH258k2Uz/JrOkdIAAhSh9VA==}
+
   strict-uri-encode@2.0.0:
     resolution: {integrity: sha512-QwiXZgpRcKkhTj2Scnn++4PKtWsH0kpzZ62L2R6c/LUVYv7hVnZqcg2+sMuT6R7Jusu1vviK/MFsu6kNJfWlEQ==}
     engines: {node: '>=4'}
@@ -17110,6 +17210,9 @@ packages:
 
   string_decoder@1.3.0:
     resolution: {integrity: sha512-hkRX8U1WjJFd8LsDJ2yQ/wWWxaopEsABU1XfkM8A+j0+85JAGppt16cr1Whg6KIbb4okU6Mql6BOj+uup/wKeA==}
+
+  string_decoder@1.4.0:
+    resolution: {integrity: sha512-r8azg21Y67ckRmeG0hHol5CeDXMs4ZFkFT6eXMO39hX7khvJcopBcYTCeWZ0rQXkMoPh8lVdbjmsOMGL8krxRQ==}
 
   stringify-entities@4.0.4:
     resolution: {integrity: sha512-IwfBptatlO+QCJUo19AqvrPNqlVMpW9YEL2LIVY+Rpv2qsjCGxaDLNRgeGsQWJhfItebuJhsGSLjaBbNSQ+ieg==}
@@ -17261,8 +17364,8 @@ packages:
   tabbable@6.2.0:
     resolution: {integrity: sha512-Cat63mxsVJlzYvN51JmVXIgNoUokrIaT2zLclCXjRd8boZ0004U4KCs/sToJ75C6sdlByWxpYnb5Boif1VSFew==}
 
-  tapable@2.3.3:
-    resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
+  tapable@2.3.6:
+    resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
   tar-fs@2.1.3:
@@ -17281,6 +17384,9 @@ packages:
 
   tar-stream@3.1.7:
     resolution: {integrity: sha512-qJj60CXt7IU1Ffyc3NJMjh6EkuCFej46zUqJ4J7pqYlThyd9bO0XBTmcOIhSzZJVWfsLks0+nle/j538YAW9RQ==}
+
+  tar-stream@3.3.0:
+    resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==}
 
   tar@6.2.1:
     resolution: {integrity: sha512-DZ4yORTwrbTj/7MZYq2w+/ZFdI6OZ/f9SFHR+71gIVUZhOQPHzVCLpvRnPgyaMpfWxxk/4ONva3GQSyNIKRv6A==}
@@ -17302,6 +17408,9 @@ packages:
 
   tbox-nodejs-sdk@0.0.13:
     resolution: {integrity: sha512-WqOKY5HYqEeb2YgEp26UChC4JTpJqFdz9pWyD1uOMvQmUYXf7k2Vlozpr3MEEiCL+Mvqos0p0TGyT3CvljkABA==}
+
+  teex@1.0.1:
+    resolution: {integrity: sha512-eYE6iEI62Ni1H8oIa7KlDU6uQBtqr4Eajni3wX7rpfXD8ysFx8z0+dri+KWEPWpBsxXfxu58x/0jvTVT1ekOSg==}
 
   tego@1.6.31:
     resolution: {integrity: sha512-XA9zfpCOFSmpp+9bTA6+GB0xtCSWyITJ2ni7YS/V/aySJOgWbTPE8Rb9fV+XqYucTOIbtHs0pKyRAYGYjEnSfA==}
@@ -17369,13 +17478,16 @@ packages:
       uglify-js:
         optional: true
 
-  terser@5.48.0:
-    resolution: {integrity: sha512-J/9An6vs9Us6wKRriSFXBWdRZapREHqFzdNUKk0pmu804EMR6dr6winwo7e5JDxN4xahxQsuysyYFwlwj4XN/Q==}
+  terser@5.51.4:
+    resolution: {integrity: sha512-VPi1CkDvCWLGUVIToctNBG+NdHbSXwOPjHJnQ3pdB0XknaldnI76wSkAFOGxV2ZdkzOP5d6gpQ5c58XvDghRvw==}
     engines: {node: '>=10'}
     hasBin: true
 
   text-decoder@1.2.3:
     resolution: {integrity: sha512-3/o9z3X0X0fTupwsYvR03pJ/DjWuqqrfwBgTQzdWDiQSm9KitAyz/9WqsT2JQW7KV2m+bC2ol/zqpW37NHxLaA==}
+
+  text-decoder@1.2.7:
+    resolution: {integrity: sha512-vlLytXkeP4xvEq2otHeJfSQIRyWxo/oZGEbXrtEEF9Hnmrdly59sUbzZ/QgyWuLYHctCHxFF4tRQZNQ9k60ExQ==}
 
   text-hex@1.0.0:
     resolution: {integrity: sha512-uuVGNWzgJ4yhRaNSiubPY7OjISw4sw4E5Uv0wbjp+OzcbmVU/rsT8ujgcXJhn9ypzsgr5vlzpPqP+MBBKcGvbg==}
@@ -18141,8 +18253,8 @@ packages:
   warning@4.0.3:
     resolution: {integrity: sha512-rpJyN222KWIvHJ/F53XSZv0Zl/accqHR8et1kpaMTD/fLCRxtV8iX8czMzY7sVZupTI3zcUTg8eycS2kNF9l6w==}
 
-  watchpack@2.5.2:
-    resolution: {integrity: sha512-6i/00NBjP4yGPs+caKSyRfpTF/8Torsu0MOW3mMzIbhgISFder8i7xbqgHlLMwJrdiN8ndBV3UA1/AfzPSr+jg==}
+  watchpack@2.8.1:
+    resolution: {integrity: sha512-mZ6sbis7A4vftGDR/uoFvAveEMnang//rKk2WB0B34GtXt+p6yMS7lx23s7BozLpFRPlvHoLhjgI6CXns7w5Pg==}
     engines: {node: '>=10.13.0'}
 
   wcwidth@1.0.1:
@@ -18168,8 +18280,8 @@ packages:
     resolution: {integrity: sha512-n4W4YFyz5JzOfQeA8oN7dUYpR+MBP3PIUsn2jLjWXwK5ASUzt0Jc/A5sAUZoCYFJRGF0FBKJ+1JjN43rNdsQzA==}
     engines: {node: '>=20'}
 
-  webpack-sources@3.5.0:
-    resolution: {integrity: sha512-HPuy+uuoTCaaoEoI1LQ3JN9+vrPBvEesnnX1jADHy728cHSMlq4wUc4afYqahq2B1mhQVZxCXOkNTnXltr+2vQ==}
+  webpack-sources@3.8.1:
+    resolution: {integrity: sha512-OjcooOB+EABwfODAWGMN+SU8RLET9q1maeasrRq1gHprkMwRV0N6xwEOrZsHyZPuNFBaY6StBn9TZUIOgXPHig==}
     engines: {node: '>=10.13.0'}
 
   webpack@5.99.6:
@@ -18519,9 +18631,9 @@ packages:
     resolution: {integrity: sha512-9qv4rlDiopXg4E69k+vMHjNN63YFMe9sZMrdlvKnCjlCRWeCBswPPMPUfx+ipsAWq1LXHe70RcbaHdJJpS6hyQ==}
     engines: {node: '>= 10'}
 
-  zip-stream@6.0.1:
-    resolution: {integrity: sha512-zK7YHHz4ZXpW89AHXUPbQVGKI7uvkd3hzusTdotCg1UxyaVtg0zFJSTfW/Dq5f7OBBVnq6cZIaC8Ti4hb6dtCA==}
-    engines: {node: '>= 14'}
+  zip-stream@7.0.5:
+    resolution: {integrity: sha512-dSvYKdvLsAHCDqPOhIwk/q5CvuWtTB3Dgpoe0uVEFjTzIOAmsQpprX25InCvrvJsirEbu1OHyy67n/kAj1Sw/w==}
+    engines: {node: '>=18'}
 
   zod@3.25.76:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
@@ -18995,7 +19107,7 @@ snapshots:
       resize-observer-polyfill: 1.5.1
       throttle-debounce: 5.0.2
 
-  '@ant-design/x@1.6.0(@types/node@20.17.10)(antd@5.22.5(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))':
+  '@ant-design/x@1.6.0(@types/node@20.17.10)(antd@5.22.5(date-fns@3.6.0)(luxon@3.7.2)(moment@2.30.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
       '@ant-design/colors': 7.2.1
       '@ant-design/cssinjs': 1.24.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -19009,7 +19121,7 @@ snapshots:
       rc-util: 5.44.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      tbox-nodejs-sdk: 0.0.13(@types/node@20.17.10)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))
+      tbox-nodejs-sdk: 0.0.13(@types/node@20.17.10)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
     transitivePeerDependencies:
       - '@types/node'
       - debug
@@ -19281,7 +19393,7 @@ snapshots:
       flru: 1.0.2
       pdfast: 0.2.0
 
-  '@antv/g6@5.0.49(workerize-loader@2.0.2(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)))':
+  '@antv/g6@5.0.49(workerize-loader@2.0.2(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)))':
     dependencies:
       '@antv/algorithm': 0.1.26
       '@antv/component': 2.1.5
@@ -19291,7 +19403,7 @@ snapshots:
       '@antv/g-plugin-dragndrop': 2.0.37
       '@antv/graphlib': 2.0.4
       '@antv/hierarchy': 0.6.14
-      '@antv/layout': 1.2.14-beta.9(patch_hash=4c6890d555faf3f791ae45769861e44bbdf318bb3c9d8109605f19d7555a1d61)(workerize-loader@2.0.2(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)))
+      '@antv/layout': 1.2.14-beta.9(patch_hash=4c6890d555faf3f791ae45769861e44bbdf318bb3c9d8109605f19d7555a1d61)(workerize-loader@2.0.2(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)))
       '@antv/util': 3.3.11
       bubblesets-js: 2.3.4
     transitivePeerDependencies:
@@ -19319,12 +19431,12 @@ snapshots:
 
   '@antv/hierarchy@0.6.14': {}
 
-  '@antv/layout@1.2.14-beta.9(patch_hash=4c6890d555faf3f791ae45769861e44bbdf318bb3c9d8109605f19d7555a1d61)(workerize-loader@2.0.2(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)))':
+  '@antv/layout@1.2.14-beta.9(patch_hash=4c6890d555faf3f791ae45769861e44bbdf318bb3c9d8109605f19d7555a1d61)(workerize-loader@2.0.2(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)))':
     dependencies:
       '@antv/event-emitter': 0.1.3
       '@antv/graphlib': 2.0.4
       '@antv/util': 3.3.11
-      '@naoak/workerize-transferable': 0.1.0(workerize-loader@2.0.2(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)))
+      '@naoak/workerize-transferable': 0.1.0(workerize-loader@2.0.2(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)))
       comlink: 4.4.2
       d3-force: 3.0.0
       d3-force-3d: 3.0.6
@@ -21332,7 +21444,7 @@ snapshots:
     dependencies:
       commander: 5.1.0
       glob: 7.2.3
-      minimatch: 3.1.2
+      minimatch: 3.1.5
 
   '@electron/get@2.0.3':
     dependencies:
@@ -22170,6 +22282,8 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.10': {}
 
+  '@isaacs/nonrecursive-glob-match@1.1.11': {}
+
   '@isaacs/string-locale-compare@1.1.0': {}
 
   '@jest/schemas@30.0.1':
@@ -22408,9 +22522,9 @@ snapshots:
   '@msgpackr-extract/msgpackr-extract-win32-x64@3.0.3':
     optional: true
 
-  '@naoak/workerize-transferable@0.1.0(workerize-loader@2.0.2(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)))':
+  '@naoak/workerize-transferable@0.1.0(workerize-loader@2.0.2(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)))':
     dependencies:
-      workerize-loader: 2.0.2(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))
+      workerize-loader: 2.0.2(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6))
 
   '@napi-rs/canvas-android-arm64@0.1.76':
     optional: true
@@ -24491,6 +24605,19 @@ snapshots:
       - supports-color
       - webpack
 
+  '@rsbuild/plugin-less@2.2.0(@rsbuild/core@2.3.2(core-js@3.46.0))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6))':
+    dependencies:
+      deepmerge: 4.3.1
+      less: 4.9.1
+      less-loader: 12.3.3(@rspack/core@2.3.4(@swc/helpers@0.5.24))(less@4.9.1)(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6))
+      reduce-configs: 2.0.1
+    optionalDependencies:
+      '@rsbuild/core': 2.3.2(core-js@3.46.0)
+    transitivePeerDependencies:
+      - '@rspack/core'
+      - supports-color
+      - webpack
+
   '@rsbuild/plugin-node-polyfill@1.4.1(@rsbuild/core@1.4.7)':
     dependencies:
       assert: 2.1.0
@@ -25839,7 +25966,7 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@tachybase/test@1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)':
+  '@tachybase/test@1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)':
     dependencies:
       '@faker-js/faker': 10.6.0
       '@playwright/test': 1.66.1
@@ -25852,7 +25979,7 @@ snapshots:
       '@testing-library/react': 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@testing-library/user-event': 14.6.1(@testing-library/dom@10.4.1)
       '@types/supertest': 7.2.1
-      '@vitejs/plugin-react': 5.2.0(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@vitejs/plugin-react': 5.2.0(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       dotenv: 18.0.10
       jsdom: 27.2.0
       jsdom-worker: 0.3.0(node-fetch@3.3.2)
@@ -25867,8 +25994,8 @@ snapshots:
       sqlite3: 5.1.7
       supertest: 7.3.2
       tsx: 4.23.15
-      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
-      vitest: 3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+      vitest: 3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       ws: 8.23.4
     transitivePeerDependencies:
       - '@edge-runtime/vm'
@@ -26274,7 +26401,7 @@ snapshots:
       - tedious
       - utf-8-validate
 
-  '@tego/devkit@1.6.31(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)':
+  '@tego/devkit@1.6.31(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(typanion@3.14.0)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)':
     dependencies:
       '@hapi/topo': 6.0.2
       '@inquirer/prompts': 7.10.1(@types/node@20.17.10)
@@ -26284,12 +26411,12 @@ snapshots:
       '@rsbuild/plugin-less': 2.2.0(@rsbuild/core@2.3.2(core-js@3.46.0))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))
       '@rsbuild/plugin-react': 2.1.1(@rsbuild/core@2.3.2(core-js@3.46.0))(@rspack/core@2.3.4(@swc/helpers@0.5.24))
       '@rslib/core': 1.0.7(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(core-js@3.46.0)(typescript@5.9.3)
-      '@tachybase/test': 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.48.0)(yaml@2.9.1)
+      '@tachybase/test': 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
       '@types/fs-extra': 11.0.4
       '@types/terminal-kit': 2.5.7
       '@umijs/utils': 4.7.49
       '@vercel/ncc': 0.45.1
-      '@vitejs/plugin-react': 5.2.0(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@vitejs/plugin-react': 5.2.0(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       chalk: 6.0.1
       commander: 15.1.0
       dotenv: 18.0.10
@@ -26313,8 +26440,95 @@ snapshots:
       tsx: 4.23.15
       typescript: 5.9.3
       update-notifier: 7.3.1
-      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
-      vite-plugin-css-injected-by-js: 5.0.3(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))
+      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+      vite-plugin-css-injected-by-js: 5.0.3(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - '@edge-runtime/vm'
+      - '@microsoft/api-extractor'
+      - '@module-federation/runtime-tools'
+      - '@pnpm/logger'
+      - '@pnpm/worker'
+      - '@rspack/core'
+      - '@swc/core'
+      - '@types/debug'
+      - '@types/node'
+      - '@types/react'
+      - '@types/react-dom'
+      - '@vitest/browser'
+      - '@vitest/ui'
+      - bluebird
+      - bufferutil
+      - canvas
+      - core-js
+      - debug
+      - domexception
+      - happy-dom
+      - ibm_db
+      - jiti
+      - kerberos
+      - less
+      - lightningcss
+      - msw
+      - node-fetch
+      - oracledb
+      - pg-native
+      - postcss
+      - react
+      - react-dom
+      - sass
+      - sass-embedded
+      - snowflake-sdk
+      - stylus
+      - sugarss
+      - supports-color
+      - tedious
+      - terser
+      - typanion
+      - utf-8-validate
+      - webpack
+      - yaml
+
+  '@tego/devkit@1.6.31(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(core-js@3.46.0)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(postcss@8.5.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(typanion@3.14.0)(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6))(yaml@2.9.1)':
+    dependencies:
+      '@hapi/topo': 6.0.2
+      '@inquirer/prompts': 7.10.1(@types/node@20.17.10)
+      '@npmcli/arborist': 10.0.5
+      '@pnpm/workspace.find-packages': 1000.0.65(@pnpm/logger@5.2.0)(@pnpm/worker@1000.6.12(@pnpm/logger@5.2.0)(@types/node@20.17.10))(typanion@3.14.0)
+      '@rsbuild/core': 2.3.2(core-js@3.46.0)
+      '@rsbuild/plugin-less': 2.2.0(@rsbuild/core@2.3.2(core-js@3.46.0))(@rspack/core@2.3.4(@swc/helpers@0.5.24))(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6))
+      '@rsbuild/plugin-react': 2.1.1(@rsbuild/core@2.3.2(core-js@3.46.0))(@rspack/core@2.3.4(@swc/helpers@0.5.24))
+      '@rslib/core': 1.0.7(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(core-js@3.46.0)(typescript@5.9.3)
+      '@tachybase/test': 1.6.31(@types/debug@4.1.12)(@types/node@20.17.10)(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(node-fetch@3.3.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.77.8)(terser@5.51.4)(yaml@2.9.1)
+      '@types/fs-extra': 11.0.4
+      '@types/terminal-kit': 2.5.7
+      '@umijs/utils': 4.7.49
+      '@vercel/ncc': 0.45.1
+      '@vitejs/plugin-react': 5.2.0(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      chalk: 6.0.1
+      commander: 15.1.0
+      dotenv: 18.0.10
+      execa: 8.0.1
+      fast-glob: 3.3.3
+      fs-extra: 11.4.1
+      lodash: 4.18.1
+      npm-packlist: 11.3.2
+      open: 11.0.4
+      p-all: 3.0.0
+      package-json: 10.0.1
+      portfinder: 1.0.38
+      rimraf: 6.1.4
+      semver: 7.8.6
+      simple-git: 3.30.0
+      tar: 7.5.23
+      terminal-kit: 3.1.4
+      tree-kill: 1.2.2
+      tsconfig-paths: 4.2.0
+      tsup: 8.5.0(@microsoft/api-extractor@7.52.10(@types/node@20.17.10))(jiti@2.6.1)(postcss@8.5.6)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
+      tsx: 4.23.15
+      typescript: 5.9.3
+      update-notifier: 7.3.1
+      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+      vite-plugin-css-injected-by-js: 5.0.3(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
     transitivePeerDependencies:
       - '@edge-runtime/vm'
       - '@microsoft/api-extractor'
@@ -26581,7 +26795,7 @@ snapshots:
   '@tufjs/models@5.0.3':
     dependencies:
       '@tufjs/canonical-json': 2.0.0
-      minimatch: 11.0.22
+      minimatch: 11.0.23
 
   '@tybys/wasm-util@0.10.0':
     dependencies:
@@ -26599,8 +26813,9 @@ snapshots:
 
   '@types/ace@0.0.52': {}
 
-  '@types/archiver@5.3.4':
+  '@types/archiver@8.0.0':
     dependencies:
+      '@types/node': 20.17.10
       '@types/readdir-glob': 1.1.5
 
   '@types/argparse@1.0.38': {}
@@ -26750,12 +26965,14 @@ snapshots:
   '@types/eslint-scope@3.7.7':
     dependencies:
       '@types/eslint': 9.6.1
-      '@types/estree': 1.0.9
+      '@types/estree': 1.0.11
 
   '@types/eslint@9.6.1':
     dependencies:
-      '@types/estree': 1.0.9
+      '@types/estree': 1.0.11
       '@types/json-schema': 7.0.15
+
+  '@types/estree@1.0.11': {}
 
   '@types/estree@1.0.8': {}
 
@@ -27097,7 +27314,7 @@ snapshots:
 
   '@vercel/ncc@0.45.1': {}
 
-  '@vitejs/plugin-react@5.2.0(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))':
+  '@vitejs/plugin-react@5.2.0(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
       '@babel/core': 7.29.13
       '@babel/plugin-transform-react-jsx-self': 7.27.1(@babel/core@7.29.13)
@@ -27105,7 +27322,7 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-rc.3
       '@types/babel__core': 7.20.5
       react-refresh: 0.18.0
-      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -27117,21 +27334,21 @@ snapshots:
       chai: 5.2.1
       tinyrainbow: 2.0.0
 
-  '@vitest/mocker@3.2.4(vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1))':
+  '@vitest/mocker@3.2.4(vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 3.2.4
       estree-walker: 3.0.3
       magic-string: 0.30.17
     optionalDependencies:
-      vite: 7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1)
+      vite: 7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1)
 
-  '@vitest/mocker@3.2.4(vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))':
+  '@vitest/mocker@3.2.4(vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 3.2.4
       estree-walker: 3.0.3
       magic-string: 0.30.17
     optionalDependencies:
-      vite: 7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
 
   '@vitest/pretty-format@3.2.4':
     dependencies:
@@ -27196,7 +27413,7 @@ snapshots:
       '@vue/compiler-vue2': 2.7.16
       '@vue/shared': 3.5.18
       alien-signals: 0.4.14
-      minimatch: 9.0.5
+      minimatch: 9.0.9
       muggle-string: 0.4.1
       path-browserify: 1.0.1
     optionalDependencies:
@@ -27381,6 +27598,8 @@ snapshots:
 
   acorn@8.17.0: {}
 
+  acorn@8.19.2: {}
+
   add-dom-event-listener@1.1.0:
     dependencies:
       object-assign: 4.1.1
@@ -27436,13 +27655,13 @@ snapshots:
     optionalDependencies:
       ajv: 7.2.4
 
-  ajv-formats@2.1.1(ajv@8.20.0):
-    optionalDependencies:
-      ajv: 8.20.0
-
   ajv-formats@3.0.1(ajv@8.13.0):
     optionalDependencies:
       ajv: 8.13.0
+
+  ajv-formats@3.0.1(ajv@8.20.0):
+    optionalDependencies:
+      ajv: 8.20.0
 
   ajv-keywords@3.5.2(ajv@6.12.6):
     dependencies:
@@ -27758,16 +27977,6 @@ snapshots:
       normalize-path: 3.0.0
       readable-stream: 3.6.2
 
-  archiver-utils@5.0.2:
-    dependencies:
-      glob: 10.4.5
-      graceful-fs: 4.2.11
-      is-stream: 2.0.1
-      lazystream: 1.0.1
-      lodash: 4.18.1
-      normalize-path: 3.0.0
-      readable-stream: 4.7.0
-
   archiver@5.3.2:
     dependencies:
       archiver-utils: 2.1.0
@@ -27778,15 +27987,21 @@ snapshots:
       tar-stream: 2.2.0
       zip-stream: 4.1.1
 
-  archiver@7.0.1:
+  archiver@8.0.0(bare-buffer@3.7.4):
     dependencies:
-      archiver-utils: 5.0.2
       async: 3.2.6
       buffer-crc32: 1.0.0
-      readable-stream: 4.7.0
-      readdir-glob: 1.1.3
-      tar-stream: 3.1.7
-      zip-stream: 6.0.1
+      is-stream: 4.0.1
+      lazystream: 1.0.1
+      normalize-path: 3.0.0
+      readable-stream: 4.8.0
+      readdir-glob: 3.0.1
+      tar-stream: 3.3.0(bare-buffer@3.7.4)
+      zip-stream: 7.0.5
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - bare-buffer
+      - react-native-b4a
 
   are-we-there-yet@3.0.1:
     dependencies:
@@ -27914,6 +28129,8 @@ snapshots:
 
   b4a@1.6.7: {}
 
+  b4a@1.9.1: {}
+
   babel-loader@10.1.1(@babel/core@7.29.13)(@rspack/core@2.3.4(@swc/helpers@0.5.24))(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)):
     dependencies:
       '@babel/core': 7.29.13
@@ -27975,15 +28192,36 @@ snapshots:
 
   balanced-match@4.0.4: {}
 
+  bare-buffer@3.7.4: {}
+
+  bare-events@2.10.3: {}
+
   bare-events@2.6.0:
     optional: true
 
-  bare-fs@4.1.6:
+  bare-fs@4.1.6(bare-buffer@3.7.4):
     dependencies:
       bare-events: 2.6.0
       bare-path: 3.0.0
-      bare-stream: 2.6.5(bare-events@2.6.0)
+      bare-stream: 2.6.5(bare-buffer@3.7.4)(bare-events@2.6.0)
+    optionalDependencies:
+      bare-buffer: 3.7.4
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - react-native-b4a
     optional: true
+
+  bare-fs@4.10.0(bare-buffer@3.7.4):
+    dependencies:
+      bare-events: 2.10.3
+      bare-path: 3.1.3
+      bare-stream: 2.13.4(bare-buffer@3.7.4)(bare-events@2.10.3)
+      bare-url: 2.7.0
+    optionalDependencies:
+      bare-buffer: 3.7.4
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - react-native-b4a
 
   bare-os@3.6.1:
     optional: true
@@ -27993,12 +28231,34 @@ snapshots:
       bare-os: 3.6.1
     optional: true
 
-  bare-stream@2.6.5(bare-events@2.6.0):
+  bare-path@3.1.3: {}
+
+  bare-stream@2.13.4(bare-buffer@3.7.4)(bare-events@2.10.3):
     dependencies:
-      streamx: 2.22.1
+      b4a: 1.9.1
+      streamx: 2.28.1
+      teex: 1.0.1
     optionalDependencies:
+      bare-buffer: 3.7.4
+      bare-events: 2.10.3
+    transitivePeerDependencies:
+      - react-native-b4a
+
+  bare-stream@2.6.5(bare-buffer@3.7.4)(bare-events@2.6.0):
+    dependencies:
+      streamx: 2.28.1
+    optionalDependencies:
+      bare-buffer: 3.7.4
       bare-events: 2.6.0
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - react-native-b4a
     optional: true
+
+  bare-url@2.7.0:
+    dependencies:
+      bare-buffer: 3.7.4
+      bare-path: 3.1.3
 
   base64-arraybuffer@1.0.2: {}
 
@@ -28074,7 +28334,7 @@ snapshots:
       '@types/readable-stream': 4.0.15
       buffer: 6.0.3
       inherits: 2.0.4
-      readable-stream: 4.7.0
+      readable-stream: 4.8.0
 
   bloom-filters@3.0.4:
     dependencies:
@@ -28160,7 +28420,16 @@ snapshots:
       balanced-match: 1.0.2
       concat-map: 0.0.1
 
+  brace-expansion@1.1.22:
+    dependencies:
+      balanced-match: 1.0.2
+      concat-map: 0.0.1
+
   brace-expansion@2.0.1:
+    dependencies:
+      balanced-match: 1.0.2
+
+  brace-expansion@2.1.8:
     dependencies:
       balanced-match: 1.0.2
 
@@ -28895,13 +29164,13 @@ snapshots:
       normalize-path: 3.0.0
       readable-stream: 3.6.2
 
-  compress-commons@6.0.2:
+  compress-commons@7.0.1:
     dependencies:
       crc-32: 1.2.2
-      crc32-stream: 6.0.0
-      is-stream: 2.0.1
+      crc32-stream: 7.0.1
+      is-stream: 4.0.1
       normalize-path: 3.0.0
-      readable-stream: 4.7.0
+      readable-stream: 4.8.0
 
   compressible@2.0.18:
     dependencies:
@@ -29131,10 +29400,10 @@ snapshots:
       crc-32: 1.2.2
       readable-stream: 3.6.2
 
-  crc32-stream@6.0.0:
+  crc32-stream@7.0.1:
     dependencies:
       crc-32: 1.2.2
-      readable-stream: 4.7.0
+      readable-stream: 4.8.0
 
   crc@3.8.0:
     dependencies:
@@ -29601,7 +29870,7 @@ snapshots:
 
   dir-compare@4.2.0:
     dependencies:
-      minimatch: 3.1.2
+      minimatch: 3.1.5
       p-limit: 3.1.0
 
   dir-glob@3.0.1:
@@ -29853,10 +30122,10 @@ snapshots:
 
   end-or-error@1.0.1: {}
 
-  enhanced-resolve@5.24.1:
+  enhanced-resolve@5.27.3:
     dependencies:
-      graceful-fs: 4.2.11
-      tapable: 2.3.3
+      graceful-fs: 4.2.12
+      tapable: 2.3.6
 
   enquirer@2.4.1:
     dependencies:
@@ -30044,6 +30313,12 @@ snapshots:
   eventemitter3@4.0.7: {}
 
   eventemitter3@5.0.1: {}
+
+  events-universal@1.0.1:
+    dependencies:
+      bare-events: 2.10.3
+    transitivePeerDependencies:
+      - bare-abort-controller
 
   events@3.3.0: {}
 
@@ -30277,7 +30552,7 @@ snapshots:
 
   filelist@1.0.4:
     dependencies:
-      minimatch: 5.1.6
+      minimatch: 5.1.9
 
   fill-range@7.1.1:
     dependencies:
@@ -30605,7 +30880,7 @@ snapshots:
     dependencies:
       foreground-child: 3.3.1
       jackspeak: 3.4.3
-      minimatch: 9.0.5
+      minimatch: 9.0.9
       minipass: 7.1.3
       package-json-from-dist: 1.0.1
       path-scurry: 1.11.1
@@ -30630,7 +30905,7 @@ snapshots:
       fs.realpath: 1.0.0
       inflight: 1.0.6
       inherits: 2.0.4
-      minimatch: 3.1.2
+      minimatch: 3.1.5
       once: 1.4.0
       path-is-absolute: 1.0.1
 
@@ -30639,7 +30914,7 @@ snapshots:
       fs.realpath: 1.0.0
       inflight: 1.0.6
       inherits: 2.0.4
-      minimatch: 5.1.6
+      minimatch: 5.1.9
       once: 1.4.0
 
   global-agent@3.0.0:
@@ -30712,6 +30987,8 @@ snapshots:
   graceful-fs@4.2.10: {}
 
   graceful-fs@4.2.11: {}
+
+  graceful-fs@4.2.12: {}
 
   graceful-git@4.0.0:
     dependencies:
@@ -31095,7 +31372,7 @@ snapshots:
 
   ignore-walk@5.0.1:
     dependencies:
-      minimatch: 5.1.6
+      minimatch: 5.1.9
 
   ignore-walk@9.0.1:
     dependencies:
@@ -31342,6 +31619,8 @@ snapshots:
 
   is-stream@3.0.0: {}
 
+  is-stream@4.0.1: {}
+
   is-subdir@1.2.0:
     dependencies:
       better-path-resolve: 1.0.0
@@ -31388,7 +31667,7 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  isexe@3.1.1: {}
+  isexe@3.1.5: {}
 
   isexe@4.0.0: {}
 
@@ -31409,7 +31688,7 @@ snapshots:
       async: 3.2.6
       chalk: 4.1.2
       filelist: 1.0.4
-      minimatch: 3.1.2
+      minimatch: 3.1.5
 
   javascript-natural-sort@0.7.1: {}
 
@@ -31773,6 +32052,13 @@ snapshots:
     optionalDependencies:
       '@rspack/core': 2.3.4(@swc/helpers@0.5.24)
       webpack: 5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)
+
+  less-loader@12.3.3(@rspack/core@2.3.4(@swc/helpers@0.5.24))(less@4.9.1)(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)):
+    dependencies:
+      less: 4.9.1
+    optionalDependencies:
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.24)
+      webpack: 5.99.6(lightningcss@1.26.0)(postcss@8.5.6)
 
   less@4.9.1:
     dependencies:
@@ -32686,26 +32972,47 @@ snapshots:
     dependencies:
       '@isaacs/brace-expansion': 5.0.0
 
+  minimatch@10.2.6:
+    dependencies:
+      brace-expansion: 5.1.6
+
   minimatch@11.0.22:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.10
+      brace-expansion: 5.1.6
+
+  minimatch@11.0.23:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.11
       brace-expansion: 5.1.6
 
   minimatch@3.1.2:
     dependencies:
       brace-expansion: 1.1.11
 
+  minimatch@3.1.5:
+    dependencies:
+      brace-expansion: 1.1.22
+
   minimatch@5.1.6:
     dependencies:
       brace-expansion: 2.0.1
 
+  minimatch@5.1.9:
+    dependencies:
+      brace-expansion: 2.1.8
+
   minimatch@9.0.1:
     dependencies:
-      brace-expansion: 2.0.1
+      brace-expansion: 2.1.8
 
   minimatch@9.0.5:
     dependencies:
       brace-expansion: 2.0.1
+
+  minimatch@9.0.9:
+    dependencies:
+      brace-expansion: 2.1.8
 
   minimist@1.2.8: {}
 
@@ -32859,7 +33166,7 @@ snapshots:
       minimist: 1.2.8
       mqtt-packet: 9.0.0
       number-allocator: 1.0.14
-      readable-stream: 4.7.0
+      readable-stream: 4.8.0
       reinterval: 1.1.0
       rfdc: 1.4.1
       split2: 4.2.0
@@ -34927,9 +35234,21 @@ snapshots:
       process: 0.11.10
       string_decoder: 1.3.0
 
+  readable-stream@4.8.0:
+    dependencies:
+      abort-controller: 3.0.0
+      buffer: 6.0.3
+      events: 3.3.0
+      process: 0.11.10
+      string_decoder: 1.4.0
+
   readdir-glob@1.1.3:
     dependencies:
-      minimatch: 5.1.6
+      minimatch: 5.1.9
+
+  readdir-glob@3.0.1:
+    dependencies:
+      minimatch: 10.2.6
 
   readdirp@3.6.0:
     dependencies:
@@ -35371,12 +35690,24 @@ snapshots:
     dependencies:
       loose-envify: 1.4.0
 
-  schema-utils@4.3.3:
+  schema-utils@4.8.7(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)):
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
-      ajv-formats: 2.1.1(ajv@8.20.0)
+      ajv-formats: 3.0.1(ajv@8.20.0)
       ajv-keywords: 5.1.0(ajv@8.20.0)
+    optionalDependencies:
+      webpack: 5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)
+    optional: true
+
+  schema-utils@4.8.7(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)):
+    dependencies:
+      '@types/json-schema': 7.0.15
+      ajv: 8.20.0
+      ajv-formats: 3.0.1(ajv@8.20.0)
+      ajv-keywords: 5.1.0(ajv@8.20.0)
+    optionalDependencies:
+      webpack: 5.99.6(lightningcss@1.26.0)(postcss@8.5.6)
 
   screenfull@5.2.0: {}
 
@@ -35958,6 +36289,17 @@ snapshots:
       text-decoder: 1.2.3
     optionalDependencies:
       bare-events: 2.6.0
+    transitivePeerDependencies:
+      - react-native-b4a
+
+  streamx@2.28.1:
+    dependencies:
+      events-universal: 1.0.1
+      fast-fifo: 1.3.2
+      text-decoder: 1.2.7
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - react-native-b4a
 
   strict-uri-encode@2.0.0: {}
 
@@ -35983,6 +36325,10 @@ snapshots:
       safe-buffer: 5.1.2
 
   string_decoder@1.3.0:
+    dependencies:
+      safe-buffer: 5.2.1
+
+  string_decoder@1.4.0:
     dependencies:
       safe-buffer: 5.2.1
 
@@ -36159,7 +36505,7 @@ snapshots:
 
   tabbable@6.2.0: {}
 
-  tapable@2.3.3: {}
+  tapable@2.3.6: {}
 
   tar-fs@2.1.3:
     dependencies:
@@ -36168,15 +36514,17 @@ snapshots:
       pump: 3.0.3
       tar-stream: 2.2.0
 
-  tar-fs@3.1.0:
+  tar-fs@3.1.0(bare-buffer@3.7.4):
     dependencies:
       pump: 3.0.3
       tar-stream: 3.1.7
     optionalDependencies:
-      bare-fs: 4.1.6
+      bare-fs: 4.1.6(bare-buffer@3.7.4)
       bare-path: 3.0.0
     transitivePeerDependencies:
+      - bare-abort-controller
       - bare-buffer
+      - react-native-b4a
 
   tar-stream@1.6.2:
     dependencies:
@@ -36201,6 +36549,19 @@ snapshots:
       b4a: 1.6.7
       fast-fifo: 1.3.2
       streamx: 2.22.1
+    transitivePeerDependencies:
+      - react-native-b4a
+
+  tar-stream@3.3.0(bare-buffer@3.7.4):
+    dependencies:
+      b4a: 1.9.1
+      bare-fs: 4.10.0(bare-buffer@3.7.4)
+      fast-fifo: 1.3.2
+      streamx: 2.28.1
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - bare-buffer
+      - react-native-b4a
 
   tar@6.2.1:
     dependencies:
@@ -36230,12 +36591,12 @@ snapshots:
 
   tar@8.1.12: {}
 
-  tbox-nodejs-sdk@0.0.13(@types/node@20.17.10)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)):
+  tbox-nodejs-sdk@0.0.13(@types/node@20.17.10)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
       axios: 1.13.0
       eventemitter3: 5.0.1
       eventsource-parser: 3.0.3
-      vite-plugin-dts: 4.5.4(@types/node@20.17.10)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))
+      vite-plugin-dts: 4.5.4(@types/node@20.17.10)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
     transitivePeerDependencies:
       - '@types/node'
       - debug
@@ -36243,6 +36604,13 @@ snapshots:
       - supports-color
       - typescript
       - vite
+
+  teex@1.0.1:
+    dependencies:
+      streamx: 2.28.1
+    transitivePeerDependencies:
+      - bare-abort-controller
+      - react-native-b4a
 
   tego@1.6.31(@types/node@20.17.10):
     dependencies:
@@ -36348,24 +36716,44 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
-      schema-utils: 4.3.3
-      terser: 5.48.0
+      schema-utils: 4.8.7(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))
+      terser: 5.51.4
       webpack: 5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)
     optionalDependencies:
       esbuild: 0.25.6
       lightningcss: 1.26.0
       postcss: 8.5.6
+    optional: true
 
-  terser@5.48.0:
+  terser-webpack-plugin@5.6.1(lightningcss@1.26.0)(postcss@8.5.6)(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)):
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      jest-worker: 27.5.1
+      schema-utils: 4.8.7(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6))
+      terser: 5.51.4
+      webpack: 5.99.6(lightningcss@1.26.0)(postcss@8.5.6)
+    optionalDependencies:
+      lightningcss: 1.26.0
+      postcss: 8.5.6
+
+  terser@5.51.4:
     dependencies:
       '@jridgewell/source-map': 0.3.11
-      acorn: 8.17.0
+      acorn: 8.19.2
       commander: 2.20.3
       source-map-support: 0.5.21
 
   text-decoder@1.2.3:
     dependencies:
-      b4a: 1.6.7
+      b4a: 1.9.1
+    transitivePeerDependencies:
+      - react-native-b4a
+
+  text-decoder@1.2.7:
+    dependencies:
+      b4a: 1.9.1
+    transitivePeerDependencies:
+      - react-native-b4a
 
   text-hex@1.0.0: {}
 
@@ -36983,16 +37371,16 @@ snapshots:
   vite-compatible-readable-stream@3.6.1:
     dependencies:
       inherits: 2.0.4
-      string_decoder: 1.3.0
+      string_decoder: 1.4.0
       util-deprecate: 1.0.2
 
-  vite-node@3.2.4(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1):
+  vite-node@3.2.4(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1):
     dependencies:
       cac: 6.7.14
       debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 2.0.3
-      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1)
+      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/node'
       - jiti
@@ -37007,13 +37395,13 @@ snapshots:
       - tsx
       - yaml
 
-  vite-node@3.2.4(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1):
+  vite-node@3.2.4(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:
       cac: 6.7.14
       debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 2.0.3
-      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/node'
       - jiti
@@ -37028,11 +37416,11 @@ snapshots:
       - tsx
       - yaml
 
-  vite-plugin-css-injected-by-js@5.0.3(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)):
+  vite-plugin-css-injected-by-js@5.0.3(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
-      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
 
-  vite-plugin-dts@4.5.4(@types/node@20.17.10)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)):
+  vite-plugin-dts@4.5.4(@types/node@20.17.10)(rollup@4.44.2)(typescript@5.9.3)(vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
       '@microsoft/api-extractor': 7.52.10(@types/node@20.17.10)
       '@rollup/pluginutils': 5.2.0(rollup@4.44.2)
@@ -37045,13 +37433,13 @@ snapshots:
       magic-string: 0.30.17
       typescript: 5.9.3
     optionalDependencies:
-      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/node'
       - rollup
       - supports-color
 
-  vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1):
+  vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1):
     dependencies:
       esbuild: 0.25.6
       fdir: 6.4.6(picomatch@4.0.3)
@@ -37066,11 +37454,11 @@ snapshots:
       less: 4.9.1
       lightningcss: 1.26.0
       sass: 1.77.8
-      terser: 5.48.0
+      terser: 5.51.4
       tsx: 4.20.3
       yaml: 2.9.1
 
-  vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1):
+  vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:
       esbuild: 0.25.6
       fdir: 6.4.6(picomatch@4.0.3)
@@ -37085,11 +37473,11 @@ snapshots:
       less: 4.9.1
       lightningcss: 1.26.0
       sass: 1.77.8
-      terser: 5.48.0
+      terser: 5.51.4
       tsx: 4.23.15
       yaml: 2.9.1
 
-  vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1):
+  vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1):
     dependencies:
       esbuild: 0.25.6
       fdir: 6.5.0(picomatch@4.0.7)
@@ -37104,11 +37492,11 @@ snapshots:
       less: 4.9.1
       lightningcss: 1.26.0
       sass: 1.77.8
-      terser: 5.48.0
+      terser: 5.51.4
       tsx: 4.20.3
       yaml: 2.9.1
 
-  vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1):
+  vite@7.2.2(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:
       esbuild: 0.25.6
       fdir: 6.5.0(picomatch@4.0.7)
@@ -37123,15 +37511,15 @@ snapshots:
       less: 4.9.1
       lightningcss: 1.26.0
       sass: 1.77.8
-      terser: 5.48.0
+      terser: 5.51.4
       tsx: 4.23.15
       yaml: 2.9.1
 
-  vitest@3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1):
+  vitest@3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1):
     dependencies:
       '@types/chai': 5.2.2
       '@vitest/expect': 3.2.4
-      '@vitest/mocker': 3.2.4(vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1))
+      '@vitest/mocker': 3.2.4(vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1))
       '@vitest/pretty-format': 3.2.4
       '@vitest/runner': 3.2.4
       '@vitest/snapshot': 3.2.4
@@ -37149,8 +37537,8 @@ snapshots:
       tinyglobby: 0.2.14
       tinypool: 1.1.1
       tinyrainbow: 2.0.0
-      vite: 7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1)
-      vite-node: 3.2.4(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.20.3)(yaml@2.9.1)
+      vite: 7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1)
+      vite-node: 3.2.4(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.20.3)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/debug': 4.1.12
@@ -37170,11 +37558,11 @@ snapshots:
       - tsx
       - yaml
 
-  vitest@3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1):
+  vitest@3.2.4(@types/debug@4.1.12)(@types/node@20.17.10)(jiti@2.6.1)(jsdom@27.2.0)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:
       '@types/chai': 5.2.2
       '@vitest/expect': 3.2.4
-      '@vitest/mocker': 3.2.4(vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@vitest/mocker': 3.2.4(vite@7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       '@vitest/pretty-format': 3.2.4
       '@vitest/runner': 3.2.4
       '@vitest/snapshot': 3.2.4
@@ -37192,8 +37580,8 @@ snapshots:
       tinyglobby: 0.2.14
       tinypool: 1.1.1
       tinyrainbow: 2.0.0
-      vite: 7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
-      vite-node: 3.2.4(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.0.3(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+      vite-node: 3.2.4(@types/node@20.17.10)(jiti@2.6.1)(less@4.9.1)(lightningcss@1.26.0)(sass@1.77.8)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/debug': 4.1.12
@@ -37239,9 +37627,9 @@ snapshots:
     dependencies:
       loose-envify: 1.4.0
 
-  watchpack@2.5.2:
+  watchpack@2.8.1:
     dependencies:
-      graceful-fs: 4.2.11
+      graceful-fs: 4.2.12
 
   wcwidth@1.0.1:
     dependencies:
@@ -37263,33 +37651,73 @@ snapshots:
 
   webidl-conversions@8.0.0: {}
 
-  webpack-sources@3.5.0: {}
+  webpack-sources@3.8.1: {}
 
   webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6):
     dependencies:
       '@types/eslint-scope': 3.7.7
-      '@types/estree': 1.0.9
+      '@types/estree': 1.0.11
       '@webassemblyjs/ast': 1.14.1
       '@webassemblyjs/wasm-edit': 1.14.1
       '@webassemblyjs/wasm-parser': 1.14.1
-      acorn: 8.17.0
+      acorn: 8.19.2
       browserslist: 4.25.0
       chrome-trace-event: 1.0.4
-      enhanced-resolve: 5.24.1
+      enhanced-resolve: 5.27.3
       es-module-lexer: 1.7.0
       eslint-scope: 5.1.1
       events: 3.3.0
       glob-to-regexp: 0.4.1
-      graceful-fs: 4.2.11
+      graceful-fs: 4.2.12
       json-parse-even-better-errors: 2.3.1
       loader-runner: 4.3.2
       mime-types: 2.1.35
       neo-async: 2.6.2
-      schema-utils: 4.3.3
-      tapable: 2.3.3
+      schema-utils: 4.8.7(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))
+      tapable: 2.3.6
       terser-webpack-plugin: 5.6.1(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6))
-      watchpack: 2.5.2
-      webpack-sources: 3.5.0
+      watchpack: 2.8.1
+      webpack-sources: 3.8.1
+    transitivePeerDependencies:
+      - '@minify-html/node'
+      - '@swc/core'
+      - '@swc/css'
+      - '@swc/html'
+      - clean-css
+      - cssnano
+      - csso
+      - esbuild
+      - html-minifier-terser
+      - lightningcss
+      - postcss
+      - uglify-js
+    optional: true
+
+  webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6):
+    dependencies:
+      '@types/eslint-scope': 3.7.7
+      '@types/estree': 1.0.11
+      '@webassemblyjs/ast': 1.14.1
+      '@webassemblyjs/wasm-edit': 1.14.1
+      '@webassemblyjs/wasm-parser': 1.14.1
+      acorn: 8.19.2
+      browserslist: 4.25.0
+      chrome-trace-event: 1.0.4
+      enhanced-resolve: 5.27.3
+      es-module-lexer: 1.7.0
+      eslint-scope: 5.1.1
+      events: 3.3.0
+      glob-to-regexp: 0.4.1
+      graceful-fs: 4.2.12
+      json-parse-even-better-errors: 2.3.1
+      loader-runner: 4.3.2
+      mime-types: 2.1.35
+      neo-async: 2.6.2
+      schema-utils: 4.8.7(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6))
+      tapable: 2.3.6
+      terser-webpack-plugin: 5.6.1(lightningcss@1.26.0)(postcss@8.5.6)(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6))
+      watchpack: 2.8.1
+      webpack-sources: 3.8.1
     transitivePeerDependencies:
       - '@minify-html/node'
       - '@swc/core'
@@ -37351,11 +37779,11 @@ snapshots:
 
   which@4.0.0:
     dependencies:
-      isexe: 3.1.1
+      isexe: 3.1.5
 
   which@5.0.0:
     dependencies:
-      isexe: 3.1.1
+      isexe: 3.1.5
 
   which@7.0.0:
     dependencies:
@@ -37444,10 +37872,10 @@ snapshots:
       worker-timers-broker: 6.1.8
       worker-timers-worker: 7.0.71
 
-  workerize-loader@2.0.2(webpack@5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)):
+  workerize-loader@2.0.2(webpack@5.99.6(lightningcss@1.26.0)(postcss@8.5.6)):
     dependencies:
       loader-utils: 2.0.4
-      webpack: 5.99.6(esbuild@0.25.6)(lightningcss@1.26.0)(postcss@8.5.6)
+      webpack: 5.99.6(lightningcss@1.26.0)(postcss@8.5.6)
 
   wrap-ansi@7.0.0:
     dependencies:
@@ -37629,11 +38057,11 @@ snapshots:
       compress-commons: 4.1.2
       readable-stream: 3.6.2
 
-  zip-stream@6.0.1:
+  zip-stream@7.0.5:
     dependencies:
-      archiver-utils: 5.0.2
-      compress-commons: 6.0.2
-      readable-stream: 4.7.0
+      compress-commons: 7.0.1
+      normalize-path: 3.0.0
+      readable-stream: 4.8.0
 
   zod@3.25.76: {}
 

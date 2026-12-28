@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
 import { createContext, Script } from 'node:vm';
-import { Context } from '@tego/server';
 
 import { transform } from '@babel/core';
 import dayjs from 'dayjs';
@@ -354,21 +353,26 @@ async function convertByTsCode(code, data, processor: Processor, workflow?: any)
   // 执行默认导出的函数
   const func = sandbox.exports.default;
 
-  const executionContext = {
-    ...options.context,
-    ...options.httpContext,
-  };
-  const db = options.db ?? executionContext.db ?? app?.db;
-  const scriptDatabaseContext = Object.freeze({ db });
-  const scriptContext = Object.freeze({ db, state: executionContext.state, tego: scriptDatabaseContext });
-  const scriptOptions = Object.freeze({
+  // Keep the live request and event objects. A tenant wrapper supplies its own scoped script options.
+  // 保留请求和事件对象；租户插件负责提供绑定执行身份的脚本参数。
+  const db = options.db ?? options.httpContext?.db ?? options.context?.db ?? app?.db;
+  const fallback = { db, tego: { db } };
+  const httpContext = options.httpContext ?? fallback;
+  const scriptOptions = { ...options };
+  // Processor options contain the workflow plugin, whose app reference exposes
+  // the unrestricted application database. Keep the event/request options,
+  // but never pass that internal capability into user code.
+  delete scriptOptions.plugin;
+  delete scriptOptions.app;
+  Object.assign(scriptOptions, {
     db,
-    context: scriptContext,
-    httpContext: scriptContext,
+    context: options.context ?? httpContext,
+    httpContext:
+      httpContext.tego?.db && httpContext.tego.db !== db
+        ? Object.create(httpContext, { db: { value: db }, tego: { value: { db } } })
+        : httpContext,
   });
-  const result = await func(data || {}, scriptOptions);
-
-  return result;
+  return func(data || {}, scriptOptions);
 }
 
 // utils

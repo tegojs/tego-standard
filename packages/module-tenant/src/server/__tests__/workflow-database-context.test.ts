@@ -1,3 +1,4 @@
+import { ResourceEventTrigger } from '../../../../module-event-source/src/server/trigger/ResourceEventTrigger';
 import WorkflowPlugin, { EXECUTION_STATUS, JOB_STATUS } from '../../../../module-workflow/src/server';
 import { waitForWorkflowIdle } from '../../../../module-workflow/src/server/__tests__/utils';
 import workflowTestTriggers from '../../../../plugin-workflow-test/src/server/triggers';
@@ -102,6 +103,73 @@ describe('workflow code database write context', () => {
     const [job] = await execution.getJobs();
     return { execution, job };
   }
+
+  it('lets an afterResource script filter the live roles:check response using scoped model reads', async () => {
+    const role = 'workflow-role-reader';
+    const password = 'workflow-role-reader-password';
+    await app.db.getRepository('roles').create({ values: { name: role, strategy: { actions: [] }, snippets: [] } });
+    const actor = await app.db.getRepository('users').create({
+      values: { username: role, password, roles: [role], tenants: ['A'], defaultTenantId: 'A' },
+    });
+    await app.db.getCollection(name).model.bulkCreate(
+      [
+        { label: 'visible', tenantId: 'A' },
+        { label: 'hidden', tenantId: 'B' },
+      ],
+      { hooks: false },
+    );
+    await app.db.getCollection(sharedName).model.bulkCreate([{ label: 'visible' }, { label: 'hidden' }]);
+    const flow = await app.db
+      .getRepository('workflows')
+      .create({ values: { enabled: true, type: 'syncTrigger', sync: true } });
+    await flow.createNode({
+      type: 'data-mapping',
+      config: {
+        type: 'ts',
+        code: `export default async (_data, { httpContext: ctx }) => {
+          const db = ctx.tego.db;
+          const resource = ctx.action.resourceName;
+          const action = ctx.action.actionName;
+          const rows = await db.getCollection('${name}').model.findAll({ attributes: ['id', 'label'] });
+          const members = await db.getCollection('${sharedName}').model.findAll({
+            attributes: ['label'], where: { label: rows.map(row => row.label) },
+          });
+          const body = ctx.body.data || ctx.body;
+          body.allowMenuItemIds = members.map(row => row.label);
+          return [resource, action, ctx.state.currentUser.id, ctx.state.currentRole, ctx.state.currentTenantId];
+        }`,
+      },
+    });
+    const trigger = new ResourceEventTrigger(app);
+    trigger.afterCreate({
+      id: 1,
+      type: 'afterResource',
+      workflowKey: flow.key,
+      code: '',
+      options: { resourceName: 'roles', actionName: 'check', failurePolicy: 'block', useHttpContext: true },
+    } as any);
+    trigger.afterAllLoad();
+    const login = await app
+      .agent()
+      .post('/auth:signIn')
+      .set('X-Authenticator', 'basic')
+      .send({ account: role, password });
+    expect(login.status).toBe(200);
+    const response = await app
+      .agent()
+      .set('Authorization', 'Bearer ' + login.body.data.token)
+      .set('X-Authenticator', 'basic')
+      .set('X-Role', role)
+      .set('X-Tenant-Id', 'A')
+      .get('/roles:check');
+
+    expect(response.status, JSON.stringify(response.body.errors)).toBe(200);
+    expect(response.body.data).toMatchObject({ role, allowMenuItemIds: ['visible'] });
+    const [execution] = await flow.getExecutions();
+    const [job] = await execution.getJobs();
+    expect(job.status).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toEqual(['roles', 'check', actor.id, role, 'A']);
+  });
 
   it.each([true, false])('assigns both detail and summary inserts after an awaited script (sync=%s)', async (sync) => {
     const { job } = await execute(

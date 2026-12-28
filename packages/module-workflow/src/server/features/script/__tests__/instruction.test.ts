@@ -105,6 +105,47 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
     expect(eventDb.getRepository).toHaveBeenCalledWith('users');
   });
 
+  it('passes the original request and database event options to TypeScript scripts', async () => {
+    const instruction = new ScriptInstruction({} as any);
+    const httpContext = Object.assign(Object.create({ get: () => 'test-request' }), {
+      action: { resourceName: 'roles', actionName: 'check', params: {} },
+      body: { allowMenuItemIds: ['public', 'internal'] },
+    });
+    const options = {
+      plugin: instruction.workflow,
+      httpContext,
+      context: { source: 'event' },
+      transaction: { id: 'transaction' },
+      dbModel: { id: 42 },
+      dbOptions: { values: { label: 'changed' } },
+      customOption: 'extension',
+    };
+    const result = await instruction.run(
+      {
+        id: 1,
+        config: {
+          type: 'ts',
+          code: `export default async (_data, options) => {
+            const { httpContext: ctx, context, transaction, dbModel, dbOptions, customOption } = options;
+            ctx.body.allowMenuItemIds = ctx.body.allowMenuItemIds.filter(id => id !== 'internal');
+            options.customOption = 'updated';
+            return [ctx.action.resourceName, ctx.get('X-Request-Id'), context.source,
+              transaction.id, dbModel.id, dbOptions.values.label, customOption];
+          }`,
+        },
+      } as any,
+      undefined,
+      { options } as any,
+    );
+
+    expect(result).toEqual({
+      result: ['roles', 'test-request', 'event', 'transaction', 42, 'changed', 'extension'],
+      status: JOB_STATUS.RESOLVED,
+    });
+    expect(httpContext.body.allowMenuItemIds).toEqual(['public']);
+    expect(options.customOption).toBe('extension');
+  });
+
   it('exposes the resolved database through httpContext.tego.db', async () => {
     const tenantDb = {
       getRepository: vi.fn(() => 'tenant-users-repository'),

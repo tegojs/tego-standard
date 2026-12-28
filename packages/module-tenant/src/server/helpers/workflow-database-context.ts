@@ -1,3 +1,5 @@
+import { Op } from '@tego/server';
+
 import { TENANT_ENABLED_MODES } from '../constants';
 import { translateTenantError } from '../locale';
 import { applyTenantFilterToContext } from './tenant-filter';
@@ -200,12 +202,56 @@ export function registerWorkflowDatabaseContext(app: any) {
         const bindModel = (db: any, collection: any) => {
           const model = collection.model;
           const tenantAware = TENANT_ENABLED_MODES.includes(collection.options?.tenancy);
+          const runModelRead = async (method: 'findAll' | 'findOne' | 'findByPk' | 'count', args: any[]) => {
+            assertCurrent();
+            if (db.getCollection(collection.name) !== collection || collection.model !== model) deny();
+            const optionsIndex = method === 'findByPk' ? 1 : 0;
+            const options = method === 'findByPk' ? args[1] || {} : args[0] || {};
+            const boundOptions = bindOptions(db, options);
+            if (boundOptions.include) deny();
+            if (tenantAware) {
+              const tenantId = tenant.currentTenantId;
+              if (tenantId == null || tenantId === '')
+                throw new Error(translateTenantError(context, 'tenantContextRequired'));
+              const tenantIds =
+                collection.options.tenancy === 'tenantInherited'
+                  ? [...new Set([tenantId, ...(tenant.currentTenantDescendantIds || [])])]
+                  : [tenantId];
+              const includeLegacy =
+                !context.state.workflowExcludeLegacyData &&
+                (collection.options.legacyDataTenantIds || []).some((item) => `${item}` === `${tenantId}`);
+              const tenantWhere = includeLegacy
+                ? {
+                    [Op.or]: [
+                      { tenantId: tenantIds.length === 1 ? tenantIds[0] : { [Op.in]: tenantIds } },
+                      { tenantId: null },
+                    ],
+                  }
+                : { tenantId: tenantIds.length === 1 ? tenantIds[0] : { [Op.in]: tenantIds } };
+              const predicates = [boundOptions.where, tenantWhere].filter(Boolean);
+              boundOptions.where = predicates.length === 1 ? predicates[0] : { [Op.and]: predicates };
+            }
+            await assertActor(db, collection);
+            const callArgs = [...args];
+            if (method === 'findByPk') {
+              const [primaryKey] = callArgs;
+              const key = typeof primaryKey === 'object' ? primaryKey : { [model.primaryKeyAttribute]: primaryKey };
+              const predicates = [boundOptions.where, key].filter(Boolean);
+              boundOptions.where = predicates.length === 1 ? predicates[0] : { [Op.and]: predicates };
+              callArgs.splice(0, 1, boundOptions);
+            } else {
+              callArgs[optionsIndex] = boundOptions;
+            }
+            return cloneScriptResult(await model[method].apply(model, callArgs));
+          };
           return new Proxy(Object.create(null), {
             get(_target, method) {
               const key = String(method);
               if (key === 'sequelize') return sequelizeFacades.get(db);
               if (key === 'name' || key === 'primaryKeyAttribute') return model[key];
               if (key === 'primaryKeyAttributes') return [...model.primaryKeyAttributes];
+              if (['findAll', 'findOne', 'findByPk', 'count'].includes(key))
+                return (...args: any[]) => runModelRead(key as any, args);
               if (key !== 'bulkCreate') return () => deny();
               return async (values, options: any = {}) => {
                 assertCurrent();
@@ -326,7 +372,15 @@ export function registerWorkflowDatabaseContext(app: any) {
         };
         const originalOptions = processor.options;
         const db = bindDatabase(originalOptions.httpContext?.db || originalOptions.context?.db || app.db);
-        safeContext = Object.freeze({ db, state: freezeDeep(structuredClone(context.state)) });
+        const requestContext = originalOptions.httpContext || originalOptions.context || Object.create(null);
+        safeContext = Object.create(requestContext);
+        Object.defineProperties(safeContext, {
+          db: { enumerable: true, configurable: false, value: db },
+          state: { enumerable: true, configurable: false, value: freezeDeep(structuredClone(context.state)) },
+          tego: { enumerable: true, configurable: false, value: Object.freeze({ db }) },
+          plugin: { enumerable: false, configurable: false, value: undefined },
+          app: { enumerable: false, configurable: false, value: undefined },
+        });
         const boundProcessor = Object.create(processor);
         boundProcessor.options = {
           ...originalOptions,

@@ -105,6 +105,42 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
     expect(eventDb.getRepository).toHaveBeenCalledWith('users');
   });
 
+  it('exposes the resolved database through httpContext.tego.db', async () => {
+    const tenantDb = {
+      getRepository: vi.fn(() => 'tenant-users-repository'),
+    };
+    const applicationDb = {
+      getRepository: vi.fn(() => 'application-users-repository'),
+    };
+    const instruction = new ScriptInstruction({
+      app: { db: applicationDb, modules: {}, logger: { error: vi.fn() } },
+    } as any);
+    const result = await instruction.run(
+      {
+        id: 1,
+        config: {
+          type: 'ts',
+          code: `export default async (_data, { httpContext: ctx }) => ctx.tego.db.getRepository('users');`,
+        },
+      } as any,
+      undefined,
+      {
+        options: {
+          plugin: instruction.workflow,
+          context: { db: tenantDb },
+          httpContext: { tego: { db: applicationDb } },
+        },
+      } as any,
+    );
+
+    expect(result).toEqual({
+      result: 'tenant-users-repository',
+      status: JOB_STATUS.RESOLVED,
+    });
+    expect(tenantDb.getRepository).toHaveBeenCalledWith('users');
+    expect(applicationDb.getRepository).not.toHaveBeenCalled();
+  });
+
   it('preserves undefined sources so scripts can distinguish missing paths', async () => {
     const instruction = new ScriptInstruction({} as any);
     const processor = {

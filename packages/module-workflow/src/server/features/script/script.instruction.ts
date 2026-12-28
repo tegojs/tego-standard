@@ -359,10 +359,12 @@ async function convertByTsCode(code, data, processor: Processor, workflow?: any)
     ...options.httpContext,
   };
   const db = options.db ?? executionContext.db ?? app?.db;
+  const scriptDatabaseContext = Object.freeze({ db });
+  const scriptContext = Object.freeze({ db, state: executionContext.state, tego: scriptDatabaseContext });
   const scriptOptions = Object.freeze({
     db,
-    context: Object.freeze({ db, state: executionContext.state }),
-    httpContext: Object.freeze({ db, state: executionContext.state }),
+    context: scriptContext,
+    httpContext: scriptContext,
   });
   const result = await func(data || {}, scriptOptions);
 

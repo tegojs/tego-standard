@@ -20,6 +20,25 @@ export type ResourceChangedReadGuard = (request: ResourceChangedReadRequest) => 
 
 type ChangedReadCheck = (request: ResourceChangedReadRequest) => Promise<void>;
 
+function resolveApplication(ctx: Context): Application | undefined {
+  const context = ctx as any;
+  return context.tego || context.app?.__application;
+}
+
+function requireApplication(ctx: Context): Application {
+  const app = resolveApplication(ctx);
+  if (!app) {
+    throw new Error('Application is not available in event-source context');
+  }
+  return app;
+}
+
+function logApplicationError(ctx: Context, error: unknown) {
+  const app = resolveApplication(ctx);
+  const logger = app?.logger || (ctx as any).logger;
+  logger?.error?.(error);
+}
+
 function isSameBasic(val1: any, val2: any): boolean {
   if (val1 instanceof Date || val2 instanceof Date) {
     return new Date(val1).getTime() === new Date(val2).getTime();
@@ -104,7 +123,7 @@ export function getChanged(
       const params = lodash.cloneDeep(ctx.action.params) as ActionParams;
       // const changedKeys = new Set(Object.keys(params.values));
       const fieldsObj: Record<string, IField> = {};
-      const app = ctx.tego as Application;
+      const app = requireApplication(ctx);
       const c = app.mainDataSource.collectionManager.getCollection(ctx.action.resourceName);
       const collectionRepo = ctx.db.getRepository(c.name);
       const fields = c.getFields();
@@ -166,7 +185,7 @@ export function getChanged(
         changed,
       };
     } catch (err) {
-      ctx.logger.error(err);
+      logApplicationError(ctx, err);
       return {
         error: err.stack,
       };
@@ -205,7 +224,8 @@ export class WebhookController {
       roleName: currentRole,
     };
 
-    const pluginWorkflow = ctx.tego.getPlugin(PluginWorkflow) as PluginWorkflow;
+    const app = requireApplication(ctx);
+    const pluginWorkflow = app.getPlugin(PluginWorkflow) as PluginWorkflow;
     const repo = ctx.db.getRepository(EVENT_SOURCE_COLLECTION);
     const webhook = await repo.findOne(where);
     const webhookCtx = {
@@ -296,7 +316,7 @@ export class WebhookController {
       });
       body = webhookCtx.body;
     } catch (err) {
-      ctx.tego.logger.error(err);
+      logApplicationError(ctx, err);
       body = null;
     }
     // A script may catch helper errors, but it cannot authorize a refused raw read.
@@ -310,7 +330,7 @@ export class WebhookController {
     if (!action.workflowKey) {
       return;
     }
-    const app = ctx.tego as Application;
+    const app = requireApplication(ctx);
     const db = ctx.db ?? app.db;
     if (!db) {
       throw new Error('Database is not available in event-source context');

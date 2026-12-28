@@ -53,6 +53,33 @@ describe('event source workflow errors', () => {
     expect(triggerOptions).toEqual(expect.objectContaining({ httpContext: context }));
   });
 
+  it('falls back to the Koa application handoff when ctx.tego is absent', async () => {
+    const triggerFromEventSource = vi.fn().mockResolvedValue(undefined);
+    const db = {
+      getCollection: vi.fn().mockReturnValue({ model: {} }),
+      getRepository: vi.fn().mockReturnValue({ findOne: vi.fn().mockResolvedValue({}) }),
+    };
+    const application = {
+      db,
+      getPlugin: vi.fn().mockReturnValue({ triggerFromEventSource }),
+    };
+    const context = {
+      state: { currentUser: null, currentRole: 'AccountingSupervisor' },
+      app: { __application: application },
+    };
+
+    await new WebhookController().triggerWorkflow(
+      context as any,
+      { workflowKey: 'settlement-recalculate', options: {} },
+      {},
+    );
+
+    expect(application.getPlugin).toHaveBeenCalledOnce();
+    expect(triggerFromEventSource).toHaveBeenCalledOnce();
+    expect(db.getCollection).toHaveBeenCalledWith('users');
+    expect(db.getRepository).toHaveBeenCalledWith('workflows');
+  });
+
   it('uses the application database when the request context has no db', async () => {
     const triggerFromEventSource = vi.fn().mockResolvedValue(undefined);
     const db = {

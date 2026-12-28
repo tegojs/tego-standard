@@ -52,6 +52,28 @@ describe('event source workflow errors', () => {
     expect(triggerContext).toEqual(expect.objectContaining({ data: {}, roleName: 'AccountingSupervisor' }));
     expect(triggerOptions).toEqual(expect.objectContaining({ httpContext: context }));
   });
+
+  it('uses the application database when the request context has no db', async () => {
+    const triggerFromEventSource = vi.fn().mockResolvedValue(undefined);
+    const db = {
+      getCollection: vi.fn().mockReturnValue({ model: {} }),
+      getRepository: vi.fn().mockReturnValue({ findOne: vi.fn().mockResolvedValue({}) }),
+    };
+    const context = {
+      state: { currentUser: null, currentRole: 'AccountingSupervisor' },
+      tego: { db, getPlugin: vi.fn().mockReturnValue({ triggerFromEventSource }) },
+    };
+
+    await new WebhookController().triggerWorkflow(
+      context as any,
+      { workflowKey: 'settlement-recalculate', options: {} },
+      {},
+    );
+
+    expect(db.getCollection).toHaveBeenCalledWith('users');
+    expect(db.getRepository).toHaveBeenCalledWith('workflows');
+    expect(triggerFromEventSource).toHaveBeenCalledOnce();
+  });
 });
 
 describe('event source queue workflow failures', () => {

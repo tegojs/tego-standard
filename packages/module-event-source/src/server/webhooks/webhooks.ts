@@ -306,19 +306,24 @@ export class WebhookController {
   }
 
   async triggerWorkflow(ctx, action, body, repositoryContext?: Pick<Context, 'state'>): Promise<Processor | void> {
-    const { currentUser, currentRole } = ctx?.state || {};
-    const userCollection = ctx.db.getCollection('users');
-    const { model: UserModel } = userCollection;
-    // 只有绑定工作流才执行
+    // 只有绑定工作流才执行；部分资源动作上下文没有请求级 db。
     if (!action.workflowKey) {
       return;
     }
+    const app = ctx.tego as Application;
+    const db = ctx.db ?? app.db;
+    if (!db) {
+      throw new Error('Database is not available in event-source context');
+    }
+    const { currentUser, currentRole } = ctx?.state || {};
+    const userCollection = db.getCollection('users');
+    const { model: UserModel } = userCollection;
     const userInfo = {
       user: currentUser ? UserModel.build(currentUser).desensitize() : null,
       roleName: currentRole,
     };
-    const pluginWorkflow = ctx.tego.getPlugin(PluginWorkflow) as PluginWorkflow;
-    const wfRepo = ctx.db.getRepository('workflows');
+    const pluginWorkflow = app.getPlugin(PluginWorkflow) as PluginWorkflow;
+    const wfRepo = db.getRepository('workflows');
     const wf = await wfRepo.findOne({ filter: { key: action.workflowKey, enabled: true } });
     // 与历史行为一致：未配置时默认透传 httpContext；仅显式 useHttpContext=false 时关闭
     const useHttpContext = action?.options?.useHttpContext !== false;

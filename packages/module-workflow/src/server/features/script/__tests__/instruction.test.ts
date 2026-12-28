@@ -161,7 +161,8 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
         id: 1,
         config: {
           type: 'ts',
-          code: `export default async (_data, { httpContext: ctx }) => ctx.tego.db.getRepository('users');`,
+          code: `export default async (_data, { httpContext: ctx }) =>
+            [ctx.tego.resourceName, ctx.tego.db.getRepository('users')];`,
         },
       } as any,
       undefined,
@@ -169,13 +170,13 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
         options: {
           plugin: instruction.workflow,
           context: { db: tenantDb },
-          httpContext: { tego: { db: applicationDb } },
+          httpContext: { tego: { db: applicationDb, resourceName: 'roles' } },
         },
       } as any,
     );
 
     expect(result).toEqual({
-      result: 'tenant-users-repository',
+      result: ['roles', 'tenant-users-repository'],
       status: JOB_STATUS.RESOLVED,
     });
     expect(tenantDb.getRepository).toHaveBeenCalledWith('users');

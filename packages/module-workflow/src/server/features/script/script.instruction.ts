@@ -369,7 +369,10 @@ async function convertByTsCode(code, data, processor: Processor, workflow?: any)
     context: options.context ?? httpContext,
     httpContext:
       httpContext.tego?.db && httpContext.tego.db !== db
-        ? Object.create(httpContext, { db: { value: db }, tego: { value: { db } } })
+        ? Object.create(httpContext, {
+            db: { value: db },
+            tego: { value: Object.create(httpContext.tego, { db: { value: db } }) },
+          })
         : httpContext,
   });
   return func(data || {}, scriptOptions);

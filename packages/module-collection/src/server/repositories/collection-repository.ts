@@ -3,6 +3,7 @@ import { Application, CollectionsGraph, Repository } from '@tego/server';
 import lodash from 'lodash';
 
 import { CollectionModel } from '../models/collection';
+import type { FieldModel } from '../models/field';
 
 interface LoadOptions {
   filter?: any;
@@ -32,6 +33,7 @@ export class CollectionRepository extends Repository {
     } = {};
 
     const viewCollections = [];
+    const viewSourceFields = new Map<string, FieldModel>();
     const db2cmCollectionFields = new Map<string, Array<string>>();
 
     const customCollections = [];
@@ -42,6 +44,13 @@ export class CollectionRepository extends Repository {
       customCollections.push(instance.get('name'));
       if (instance.get('view') || instance.get('sql')) {
         viewCollections.push(instance.get('name'));
+        for (const field of instance.get('fields') || []) {
+          if (field.get('source')) {
+            const collectionName = instance.get('name');
+            const fieldName = field.get('name');
+            viewSourceFields.set(`${collectionName}.${fieldName}`, field);
+          }
+        }
       }
     }
 
@@ -117,7 +126,28 @@ export class CollectionRepository extends Repository {
       await nameMap[instanceName].load({ skipField });
     }
 
-    // load fields that were skipped during the collection load pass
+    // Defer only sources that depend on fields skipped in the first pass, including view chains.
+    const deferredFields = new Set<string>();
+    const deferredViewFields: FieldModel[] = [];
+    for (const [collectionName, fields] of [...lazyCollectionFields, ...db2cmCollectionFields]) {
+      for (const fieldName of fields) {
+        deferredFields.add(`${collectionName}.${fieldName}`);
+      }
+    }
+    let addedSource: boolean;
+    do {
+      addedSource = false;
+      for (const [fieldPath, field] of viewSourceFields) {
+        const source = field.get('source');
+        if (!deferredFields.has(fieldPath) && deferredFields.has(source)) {
+          deferredFields.add(fieldPath);
+          deferredViewFields.push(field);
+          addedSource = true;
+        }
+      }
+    } while (addedSource);
+
+    // Keep unrelated view fields available at the original stage, including through columns.
     for (const viewCollectionName of viewCollections) {
       process.env.DEBUG_LOAD_COLLECTION_FIELDS &&
         this.database.logger.debug(`load collection fields`, {
@@ -126,7 +156,10 @@ export class CollectionRepository extends Repository {
           viewCollectionName,
         });
       this.app?.setMaintainingMessage(`load ${viewCollectionName} collection fields`);
-      await nameMap[viewCollectionName].loadFields({});
+      const skipField = (nameMap[viewCollectionName].get('fields') || [])
+        .filter((field) => deferredFields.has(`${viewCollectionName}.${field.get('name')}`))
+        .map((field) => field.get('name'));
+      await nameMap[viewCollectionName].loadFields({ skipField });
     }
 
     for (const [collectionName, includeFields] of db2cmCollectionFields) {
@@ -151,6 +184,11 @@ export class CollectionRepository extends Repository {
         });
       this.app?.setMaintainingMessage(`load ${collectionName} collection fields`);
       await nameMap[collectionName].loadFields({ includeFields: skipField });
+    }
+
+    for (const field of deferredViewFields) {
+      this.app?.setMaintainingMessage(`load ${field.get('collectionName')} collection fields`);
+      await field.load();
     }
 
     return customCollections;

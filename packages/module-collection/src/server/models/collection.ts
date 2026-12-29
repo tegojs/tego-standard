@@ -126,14 +126,6 @@ export class CollectionModel extends MagicAttributeModel {
       fields = await this.getFields(options);
     }
 
-    if (options.skipField) {
-      fields = fields.filter((field) => !options.skipField.includes(field.name));
-    }
-
-    if (options.includeFields) {
-      fields = fields.filter((field) => options.includeFields.includes(field.name));
-    }
-
     if (this.options.view && fields.find((f) => f.name === 'id')) {
       // set id field to primary key, other primary key to false
       fields = fields.map((field) => {
@@ -144,6 +136,14 @@ export class CollectionModel extends MagicAttributeModel {
         }
         return field;
       });
+    }
+
+    if (options.skipField) {
+      fields = fields.filter((field) => !options.skipField.includes(field.name));
+    }
+
+    if (options.includeFields) {
+      fields = fields.filter((field) => options.includeFields.includes(field.name));
     }
 
     // @ts-ignore

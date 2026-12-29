@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { getPackageVersion } from './package-version-policy.mjs';
+
 // 查找指定路径下的所有文件夹名称，并获取其中的 package.json 文件
 async function checkFoldersAndPackageJson(dirs, mainVersion) {
   const result = [];
@@ -24,13 +26,14 @@ async function checkFoldersAndPackageJson(dirs, mainVersion) {
             const packageJsonContent = await fs.readFile(packageJsonPath, 'utf-8');
             const packageJson = JSON.parse(packageJsonContent); // 使用 JSON.parse 解析
 
-            if (packageJson && packageJson) {
+            if (packageJson) {
               const packageName = packageJson.name;
               const version = packageJson.version;
-              if (mainVersion !== version) {
+              const expectedVersion = getPackageVersion(packageName, mainVersion);
+              if (expectedVersion !== version) {
                 result.push({
                   packageJsonPath: packageJsonPath,
-                  suggestion: `${packageName} 不一致的版本 ${mainVersion} -> ${version}`,
+                  suggestion: `${packageName} 不一致的版本 ${version} -> ${expectedVersion}`,
                 });
               }
             }

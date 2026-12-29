@@ -45,6 +45,8 @@ jobs:
           git fetch --tags --force
           echo "Available tags:"
           git tag --sort=-version:refname | head -10 || echo "No tags found"
+      - name: Test version policies
+        run: node --test scripts/__tests__/package-versions.test.mjs scripts/__tests__/update-version.test.mjs
       - name: Do alpha version release
         id: do_version
         run: |
@@ -102,33 +104,7 @@ jobs:
 
           # 更新所有 package.json 文件到新的 alpha 版本
           # 使用 node 脚本来更新版本号
-          node -e "
-            const fs = require('fs');
-            const { execSync } = require('child_process');
-
-            // 更新根目录 package.json
-            const rootPkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-            rootPkg.version = '$version';
-            fs.writeFileSync('package.json', JSON.stringify(rootPkg, null, 2) + '\n');
-
-            // 更新所有子包的 package.json
-            const packages = execSync('find . -name package.json -not -path \"*/node_modules/*\" -not -path \"*/dist/*\"', { encoding: 'utf8' })
-              .trim()
-              .split('\n')
-              .filter(p => p !== './package.json');
-
-            packages.forEach(pkgPath => {
-              try {
-                const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-                pkg.version = '$version';
-                fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
-              } catch (e) {
-                console.error('Error updating', pkgPath, ':', e.message);
-              }
-            });
-
-            console.log('✓ Updated', packages.length + 1, 'package.json files to version $version');
-          "
+          node scripts/update-package-versions.mjs "$version"
 
           # 验证根目录版本号
           ROOT_VERSION=$(node -p "require('./package.json').version")

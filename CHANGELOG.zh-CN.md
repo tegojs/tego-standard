@@ -9,6 +9,27 @@
 
 
 
+## [1.6.72] - 2026-12-29
+
+### 🐛 修复
+
+- **client**: scope linked filters to the target collection (@TomyJan)
+- **collection**: load view associations after their source fields (@TomyJan)
+- **tenant**: restore workflow script queries and editable row snapshots (@TomyJan)
+- **workflow**: preserve trusted internal SQL triggers (@TomyJan)
+- **workflow**: restore database-native SQL execution (@TomyJan)
+- **workflow**: require SQL permission for imported nodes (@TomyJan)
+- **instrumentation**: register cold count resources (@TomyJan)
+- **tenant**: preserve projected tenant associations (@TomyJan)
+- **workflow**: preserve scheduled ORM actor snapshots (@TomyJan)
+- **workflow**: restore native execution context behavior (@TomyJan)
+- **tenant**: preserve workflow request services (@TomyJan)
+- **hera**: preserve the fixed version during releases (@TomyJan)
+- **web**: retain full build versions in asset URLs (@TomyJan)
+- **workflow**: adapt financial queries to tenant context (@TomyJan)
+- **tenant**: clone ORM request state for workflow guards (@TomyJan)
+- **tenant**: restore reads for views without a tenant mode (@TomyJan)
+
 ## [1.6.71] - 2026-12-28
 
 ### 🐛 修复
@@ -3952,7 +3973,8 @@
 - 更新自述文件 ([#1595](https://github.com/tegojs/tego-standard/pull/1595)) (@sealday)
 
 
-[未发布]: https://github.com/tegojs/tego-standard/compare/v1.6.71...HEAD
+[未发布]: https://github.com/tegojs/tego-standard/compare/v1.6.72...HEAD
+[1.6.72]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.72
 [1.6.71]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.71
 [1.6.70]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.70
 [1.6.69]: https://github.com/tegojs/tego-standard/releases/tag/v1.6.69

@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/plugin-action-bulk-edit",
   "displayName": "Action: Batch edit",
-  "version": "1.6.71",
+  "version": "1.6.72",
   "description": "Batch edit all records or selected records.",
   "keywords": [
     "Actions"

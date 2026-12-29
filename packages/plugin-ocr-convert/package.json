@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/plugin-ocr-convert",
   "displayName": "OCR Conversion Plugin",
-  "version": "1.6.71",
+  "version": "1.6.72",
   "description": "OCR Conversion Plugin",
   "keywords": [
     "System management"

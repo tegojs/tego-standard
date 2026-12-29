@@ -1,7 +1,7 @@
 {
   "name": "@tachybase/plugin-auth-sms",
   "displayName": "Auth: SMS",
-  "version": "1.6.71",
+  "version": "1.6.72",
   "description": "SMS authentication.",
   "keywords": [
     "Authentication"

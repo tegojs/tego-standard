@@ -3,8 +3,12 @@ import { Op } from '@tego/server';
 import { TENANT_ENABLED_MODES } from '../constants';
 import { translateTenantError } from '../locale';
 import { applyTenantFilterToContext } from './tenant-filter';
+import { createWorkflowScriptQueries } from './workflow-script-queries';
 
 const installed = Symbol('workflow-database-context');
+// Symbol.for keeps the optional script bridge independent of package installation paths.
+// 使用全局符号避免可选脚本桥接依赖工作区或发布安装路径。
+const WORKFLOW_SCRIPT_MODULE_RESOLVER = Symbol.for('@tachybase/module-workflow.script-module-resolver');
 
 function freezeDeep<T>(value: T, seen = new WeakSet<object>()): T {
   if (!value || typeof value !== 'object' || seen.has(value)) return value;
@@ -46,6 +50,7 @@ export function registerWorkflowDatabaseContext(app: any) {
         const databaseFacades = new WeakMap<object, any>();
         const sequelizeFacades = new WeakMap<object, any>();
         let safeContext: any;
+        let scriptQueries: ReturnType<typeof createWorkflowScriptQueries>;
         let active = true;
         const deny = () => {
           throw new Error(translateTenantError(context, 'recordUnavailable'));
@@ -208,7 +213,8 @@ export function registerWorkflowDatabaseContext(app: any) {
             const optionsIndex = method === 'findByPk' ? 1 : 0;
             const options = method === 'findByPk' ? args[1] || {} : args[0] || {};
             const boundOptions = bindOptions(db, options);
-            if (boundOptions.include) deny();
+            const includes = await scriptQueries.prepareIncludes(collection, boundOptions.include);
+            if (includes) boundOptions.include = includes.include;
             if (tenantAware) {
               const tenantId = tenant.currentTenantId;
               if (tenantId == null || tenantId === '')
@@ -232,6 +238,7 @@ export function registerWorkflowDatabaseContext(app: any) {
               boundOptions.where = predicates.length === 1 ? predicates[0] : { [Op.and]: predicates };
             }
             await assertActor(db, collection);
+            includes?.assertCurrent();
             const callArgs = [...args];
             if (method === 'findByPk') {
               const [primaryKey] = callArgs;
@@ -313,14 +320,18 @@ export function registerWorkflowDatabaseContext(app: any) {
             tenancy: collection.options?.tenancy,
             legacyDataTenantIds: [...(collection.options?.legacyDataTenantIds || [])],
           };
-          return Object.freeze({
-            name: collection.name,
-            options: Object.freeze(options),
-            model: bindModel(db, collection),
-            repository: bindRepository(db, collection.repository),
-            db: databaseFacades.get(db),
-            isView: () => Boolean(collection.isView?.()),
-          });
+          return scriptQueries.registerCollection(
+            Object.freeze({
+              name: collection.name,
+              options: Object.freeze(options),
+              fields: scriptQueries.fields(collection),
+              model: bindModel(db, collection),
+              repository: bindRepository(db, collection.repository),
+              db: databaseFacades.get(db),
+              isView: () => Boolean(collection.isView?.()),
+            }),
+            collection,
+          );
         };
         const bindDatabase = (db: any) => {
           const database = Object.create(null);
@@ -371,7 +382,8 @@ export function registerWorkflowDatabaseContext(app: any) {
           return Object.freeze(database);
         };
         const originalOptions = processor.options;
-        const db = bindDatabase(originalOptions.httpContext?.db || originalOptions.context?.db || app.db);
+        const rawDb = originalOptions.httpContext?.db || originalOptions.context?.db || app.db;
+        const db = bindDatabase(rawDb);
         const requestContext = originalOptions.httpContext || originalOptions.context || Object.create(null);
         safeContext = Object.create(requestContext);
         Object.defineProperties(safeContext, {
@@ -383,6 +395,7 @@ export function registerWorkflowDatabaseContext(app: any) {
           plugin: { enumerable: false, configurable: false, value: undefined },
           app: { enumerable: false, configurable: false, value: undefined },
         });
+        scriptQueries = createWorkflowScriptQueries(rawDb, safeContext, assertCurrent, assertActor);
         const boundProcessor = Object.create(processor);
         boundProcessor.options = {
           ...originalOptions,
@@ -390,6 +403,9 @@ export function registerWorkflowDatabaseContext(app: any) {
           context: safeContext,
           httpContext: safeContext,
         };
+        Object.defineProperty(boundProcessor.options, WORKFLOW_SCRIPT_MODULE_RESOLVER, {
+          value: scriptQueries.resolveModule,
+        });
         try {
           return await run.call(this, node, input, boundProcessor);
         } finally {

@@ -10,6 +10,10 @@ import qrcode from 'qrcode';
 import { FlowNodeModel, Instruction, JOB_STATUS, Processor } from '../..';
 import { getRemoteCodeFetcher } from '../../utils/get-remote-code-fetcher';
 
+// Per-execution server adapter; the non-enumerable key is never copied into script options.
+// 每次执行独立的服务端适配器；非枚举键不会进入传给脚本的参数。
+const WORKFLOW_SCRIPT_MODULE_RESOLVER = Symbol.for('@tachybase/module-workflow.script-module-resolver');
+
 export class ScriptInstruction extends Instruction {
   async run(node: FlowNodeModel, input: any, processor: Processor) {
     const {
@@ -326,11 +330,25 @@ async function convertByTsCode(code, data, processor: Processor, workflow?: any)
     if (moduleName === '@react-pdf/renderer') {
       return require.call(this, '@tachybase/module-pdf');
     }
-    // 拦截逻辑：优先检查自定义模块表
-    if (app?.modules?.[moduleName]) {
-      return app.modules[moduleName];
+    let exports = app?.modules?.[moduleName];
+    if (exports === undefined || exports === null) {
+      let requireName = moduleName;
+      if (moduleName === '@tachybase/database' || moduleName === '@tachybase/server') {
+        try {
+          require.resolve(moduleName);
+        } catch (error) {
+          if (error.code !== 'MODULE_NOT_FOUND') throw error;
+          // Fall back only when the legacy package is absent; installed packages keep their own exports.
+          // 仅在旧包缺失时回退，已安装的旧包继续使用自身导出。
+          requireName = '@tego/server';
+        }
+      }
+      exports = require.call(this, requireName);
     }
-    return require.call(this, moduleName);
+    const resolveModule = Reflect.get(options, WORKFLOW_SCRIPT_MODULE_RESOLVER) as
+      | ((name: string, exports: Record<string, unknown>) => unknown)
+      | undefined;
+    return resolveModule ? resolveModule(moduleName, exports) : exports;
   };
   Object.assign(contextRequire, require);
 

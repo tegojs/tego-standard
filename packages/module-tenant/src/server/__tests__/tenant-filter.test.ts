@@ -1,4 +1,4 @@
-import { Op } from '@tego/server';
+import { Database, Op } from '@tego/server';
 
 import applyTenantFilter, {
   applyLegacyTenantClaim,
@@ -578,7 +578,7 @@ describe('applyTenantFilter', () => {
     expect(ctx.body.data).toEqual([{ total: 2 }]);
   });
 
-  it('preserves already-visible immutable association results', () => {
+  it('preserves already-visible immutable association results', async () => {
     const target = { options: { tenancy: 'tenantScoped' } };
     const collection = {
       model: { associations: { targets: { target } } },
@@ -592,12 +592,12 @@ describe('applyTenantFilter', () => {
       body: { data },
     };
 
-    expect(() => filterTenantAssociationRows(ctx as any, collection as any)).not.toThrow();
+    await expect(filterTenantAssociationRows(ctx as any, collection as any)).resolves.toBeUndefined();
     expect(ctx.body.data).toBe(data);
     expect(ctx.body.data.targets).toBe(targets);
   });
 
-  it('fails closed when an expanded tenant row omits its tenant ownership field', () => {
+  it('fails closed when an expanded tenant row has no verifiable ownership', async () => {
     const target = {
       options: { tenancy: 'tenantScoped', legacyDataTenantIds: ['tenant-a'] },
     };
@@ -611,9 +611,34 @@ describe('applyTenantFilter', () => {
       body: { data: { target: { id: 1, title: 'ownership not selected' } } },
     };
 
-    filterTenantAssociationRows(ctx as any, collection as any);
+    await filterTenantAssociationRows(ctx as any, collection as any);
 
     expect(ctx.body.data.target).toBeNull();
+  });
+
+  it.each([undefined, null])('does not reuse string-key ownership for an invalid primary key (%s)', async (id) => {
+    const visible = { id: String(id), title: 'verified' };
+    const target = {
+      options: { tenancy: 'tenantScoped' },
+      model: {
+        primaryKeyAttribute: 'id',
+        findAll: vi.fn().mockResolvedValue([{ id: String(id), tenantId: 'tenant-a' }]),
+      },
+    };
+    const collection = {
+      model: { associations: { targets: { target } } },
+      db: { modelCollection: { get: () => target } },
+    };
+    const ctx = {
+      state: { currentTenantId: 'tenant-a' },
+      action: { params: { appends: ['targets'] } },
+      body: { data: { targets: [visible, { id, title: 'unverifiable' }] } },
+    };
+
+    await filterTenantAssociationRows(ctx as any, collection as any);
+
+    expect(ctx.body.data.targets).toEqual([visible]);
+    expect(target.model.findAll).toHaveBeenCalledTimes(1);
   });
 
   it('preserves existing association filters for a view without a tenant mode', () => {
@@ -883,4 +908,73 @@ describe('applyTenantFilter', () => {
       ).toBe(options);
     });
   });
+});
+
+describe('projected tenant association ownership', () => {
+  it.each(['tenantScoped', 'tenantInherited'])(
+    'keeps authorized projected rows with one ownership query per target (%s)',
+    async (tenancy) => {
+      const db = new Database({ dialect: 'sqlite', storage: ':memory:', logging: false });
+      try {
+        db.collection({
+          name: 'projectedParents',
+          fields: [{ name: 'items', type: 'hasMany', target: 'projectedItems', foreignKey: 'parentId' }],
+        });
+        db.collection({
+          name: 'projectedItems',
+          tenancy,
+          legacyDataTenantIds: ['A'],
+          fields: [
+            { name: 'title', type: 'string' },
+            { name: 'tenantId', type: 'string' },
+          ],
+        });
+        await db.sync();
+        const collection = db.getCollection('projectedParents');
+        const target = db.getCollection('projectedItems');
+        for (let index = 0; index < 2; index++) {
+          const parent = await collection.model.create({});
+          await target.model.bulkCreate([
+            { title: 'current', tenantId: 'A', parentId: parent.get('id') },
+            { title: 'descendant', tenantId: 'A-child', parentId: parent.get('id') },
+            { title: 'foreign', tenantId: 'B', parentId: parent.get('id') },
+            { title: 'legacy', tenantId: null, parentId: parent.get('id') },
+          ]);
+        }
+        await db.sequelize.transaction(async (transaction) => {
+          const params = { appends: ['items'], except: ['items.tenantId'] };
+          const ctx = {
+            state: { currentTenantId: 'A', currentTenantDescendantIds: ['A-child'] },
+            action: { params },
+            transaction,
+            body: await collection.repository.find({
+              ...applyTenantFilterToContext(
+                { state: { currentTenantId: 'A', currentTenantDescendantIds: ['A-child'] } },
+                collection,
+                'list',
+                params,
+              ),
+              transaction,
+            }),
+          };
+          const ownershipReads = vi.spyOn(target.model, 'findAll');
+          const beforeFind = vi.fn();
+          target.model.addHook('beforeFind', beforeFind);
+          await filterTenantAssociationRows(ctx as any, collection);
+          const expected = tenancy === 'tenantInherited' ? ['current', 'descendant', 'legacy'] : ['current', 'legacy'];
+          expect(ctx.body).toHaveLength(2);
+          for (const parent of ctx.body) {
+            const items = parent.toJSON().items;
+            expect(items.map((item) => item.title).sort()).toEqual(expected);
+            expect(items.every((item) => !Object.hasOwn(item, 'tenantId'))).toBe(true);
+          }
+          expect(ownershipReads).toHaveBeenCalledTimes(1);
+          expect(ownershipReads).toHaveBeenCalledWith(expect.objectContaining({ transaction }));
+          expect(beforeFind).toHaveBeenCalledTimes(1);
+        });
+      } finally {
+        await db.close();
+      }
+    },
+  );
 });

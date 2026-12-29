@@ -1011,7 +1011,7 @@ export class PluginTenantServer extends Plugin {
       }
 
       await next();
-      filterTenantAssociationRows(ctx, collection);
+      await filterTenantAssociationRows(ctx, collection);
     };
 
     this.app.resourcer.use(

@@ -8,6 +8,7 @@ type TenantFilterContext = {
   state?: Context['state'];
   action?: Pick<Context['action'], 'actionName' | 'params' | 'mergeParams'>;
   body?: any;
+  transaction?: Context['transaction'];
 };
 
 type TenantFilterCollection = {
@@ -279,10 +280,26 @@ function setAssociationValue(record: any, name: string, value: any) {
   else if (record && typeof record === 'object') record[name] = value;
 }
 
-function canReadAssociationRecord(record: any, target: TenantFilterCollection, state: TenantFilterContext['state']) {
+function associationRecordId(record: any, target: TenantFilterCollection) {
+  const key = target.model?.primaryKeyAttribute;
+  const id = key ? associationValue(record, key) : undefined;
+  return typeof id === 'string' || typeof id === 'number' ? id : undefined;
+}
+
+function canReadAssociationRecord(
+  record: any,
+  target: TenantFilterCollection,
+  state: TenantFilterContext['state'],
+  ownership?: Map<TenantFilterCollection, Map<string, any>>,
+) {
   const tenantId = getTenantId(state);
   if (tenantId == null) return false;
-  const owner = associationValue(record, 'tenantId');
+  let owner = associationValue(record, 'tenantId');
+  if (owner === undefined) {
+    const id = associationRecordId(record, target);
+    if (id === undefined) return false;
+    owner = ownership?.get(target)?.get(String(id));
+  }
   if (owner === undefined) return false;
   if (owner === null)
     return !state?.workflowExcludeLegacyData && canReadLegacyData(tenantId, target.options?.legacyDataTenantIds);
@@ -294,13 +311,55 @@ function canReadAssociationRecord(record: any, target: TenantFilterCollection, s
 }
 
 /** Defense in depth for runtimes that ignore repositoryQueryOptions.includes; skips equal immutable associations. */
-export function filterTenantAssociationRows(ctx: TenantFilterContext, collection?: TenantFilterCollection) {
+export async function filterTenantAssociationRows(ctx: TenantFilterContext, collection?: TenantFilterCollection) {
   if (!collection || !ctx.action || !ctx.body) return;
   const paths = getAssociationPaths(ctx.action.params || {}, collection);
   if (!paths.length) return;
 
   const payload = Object.hasOwn(ctx.body, 'data') ? ctx.body.data : ctx.body;
   const roots = Array.isArray(payload) ? payload : payload == null ? [] : [payload];
+  const pending = new Map<TenantFilterCollection, Set<string | number>>();
+  const ownership = new Map<TenantFilterCollection, Map<string, any>>();
+  const collectPath = (record: any, current: TenantFilterCollection, parts: string[], index: number) => {
+    if (!record || typeof record !== 'object' || index >= parts.length) return;
+    const target = getAssociationTarget(current, parts[index]);
+    if (!target) return;
+    const value = associationValue(record, parts[index]);
+    for (const row of Array.isArray(value) ? value : value == null ? [] : [value]) {
+      if (TENANT_ENABLED_MODES.includes(target.options?.tenancy) && associationValue(row, 'tenantId') === undefined) {
+        const id = associationRecordId(row, target);
+        if (id !== undefined) {
+          if (!pending.has(target)) pending.set(target, new Set());
+          pending.get(target).add(id);
+        }
+      }
+      collectPath(row, target, parts, index + 1);
+    }
+  };
+  if (getTenantId(ctx.state) != null) {
+    for (const path of paths) for (const root of roots) collectPath(root, collection, path.split('.'), 0);
+  }
+  // Verify omitted ownership once per target without adding private fields to the public projection.
+  // 按目标表批量补证被省略的归属字段，不向公开投影补返私有字段。
+  for (const [target, keys] of pending) {
+    const model = target.model;
+    if (!model?.findAll) continue;
+    const key = model.primaryKeyAttribute;
+    const transaction = ctx.transaction?.sequelize === model.sequelize ? ctx.transaction : undefined;
+    const rows = await model.findAll({
+      attributes: [key, 'tenantId'],
+      where: { [key]: { [Op.in]: [...keys] } },
+      raw: true,
+      transaction,
+    });
+    const verified = new Map<string, any>();
+    for (const row of rows) {
+      const id = associationRecordId(row, target);
+      const owner = associationValue(row, 'tenantId');
+      if (id !== undefined && owner !== undefined) verified.set(String(id), owner);
+    }
+    ownership.set(target, verified);
+  }
   const filterPath = (record: any, current: TenantFilterCollection, parts: string[], index: number) => {
     if (!record || typeof record !== 'object' || index >= parts.length) return;
     const name = parts[index];
@@ -309,7 +368,7 @@ export function filterTenantAssociationRows(ctx: TenantFilterContext, collection
     const value = associationValue(record, name);
     const rows = Array.isArray(value) ? value : value == null ? [] : [value];
     const visible = TENANT_ENABLED_MODES.includes(target.options?.tenancy)
-      ? rows.filter((row) => canReadAssociationRecord(row, target, ctx.state))
+      ? rows.filter((row) => canReadAssociationRecord(row, target, ctx.state, ownership))
       : rows;
     if (visible.length !== rows.length)
       setAssociationValue(record, name, Array.isArray(value) ? visible : (visible[0] ?? null));

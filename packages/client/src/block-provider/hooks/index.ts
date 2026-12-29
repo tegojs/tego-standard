@@ -23,7 +23,7 @@ import { useAPIClient, useRequest } from '../../api-client';
 import { PathHandler } from '../../built-in/dynamic-page/utils';
 import { useCollection_deprecated, useCollectionManager_deprecated } from '../../collection-manager';
 import { useFilterBlock } from '../../filter-provider/FilterProvider';
-import { getFilterSourceDefaultFilter } from '../../filter-provider/incomingFilterFromSources';
+import { mergeIncomingFiltersFromSourceBlocks } from '../../filter-provider/incomingFilterFromSources';
 import { FILTER_OPERATORS_WITH_ARRAY_VALUES, mergeFilter, transformToFilter } from '../../filter-provider/utils';
 import { useRecord } from '../../record-provider';
 import {
@@ -622,8 +622,11 @@ export const useFilterBlockActionProps = () => {
             );
             const mergedFilter = mergeFilter([
               ...Object.values(storedFilter).map((filter) => removeNullCondition(filter)),
-              getFilterSourceDefaultFilter(getDataBlocks(), uid),
-              block.defaultFilter,
+              mergeIncomingFiltersFromSourceBlocks(
+                block.sourceFilter ?? block.defaultFilter,
+                block.uid,
+                getDataBlocks(),
+              ),
               filter.customFilter,
             ]);
             const currFilter = filterByCleanedFields(mergedFilter);
@@ -681,8 +684,11 @@ export const useResetBlockActionProps = () => {
             delete storedFilter[uid];
             const currFilter = mergeFilter([
               ...Object.values(storedFilter),
-              getFilterSourceDefaultFilter(getDataBlocks(), uid),
-              block.defaultFilter,
+              mergeIncomingFiltersFromSourceBlocks(
+                block.sourceFilter ?? block.defaultFilter,
+                block.uid,
+                getDataBlocks(),
+              ),
             ]);
             const mergedFilter = filterByCleanedFields(currFilter);
             return block.doFilter(
@@ -1355,8 +1361,7 @@ export const useAssociationFilterBlockProps = () => {
 
       const mergedFilter = mergeFilter([
         ...Object.values(storedFilter),
-        getFilterSourceDefaultFilter(getDataBlocks(), uid),
-        block.defaultFilter,
+        mergeIncomingFiltersFromSourceBlocks(block.sourceFilter ?? block.defaultFilter, block.uid, getDataBlocks()),
       ]);
 
       return block.doFilter(

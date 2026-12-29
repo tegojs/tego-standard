@@ -1,6 +1,7 @@
 import { ResourceEventTrigger } from '../../../../module-event-source/src/server/trigger/ResourceEventTrigger';
 import WorkflowPlugin, { EXECUTION_STATUS, JOB_STATUS } from '../../../../module-workflow/src/server';
 import { waitForWorkflowIdle } from '../../../../module-workflow/src/server/__tests__/utils';
+import PluginDepartmentServer from '../../../../plugin-department/src/server/plugin';
 import workflowTestTriggers from '../../../../plugin-workflow-test/src/server/triggers';
 import { createTenantApp } from './utils';
 
@@ -16,6 +17,10 @@ describe('workflow code database write context', () => {
     app = await createTenantApp({
       database: { dialect: 'sqlite', storage: ':memory:' },
       extraPlugins: [
+        [
+          PluginDepartmentServer,
+          { name: 'department', packageName: '@tachybase/plugin-department', workspaceSource: true },
+        ],
         [
           WorkflowPlugin,
           {
@@ -169,6 +174,99 @@ describe('workflow code database write context', () => {
     const [job] = await execution.getJobs();
     expect(job.status).toBe(JOB_STATUS.RESOLVED);
     expect(job.result).toEqual(['roles', 'check', actor.id, role, 'A']);
+  });
+
+  it('runs a blocking beforeResource guard on a list with ORM request state', async () => {
+    const account = 'workflow-list-reader';
+    const password = 'workflow-list-reader-password';
+    const actor = await app.db.getRepository('users').create({
+      values: { username: account, password, roles: ['admin'], tenants: ['A'], defaultTenantId: 'A' },
+    });
+    const department = await app.db.getRepository('departments').create({ values: { title: 'Workflow readers' } });
+    await app.db.getRepository('departmentsUsers').create({
+      values: { departmentId: department.id, userId: actor.id },
+    });
+    await app.db.getRepository('departmentsRoles').create({
+      values: { departmentId: department.id, roleName: 'admin' },
+    });
+    const attachedRoles = await app.db.getCollection('roles').model.findAll({
+      where: { name: 'admin' },
+      include: [{ association: 'departments' }],
+    });
+    const attachRoleModels = (ctx) => {
+      if (ctx.state.currentUser?.id === actor.id) ctx.state.attachRoles = attachedRoles;
+    };
+    app.on('acl:beforeSetCurrentRole', attachRoleModels);
+    await app.db.getCollection(name).model.bulkCreate(
+      [
+        { label: 'visible guard row', tenantId: 'A' },
+        { label: 'guard excluded row', tenantId: 'A' },
+        { label: 'hidden guard row', tenantId: 'B' },
+      ],
+      { hooks: false },
+    );
+    const flow = await app.db
+      .getRepository('workflows')
+      .create({ values: { enabled: true, type: 'syncTrigger', sync: true } });
+    await flow.createNode({
+      type: 'data-mapping',
+      config: {
+        type: 'ts',
+        code: `export default async (_data, { httpContext: ctx }) => {
+          if (ctx.action.params.guardMode === 'block') throw new Error('Guard rejected request');
+          const rows = await ctx.db.getCollection('${name}').model.findAll({ attributes: ['label'] });
+          ctx.action.mergeParams({ filter: { label: 'visible guard row' } });
+          return {
+            tenantId: ctx.state.currentTenantId,
+            labels: rows.map(row => row.label).sort(),
+            roles: ctx.state.attachRoles.map(role => ({
+              name: role.name,
+              databaseHidden: role.db === undefined && role.constructor?.database === undefined,
+              metadataHidden: role._options === undefined,
+            })),
+          };
+        }`,
+      },
+    });
+    const trigger = new ResourceEventTrigger(app);
+    trigger.afterCreate({
+      id: 1001,
+      type: 'beforeResource',
+      workflowKey: flow.key,
+      code: '',
+      options: { resourceName: name, actionName: 'list', failurePolicy: 'block', useHttpContext: true },
+    } as any);
+    trigger.afterAllLoad();
+
+    const login = await app.agent().post('/auth:signIn').set('X-Authenticator', 'basic').send({ account, password });
+    expect(login.status).toBe(200);
+    const agent = app
+      .agent()
+      .set('Authorization', 'Bearer ' + login.body.data.token)
+      .set('X-Authenticator', 'basic')
+      .set('X-Role', 'admin')
+      .set('X-Tenant-Id', 'A');
+    let response;
+    let blocked;
+    try {
+      response = await agent.resource(name).list({ appends: ['items'], pageSize: 20 });
+      blocked = await agent.resource(name).list({ guardMode: 'block' });
+    } finally {
+      app.off('acl:beforeSetCurrentRole', attachRoleModels);
+    }
+
+    expect(response.status, JSON.stringify(response.body.errors)).toBe(200);
+    expect(response.body.data.map((row) => row.label)).toEqual(['visible guard row']);
+    const [execution] = await flow.getExecutions();
+    const [job] = await execution.getJobs();
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toEqual({
+      tenantId: 'A',
+      labels: ['guard excluded row', 'visible guard row'],
+      roles: [{ name: 'admin', databaseHidden: true, metadataHidden: true }],
+    });
+    expect(blocked.status).toBe(500);
+    expect(blocked.body.errors).toEqual([{ message: 'Error: Guard rejected request' }]);
   });
 
   it.each([true, false])('assigns both detail and summary inserts after an awaited script (sync=%s)', async (sync) => {

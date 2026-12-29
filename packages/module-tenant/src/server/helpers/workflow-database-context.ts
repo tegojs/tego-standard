@@ -376,7 +376,9 @@ export function registerWorkflowDatabaseContext(app: any) {
         safeContext = Object.create(requestContext);
         Object.defineProperties(safeContext, {
           db: { enumerable: true, configurable: false, value: db },
-          state: { enumerable: true, configurable: false, value: freezeDeep(structuredClone(context.state)) },
+          // Request extensions can attach ORM rows with non-cloneable association metadata.
+          // 请求扩展可能附带包含不可克隆关联元数据的 ORM 记录；脚本只接收其数据副本。
+          state: { enumerable: true, configurable: false, value: freezeDeep(cloneScriptResult(context.state)) },
           tego: { enumerable: true, configurable: false, value: Object.freeze({ db }) },
           plugin: { enumerable: false, configurable: false, value: undefined },
           app: { enumerable: false, configurable: false, value: undefined },

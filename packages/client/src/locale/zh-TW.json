@@ -374,6 +374,7 @@
   "Formula": "公式",
   "Formula description": "基於同一條記錄中的其他欄位計算出一個值。",
   "Formula.js supports most Microsoft Excel formula functions.": "Formula.js 支援大部分 Mircrosoft Excel 公式。",
+  "Frontend Version": "前端版本",
   "Function": "Function",
   "Gantt": "甘特圖",
   "Geek blue": "極客藍",

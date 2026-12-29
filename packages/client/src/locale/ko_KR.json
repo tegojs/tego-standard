@@ -388,6 +388,7 @@
   "Formula": "수식",
   "Formula description": "동일한 레코드 내의 다른 필드를 기반으로 값을 계산하는 데 사용됩니다.",
   "Formula.js supports most Microsoft Excel formula functions.": "Formula.js는 대부분의 Microsoft Excel 수식 함수를 지원합니다.",
+  "Frontend Version": "프런트엔드 버전",
   "Function": "기능",
   "Gantt": "간트 차트",
   "Geek blue": "검정청",

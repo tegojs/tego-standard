@@ -21,7 +21,7 @@ function getVersionUrl(version: string | null | undefined, repoUrl: string): str
 
   // 匹配带 hash 的版本格式：1.0.0-hash@branch 或 1.0.0-hash
   // hash 必须是 7 位十六进制字符（与后端 check-no-build-hash-in-version.mjs 保持一致）
-  const hashMatch = version.match(/^\d+\.\d+\.\d+-([0-9a-f]{7})(?:@.+)?$/i);
+  const hashMatch = version.match(/^v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?(?:\+[a-zA-Z0-9.-]+)?-([0-9a-f]{7})(?:@.+)?$/i);
 
   if (hashMatch) {
     // 有 hash，链接到 commit
@@ -45,7 +45,7 @@ const CoreVersion = () => {
     <span>
       {t('Core Version')} -{' '}
       {url ? (
-        <a href={url} target="_blank">
+        <a href={url} target="_blank" rel="noreferrer">
           {version}
         </a>
       ) : (
@@ -60,16 +60,28 @@ const AppVersion = () => {
   const { t } = useTranslation();
   const version = info?.data?.version?.app;
   const url = getVersionUrl(version, APP_REPO_URL);
+  const frontendVersion = process.env.FRONTEND_VERSION;
+  const frontendUrl = getVersionUrl(frontendVersion, APP_REPO_URL);
 
   return (
     <span>
-      {t('App Version')} -{' '}
-      {url ? (
-        <a href={url} target="_blank">
-          {version}
-        </a>
-      ) : (
-        version
+      <span style={{ display: 'block' }}>
+        {t('App Version')} -{' '}
+        {url ? (
+          <a href={url} target="_blank" rel="noreferrer">
+            {version}
+          </a>
+        ) : (
+          version
+        )}
+      </span>
+      {frontendVersion && version && frontendVersion !== version && (
+        <span style={{ display: 'block' }}>
+          {t('Frontend Version')} -{' '}
+          <a href={frontendUrl} target="_blank" rel="noreferrer">
+            {frontendVersion}
+          </a>
+        </span>
       )}
     </span>
   );
@@ -83,6 +95,7 @@ export const SystemVersionProvider = ({ children }) => {
       {
         key: 'system-version-app',
         label: <AppVersion />,
+        style: { height: 'auto', lineHeight: '24px', paddingTop: 8, paddingBottom: 8 },
       },
       { before: 'divider_1' },
     );

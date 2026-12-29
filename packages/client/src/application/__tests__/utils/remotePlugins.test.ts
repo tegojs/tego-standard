@@ -1,3 +1,5 @@
+import { getRequireJs } from '@tego/client';
+
 import { Plugin } from '../../Plugin';
 import {
   configRequirejs,
@@ -99,6 +101,28 @@ describe('remotePlugins', () => {
         '@tachybase/demo': 'https://demo.com',
       },
     });
+  });
+
+  test.each([
+    ['/static/plugins/demo/dist/client/index', '/static/plugins/demo/dist/client/index.js'],
+    [
+      '/static/plugins/demo/dist/client/index.js?version=1.6.70-f1b12ab%40main&locale=zh-CN#entry',
+      '/static/plugins/demo/dist/client/index.js?version=1.6.70-f1b12ab%40main&locale=zh-CN#entry',
+    ],
+    [
+      'https://third-party.example/index.js?version=2.6.7&token=a%20b#entry',
+      'https://third-party.example/index.js?version=2.6.7&token=a%20b#entry',
+    ],
+  ])('preserves backend plugin version and RequireJS path resolution for %s', (url, expected) => {
+    vi.stubEnv('FRONTEND_VERSION', '1.6.72-alpha.1-abcdef0@feature/cache');
+    try {
+      const requirejs = getRequireJs();
+      configRequirejs(requirejs, [{ packageName: '@tachybase/demo', url } as any]);
+      const resolved = (requirejs.requirejs as any).s.contexts._.nameToUrl('@tachybase/demo');
+      expect(resolved).toBe(expected);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   describe('processRemotePlugins()', () => {

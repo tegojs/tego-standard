@@ -248,6 +248,7 @@
   "Formula description": "Вычисляет значение на базе значений других полей той же записи.",
   "Formula error.": "Ошибка формулы.",
   "Formula mode": "Режим формулы",
+  "Frontend Version": "Версия интерфейса",
   "Function": "Функция",
   "Geek blue": "Тёмно-синий",
   "General": "Общие",

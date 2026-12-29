@@ -5,9 +5,11 @@ import { pluginLess } from '@rsbuild/plugin-less';
 import { pluginNodePolyfill } from '@rsbuild/plugin-node-polyfill';
 import { pluginReact } from '@rsbuild/plugin-react';
 
+import { readFrontendVersion, versionedAssetFilenames } from './frontend-version';
 import { getUmiConfig, IndexGenerator } from './utils';
 
 const config = getUmiConfig();
+const frontendVersion = readFrontendVersion(process.cwd());
 
 const pluginDirs = ['packages'].map((item) => path.join(process.cwd(), item));
 
@@ -25,6 +27,7 @@ export default defineConfig({
     title: 'Tachybase',
     inject: 'body',
     template: path.resolve('apps/web/src/assets/index.html'),
+    templateParameters: { frontendVersion: encodeURIComponent(frontendVersion) },
     meta: [{ viewport: 'initial-scale=0.1' }],
     favicon: path.resolve('apps/web/src/assets/favicon.ico'),
     appIcon: {
@@ -54,6 +57,7 @@ export default defineConfig({
     },
     define: {
       ...rsDefined,
+      'process.env.FRONTEND_VERSION': JSON.stringify(frontendVersion),
       'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
     },
   },
@@ -62,6 +66,7 @@ export default defineConfig({
     writeToDisk: false,
   },
   output: {
+    filename: versionedAssetFilenames(frontendVersion, process.env.NODE_ENV !== 'development'),
     distPath: {
       js: 'assets',
       css: 'assets',

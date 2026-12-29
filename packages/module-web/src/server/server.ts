@@ -5,6 +5,7 @@ import { Application, Context, Plugin } from '@tego/server';
 import { getAntdLocale } from './antd';
 import { getCronLocale } from './cron';
 import { getCronstrueLocale } from './cronstrue';
+import { registerPluginAssetVersions } from './plugin-asset-versions';
 import { registerPluginStaticFiles } from './plugin-static-files';
 
 async function getLang(ctx: Context) {
@@ -121,6 +122,7 @@ export class ModuleWeb extends Plugin {
 
     // 注册插件静态文件服务
     registerPluginStaticFiles(this);
+    registerPluginAssetVersions(this, appVersion);
 
     this.app.resourcer.define({
       name: 'app',

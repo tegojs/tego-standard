@@ -314,6 +314,7 @@
   "Formula description": "各レコードの値を、同じレコード内の他のフィールドを基に計算します。",
   "Formula error.": "式の検証エラーです。",
   "Formula mode": "数式モード",
+  "Frontend Version": "フロントエンド版",
   "Function": "Function",
   "Gantt": "ガント図",
   "Geek blue": "ギークブルー",

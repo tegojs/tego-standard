@@ -230,9 +230,9 @@ function getCurrentTag() {
 }
 
 function extractBaseVersion(version) {
-  // 从版本号中提取基础版本（去掉可能存在的 -hash@branch）
-  // 例如：1.3.25-abc1234@develop -> 1.3.25
-  return version.split('-')[0].split('@')[0];
+  // Strip generated build identifiers only; keep prerelease and SemVer build metadata.
+  // 只去掉生成的构建标识，保留预发布版本和 SemVer 构建元数据。
+  return version.replace(/-[0-9a-f]{7}(?:@.+)?$/i, '');
 }
 
 function isStandardVersion(tag) {
@@ -241,7 +241,7 @@ function isStandardVersion(tag) {
   // 标准格式：可选 v 开头，然后是数字.数字.数字，可能还有 - 后缀（预发布版本）
   // 例如：1.0.0, v1.0.0, 1.0.0-alpha, v1.0.0-beta.1 都是标准格式
   // 但 1.0.0-abc1234 或 1.0.0-abc1234@develop 不是标准格式（有 hash 或 branch）
-  const standardVersionPattern = /^(v)?\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/;
+  const standardVersionPattern = /^v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?(?:\+[a-zA-Z0-9.-]+)?$/;
   return standardVersionPattern.test(tag);
 }
 
@@ -263,7 +263,7 @@ function updateVersion() {
     const isTagStandard = isStandardVersion(currentTag);
 
     // 构建新版本号
-    let newVersion = `${baseVersion}`;
+    let newVersion = isTagStandard ? currentTag.replace(/^v/, '') : baseVersion;
 
     // 只要当前不是 tag，或者是 tag 但 tag 的格式不是标准版本号，就添加 @branch
     if (!isTagStandard) {

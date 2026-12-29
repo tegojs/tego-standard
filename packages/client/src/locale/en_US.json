@@ -387,6 +387,7 @@
   "Formula description": "Compute a value in each record based on other fields in the same record.",
   "Formula error.": "Formula error.",
   "Formula mode": "Formula mode",
+  "Frontend Version": "Frontend Version",
   "Fullscreen": "Fullscreen",
   "Function": "Function",
   "Gantt": "Gantt",

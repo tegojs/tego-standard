@@ -326,6 +326,7 @@
   "Formula description": "Calcular un valor en cada registro basándose en otros campos del mismo registro",
   "Formula error.": "Error de fórmula",
   "Formula mode": "Modo de fórmula",
+  "Frontend Version": "Versión de la interfaz",
   "Function": "Función",
   "Gantt": "Gantt",
   "Geek blue": "Azul geek",

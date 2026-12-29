@@ -337,6 +337,7 @@
   "Formula description": "Calcule une valeur dans chaque enregistrement en fonction d'autres champs dans le même enregistrement.",
   "Formula error.": "Erreur de formule.",
   "Formula mode": "Mode formule",
+  "Frontend Version": "Version de l’interface",
   "Function": "Fonction",
   "Gantt": "Gantt",
   "Geek blue": "Bleu geek",

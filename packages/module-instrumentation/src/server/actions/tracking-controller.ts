@@ -14,6 +14,7 @@ async function countVisibleRecords(ctx: Context, collectionName: string, filter:
     body: { value: undefined, writable: true, configurable: true, enumerable: true },
   });
 
+  if (!ctx.resourcer.isDefined(collectionName)) ctx.resourcer.define({ name: collectionName });
   const action = ctx.resourcer.getAction(collectionName, 'count').clone();
   action.setContext(countContext);
   action.actionName = 'count';

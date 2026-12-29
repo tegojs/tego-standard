@@ -149,9 +149,12 @@ describe.skipIf(!coreEntry)('authenticated instrumentation business count bounda
         statisticsOptions: { collection: collectionName, collectionFilter: { name: 'Known harmless task' } },
       },
     });
+    app.resourcer.removeResource(collectionName);
+    expect(app.resourcer.isDefined(collectionName)).toBe(false);
     const baseline = await agent().get('/instrumentation:list');
     expect(baseline.status, JSON.stringify(baseline.body)).toBe(200);
     expect(baseline.body.data.customData).toEqual({ 'Known task count': 1 });
+    expect(app.resourcer.isDefined(collectionName)).toBe(true);
     if (guarded) {
       const captured = observed.at(-1)!;
       expect(Object.isFrozen(captured)).toBe(true);

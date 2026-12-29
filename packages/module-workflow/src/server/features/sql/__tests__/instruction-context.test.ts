@@ -1,6 +1,6 @@
 import { getApp } from '@tachybase/plugin-workflow-test';
 
-import SQLInstruction, { assertSqlTenantBoundary } from '../SQLInstruction';
+import SQLInstruction from '../SQLInstruction';
 
 describe('workflow > instructions > sql > context', () => {
   let app;
@@ -32,7 +32,7 @@ describe('workflow > instructions > sql > context', () => {
       stack: ['node-a'],
     };
     const result = await instruction.run(
-      { id: 1, config: {} },
+      { id: 1, config: { sql: 'SELECT {{$tenantContext.currentTenantId}} AS value' } },
       {},
       {
         execution: { get: () => null },
@@ -40,7 +40,7 @@ describe('workflow > instructions > sql > context', () => {
         getRepositoryContext: () => repositoryContext,
         getParsedValue: (_value, _nodeId, scope) => {
           parsedScope = scope;
-          return 'SELECT 1 AS value';
+          return 1;
         },
       },
     );
@@ -56,17 +56,5 @@ describe('workflow > instructions > sql > context', () => {
     });
     expect(parsedScope.$tenantContext).toEqual(parsedScope.$repositoryContext.state);
     expect(result.result[0]).toEqual([{ value: 1 }]);
-  });
-
-  it('blocks tenant-aware SQL before executing the statement', () => {
-    expect(() => assertSqlTenantBoundary(app.db, 'SELECT * FROM tenant_records')).toThrow(/tenant-aware/);
-  });
-
-  it('allows configured shared collections in a mixed data source', () => {
-    expect(() => assertSqlTenantBoundary(app.db, 'SELECT * FROM shared_lookups')).not.toThrow();
-  });
-
-  it('fails closed for unconfigured tables', () => {
-    expect(() => assertSqlTenantBoundary(app.db, 'SELECT * FROM external_table')).toThrow(/unconfigured/);
   });
 });

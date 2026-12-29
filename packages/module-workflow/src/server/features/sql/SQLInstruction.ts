@@ -1,9 +1,6 @@
 import { FlowNodeModel, Instruction, JOB_STATUS, Processor } from '../..';
 import { checkSqlExecutionActor, checkSqlExecutionPermission } from '../../utils/sql-permission';
-import { verifySqlFunctions, verifySqlTables } from './physical-tables';
-import { assertSqlTenantBoundary } from './tenant-boundary';
-
-export { assertSqlTenantBoundary } from './tenant-boundary';
+import { prepareSqlTemplate } from './template';
 
 function pickTenantTemplateState(state: Record<string, any> = {}) {
   const {
@@ -41,21 +38,18 @@ function buildSqlTemplateRepositoryContext(repositoryContext: Record<string, any
 /**
  * SQL workflow instruction.
  *
- * Tenant isolation boundary:
- * - SQL is compiled to a parameterized, schema-qualified shared-table subset.
- * - Tenant/unknown tables, opaque expressions and indirect database behavior
- *   are rejected independently of role, tenant context and internal origin.
- * - Physical checks and execution share one transaction to pin object identity.
- * - Unlike Query/Select/Update/Destroy/Aggregate instructions which use the
- *   repository API and receive automatic tenant scoping, the SQL instruction
- *   operates at the raw database driver level.
+ * Trusted SQL authoring boundary:
+ * - Authorized authors configure database-native SQL, including views, reports
+ *   and writes. The driver receives that SQL without grammar restrictions or
+ *   implicit table, tenant-predicate, search-path or transaction rewriting.
+ * - SQL bypasses repository ACL and tenant filtering. Its authorized author is
+ *   responsible for the statement's data scope; executing an approved workflow
+ *   does not grant the trigger's caller permission to create or edit SQL.
  * - A tenant-safe subset of the restored repository context is exposed to SQL
  *   templates as `$repositoryContext` and `$tenantContext`, but this instruction
- *   does not infer or append tenant predicates. Unsupported SQL is rejected;
- *   accepted syntax is regenerated with bound literals and qualified tables.
- * - Tenant data must be accessed with repository-backed workflow instructions
- *   such as Query, Select, Update, or Aggregate. Shared collections remain
- *   available through SQL when their metadata identifies them as shared.
+ *   does not infer or append tenant predicates. Template data is passed through
+ *   Sequelize replacements, including legacy quoted-value placeholders, and
+ *   cannot provide SQL fragments, identifiers or executable quoted bodies.
  *
  * Permission boundary:
  * - Only users with the `pm.workflow.sql` snippet (or root/admin via `pm.*`)
@@ -79,63 +73,25 @@ export default class extends Instruction {
     }
     const repositoryContext = processor.getRepositoryContext();
     const templateRepositoryContext = buildSqlTemplateRepositoryContext(repositoryContext);
-    const sql = processor
-      .getParsedValue(node.config.sql || '', node.id, {
+    const prepared = prepareSqlTemplate(node.config.sql || '', db.sequelize.getDialect(), (value) =>
+      processor.getParsedValue(value, node.id, {
         $repositoryContext: templateRepositoryContext,
         $tenantContext: templateRepositoryContext.state,
-      })
-      .trim();
-    if (!sql) {
+      }),
+    );
+    if (!prepared.sql.trim()) {
       return {
         status: JOB_STATUS.RESOLVED,
       };
     }
-    const plan = assertSqlTenantBoundary(db, sql);
-    const execute = async (transaction) => {
-      let searchPath;
-      if (db.sequelize.getDialect() === 'postgres') {
-        const [rows] = await db.sequelize.query("SELECT pg_catalog.current_setting('search_path') AS path", {
-          transaction,
-        });
-        searchPath = rows[0].path;
-        await db.sequelize.query("SELECT pg_catalog.set_config('search_path', 'pg_catalog', true)", { transaction });
-      }
-      let failed = false;
-      let failure: unknown;
-      let result;
-      try {
-        await verifySqlTables(db, plan, transaction);
-        await checkSqlExecutionActor(processor);
-        await verifySqlFunctions(db, plan, transaction);
-        plan.assertCurrent();
-        // Check live snippets immediately before executing, including after awaits.
-        checkSqlExecutionPermission(processor);
-        result = await db.sequelize.query(plan.sql, { bind: plan.bind, transaction });
-      } catch (error) {
-        failed = true;
-        failure = error;
-      }
-      if (searchPath !== undefined) {
-        try {
-          await db.sequelize.query("SELECT pg_catalog.set_config('search_path', $1, true)", {
-            bind: [searchPath],
-            transaction,
-          });
-        } catch (error) {
-          // An SQL error may already have aborted the transaction. Preserve it;
-          // rollback restores LOCAL settings. JavaScript denials restore here.
-          if (!failed) {
-            failed = true;
-            failure = error;
-          }
-        }
-      }
-      if (failed) throw failure;
-      plan.assertCurrent();
-      return result;
-    };
+    await checkSqlExecutionActor(processor);
+    // Recheck live snippets after the asynchronous actor lookup.
+    checkSqlExecutionPermission(processor);
     const transaction = this.workflow.useDataSourceTransaction(node.config.dataSource || 'main', processor.transaction);
-    const result = transaction ? await execute(transaction) : await db.sequelize.transaction(execute);
+    const result = await db.sequelize.query(prepared.sql, {
+      ...(prepared.replacements ? { replacements: prepared.replacements } : {}),
+      transaction,
+    });
 
     return {
       result,

@@ -49,6 +49,18 @@ export function assertSqlNodePermission(ctx: Context, nodeType: string) {
   }
 }
 
+/** Apply the SQL authoring grant to nodes created through association payloads. */
+export function assertSqlNodeTreePermission(ctx: Context, value: any) {
+  if (Array.isArray(value)) {
+    value.forEach((node) => assertSqlNodeTreePermission(ctx, node));
+  } else if (value && typeof value === 'object') {
+    assertSqlNodePermission(ctx, value.type);
+    for (const association of ['nodes', 'branches', 'upstream', 'downstream']) {
+      assertSqlNodeTreePermission(ctx, value[association]);
+    }
+  }
+}
+
 /**
  * Handles the create resource action.
  */
@@ -57,7 +69,7 @@ export async function create(ctx: Context, next) {
   const repository = utils.getRepositoryFromParams(ctx) as MultipleRelationRepository;
   const { whitelist, blacklist, updateAssociationValues, values, associatedIndex: workflowId } = ctx.action.params;
 
-  assertSqlNodePermission(ctx, values?.type);
+  assertSqlNodeTreePermission(ctx, values);
 
   ctx.body = await db.sequelize.transaction(async (transaction) => {
     const workflow = (await repository.getSourceModel(transaction)) as WorkflowModel;
@@ -243,6 +255,8 @@ export async function update(ctx: Context, next) {
   const { db } = ctx;
   const repository = utils.getRepositoryFromParams(ctx);
   const { filterByTk, values, whitelist, blacklist, filter, updateAssociationValues } = ctx.action.params;
+
+  assertSqlNodeTreePermission(ctx, values);
 
   ctx.body = await db.sequelize.transaction(async (transaction) => {
     let nodeWithWorkflow: any;

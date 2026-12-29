@@ -472,6 +472,42 @@ describe('workflow > sql instruction permission boundary', () => {
     });
   });
 
+  describe('SQL authoring through workflow import and nested creation', () => {
+    it.each(['load', 'create'])('requires SQL permission for workflows:%s containing SQL nodes', async (action) => {
+      const user = await db.getRepository('users').findOne({ filter: { username: 'wf_editor' } });
+      const agent = app.agent().login(user);
+      const workflow = {
+        title: 'SQL import permission fixture',
+        type: 'collection',
+        config: { collection: 'posts', mode: 1 },
+        nodes: [{ id: 1, type: 'sql', config: { sql: 'SELECT 1' } }],
+      };
+      const response = await agent.resource('workflows')[action]({
+        values: action === 'load' ? { title: workflow.title, workflow } : workflow,
+      });
+      expect(response.status).toBe(403);
+      expect(response.body.errors[0].message).toMatch(/pm\.workflow\.sql/);
+      expect(await db.getRepository('flow_nodes').count({ filter: { type: 'sql' } })).toBe(0);
+    });
+
+    it.each(['load', 'create'])('allows a SQL author to configure SQL through workflows:%s', async (action) => {
+      const user = await db.getRepository('users').findOne({ filter: { username: 'wf_admin' } });
+      const agent = app.agent().login(user);
+      const workflow = {
+        title: 'Approved SQL fixture',
+        type: 'collection',
+        config: { collection: 'posts', mode: 1 },
+        nodes: [{ id: 1, type: 'sql', config: { sql: '-- approved native SQL\nSELECT 1' } }],
+      };
+      const response = await agent.resource('workflows')[action]({
+        values: action === 'load' ? { title: workflow.title, workflow } : workflow,
+      });
+      expect(response.status).toBe(200);
+      const nodes = await db.getRepository('flow_nodes').find({ filter: { workflowId: response.body.data.id } });
+      expect(nodes.map((node) => node.get('config').sql)).toEqual(['-- approved native SQL\nSELECT 1']);
+    });
+  });
+
   describe('root role access (unrestricted)', () => {
     it('should allow root role creating SQL nodes', async () => {
       const rootUser = await db.getRepository('users').findOne({

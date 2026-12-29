@@ -174,10 +174,12 @@ function snapshotScheduleContext(context) {
     ...context,
     state: {
       ...state,
-      currentTenant: state.currentTenant ? { ...state.currentTenant } : state.currentTenant,
+      currentTenant: state.currentTenant
+        ? { ...(state.currentTenant.toJSON?.() ?? state.currentTenant) }
+        : state.currentTenant,
       currentTenantDescendantIds: [...(state.currentTenantDescendantIds || [])],
       currentLegacyDataTenantIds: [...(state.currentLegacyDataTenantIds || [])],
-      currentUser: state.currentUser ? { ...state.currentUser } : state.currentUser,
+      currentUser: state.currentUser ? { ...(state.currentUser.toJSON?.() ?? state.currentUser) } : state.currentUser,
     },
   };
 }

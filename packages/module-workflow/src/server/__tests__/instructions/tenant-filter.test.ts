@@ -63,7 +63,7 @@ describe('workflow > instructions > tenant filter', () => {
     return workflow;
   }
 
-  async function triggerWorkflow(workflow) {
+  async function triggerWorkflow(workflow, options = {}) {
     await plugin.trigger(
       workflow,
       {
@@ -74,6 +74,7 @@ describe('workflow > instructions > tenant filter', () => {
         context: {
           state: tenantContext,
         },
+        ...options,
       },
     );
 
@@ -1547,26 +1548,52 @@ describe('workflow > instructions > tenant filter', () => {
     expect(tenantIds).toEqual(['tenant-a', 'tenant-b']);
   });
 
-  describe('sql instruction tenant isolation boundary', () => {
-    it('rejects SQL referencing a tenant-aware collection', async () => {
-      const workflow = await WorkflowModel.create({
-        enabled: true,
-        type: 'syncTrigger',
-      });
-
+  describe('sql instruction author-controlled tenant scope', () => {
+    it.each([
+      { scope: 'without an implicit tenant filter', filterByTenant: false, tenantIds: ['tenant-a', 'tenant-b'] },
+      {
+        scope: 'with an explicit tenant template filter',
+        filterByTenant: true,
+        tenantIds: ['tenant-a'],
+      },
+    ])('executes configured native SQL $scope', async ({ filterByTenant, tenantIds }) => {
       const tableName = TenantPostRepo.collection.model.tableName;
-      await workflow.createNode({
-        type: 'sql',
-        config: {
-          sql: `SELECT * FROM ${db.utils.quoteTable(tableName)}`,
-        },
+      const tenantIdColumn = db.sequelize.getQueryInterface().quoteIdentifier('tenantId');
+      const where = filterByTenant ? ` WHERE ${tenantIdColumn} = '{{$tenantContext.currentTenantId}}'` : '';
+      const workflow = await createWorkflowWithNode('sql', {
+        sql: `SELECT * FROM ${db.utils.quoteTable(tableName)}${where}`,
       });
 
       await createSameTitleTenantPosts();
       const job = await triggerWorkflow(workflow);
 
+      expect(job.status).toBe(JOB_STATUS.RESOLVED);
+      expect(job.result).toHaveLength(2);
+      expect(job.result[0].map((record) => record.tenantId).sort()).toEqual(tenantIds);
+      expect(job.result[0].every((record) => record.title === 'same-title')).toBe(true);
+    });
+
+    it('rejects SQL writes from a request without SQL permission', async () => {
+      const tableName = TenantPostRepo.collection.model.tableName;
+      const workflow = await createWorkflowWithNode('sql', {
+        sql: `UPDATE ${db.utils.quoteTable(tableName)} SET published = true`,
+      });
+      await createSameTitleTenantPosts();
+
+      const job = await triggerWorkflow(workflow, {
+        httpContext: {
+          app,
+          state: { ...tenantContext, currentRole: 'member' },
+        },
+      });
+
       expect(job.status).toBe(JOB_STATUS.ERROR);
-      expect(job.result.message).toContain('tenant-aware collection');
+      expect(job.result.message).toContain('pm.workflow.sql');
+      const posts = await TenantPostRepo.find({ sort: ['tenantId'] });
+      expect(posts.map((post) => ({ tenantId: post.tenantId, published: post.published }))).toEqual([
+        { tenantId: 'tenant-a', published: false },
+        { tenantId: 'tenant-b', published: false },
+      ]);
     });
   });
 });

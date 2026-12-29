@@ -34,7 +34,7 @@ export class ScriptInstruction extends Instruction {
     let actualCode = code;
     if (codeSource === 'remote' && codeUrl && codeType) {
       try {
-        const app = processor.options?.plugin?.app ?? this.workflow?.app;
+        const app = this.workflow?.app ?? processor.options?.plugin?.app;
         // 获取 workflow 模块的 RemoteCodeFetcher 服务
         const remoteCodeFetcher = getRemoteCodeFetcher(app);
 
@@ -157,7 +157,7 @@ export class ScriptInstruction extends Instruction {
           }
         }
       } catch (error) {
-        const app = processor.options?.plugin?.app ?? this.workflow?.app;
+        const app = this.workflow?.app ?? processor.options?.plugin?.app;
         app?.logger?.error('Failed to fetch remote code for script node', {
           error: error instanceof Error ? error.message : String(error),
           nodeId: node.id,
@@ -292,7 +292,7 @@ async function convertByJsCode(code, data) {
 
 async function convertByTsCode(code, data, processor: Processor, workflow?: any) {
   const options = processor.options;
-  const app = processor.options?.plugin?.app ?? workflow?.app;
+  const app = workflow?.app ?? processor.options?.plugin?.app;
 
   const compiledCode = transform(code, {
     sourceType: 'module',
@@ -377,20 +377,18 @@ async function convertByTsCode(code, data, processor: Processor, workflow?: any)
   const fallback = { db, tego: { db } };
   const httpContext = options.httpContext ?? fallback;
   const scriptOptions = { ...options };
-  // Processor options contain the workflow plugin, whose app reference exposes
-  // the unrestricted application database. Keep the event/request options,
-  // but never pass that internal capability into user code.
-  delete scriptOptions.plugin;
-  delete scriptOptions.app;
+  const withDatabase = (source, properties) =>
+    new Proxy(source, {
+      get(target, key, receiver) {
+        return Object.hasOwn(properties, key) ? properties[key] : Reflect.get(target, key, receiver);
+      },
+    });
   Object.assign(scriptOptions, {
     db,
     context: options.context ?? httpContext,
     httpContext:
       httpContext.tego?.db && httpContext.tego.db !== db
-        ? Object.create(httpContext, {
-            db: { value: db },
-            tego: { value: Object.create(httpContext.tego, { db: { value: db } }) },
-          })
+        ? withDatabase(httpContext, { db, tego: withDatabase(httpContext.tego, { db }) })
         : httpContext,
   });
   return func(data || {}, scriptOptions);

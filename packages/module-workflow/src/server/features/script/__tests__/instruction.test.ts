@@ -106,7 +106,7 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
   });
 
   it('passes the original request and database event options to TypeScript scripts', async () => {
-    const instruction = new ScriptInstruction({} as any);
+    const instruction = new ScriptInstruction({ name: 'workflow' } as any);
     const httpContext = Object.assign(Object.create({ get: () => 'test-request' }), {
       action: { resourceName: 'roles', actionName: 'check', params: {} },
       body: { allowMenuItemIds: ['public', 'internal'] },
@@ -119,6 +119,7 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
       dbModel: { id: 42 },
       dbOptions: { values: { label: 'changed' } },
       customOption: 'extension',
+      app: { extension: 'app-extension' },
     };
     const result = await instruction.run(
       {
@@ -130,7 +131,8 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
             ctx.body.allowMenuItemIds = ctx.body.allowMenuItemIds.filter(id => id !== 'internal');
             options.customOption = 'updated';
             return [ctx.action.resourceName, ctx.get('X-Request-Id'), context.source,
-              transaction.id, dbModel.id, dbOptions.values.label, customOption];
+              transaction.id, dbModel.id, dbOptions.values.label, customOption,
+              options.plugin.name, options.app.extension];
           }`,
         },
       } as any,
@@ -139,7 +141,17 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
     );
 
     expect(result).toEqual({
-      result: ['roles', 'test-request', 'event', 'transaction', 42, 'changed', 'extension'],
+      result: [
+        'roles',
+        'test-request',
+        'event',
+        'transaction',
+        42,
+        'changed',
+        'extension',
+        'workflow',
+        'app-extension',
+      ],
       status: JOB_STATUS.RESOLVED,
     });
     expect(httpContext.body.allowMenuItemIds).toEqual(['public']);
@@ -181,6 +193,54 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
     });
     expect(tenantDb.getRepository).toHaveBeenCalledWith('users');
     expect(applicationDb.getRepository).not.toHaveBeenCalled();
+  });
+
+  it('writes HTTP responses back when the event supplies a different database', async () => {
+    const db = {};
+    const instruction = new ScriptInstruction({ app: { db, modules: {} } } as any);
+    const context = { db, source: 'database-event' };
+    const httpContext = Object.assign(
+      Object.create({
+        getRequestTag() {
+          return this.requestTag;
+        },
+      }),
+      {
+        tego: Object.assign(
+          Object.create({
+            getDatabase() {
+              return this.db;
+            },
+          }),
+          { db: {} },
+        ),
+        requestTag: 'request-extension',
+        status: 200,
+        body: { pending: true },
+      },
+    );
+    const result = await instruction.run(
+      {
+        id: 1,
+        config: {
+          type: 'ts',
+          code: `export default async (_data, { context, httpContext: ctx }) => {
+            ctx.status = 202;
+            ctx.body = { accepted: true };
+            return [context.source, ctx.getRequestTag(), ctx.tego.getDatabase() === ctx.db];
+          }`,
+        },
+      } as any,
+      undefined,
+      { options: { plugin: instruction.workflow, context, httpContext } } as any,
+    );
+
+    expect(result).toEqual({
+      result: ['database-event', 'request-extension', true],
+      status: JOB_STATUS.RESOLVED,
+    });
+    expect(httpContext.status).toBe(202);
+    expect(httpContext.body).toEqual({ accepted: true });
   });
 
   it('preserves undefined sources so scripts can distinguish missing paths', async () => {

@@ -1,24 +1,15 @@
-import { Op, type ACL } from '@tego/server';
+import { Op } from '@tego/server';
 
 import { TENANT_ENABLED_MODES } from '../constants';
 import { translateTenantError } from '../locale';
 import { applyTenantFilterToContext } from './tenant-filter';
+import { createWorkflowContextOptions } from './workflow-context-view';
 import { createWorkflowScriptQueries } from './workflow-script-queries';
 
 const installed = Symbol('workflow-database-context');
 // Symbol.for keeps the optional script bridge independent of package installation paths.
 // 使用全局符号避免可选脚本桥接依赖工作区或发布安装路径。
 const WORKFLOW_SCRIPT_MODULE_RESOLVER = Symbol.for('@tachybase/module-workflow.script-module-resolver');
-
-function freezeDeep<T>(value: T, seen = new WeakSet<object>()): T {
-  if (!value || typeof value !== 'object' || seen.has(value)) return value;
-  seen.add(value);
-  for (const key of Reflect.ownKeys(value)) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (descriptor && Object.hasOwn(descriptor, 'value')) freezeDeep(descriptor.value, seen);
-  }
-  return Object.freeze(value);
-}
 
 /** Bind code-node repository writes and native bulk inserts to saved identity; not an ACL executor. */
 export function registerWorkflowDatabaseContext(app: any) {
@@ -384,71 +375,20 @@ export function registerWorkflowDatabaseContext(app: any) {
         const originalOptions = processor.options;
         const rawDb = originalOptions.httpContext?.db || originalOptions.context?.db || app.db;
         const db = bindDatabase(rawDb);
-        const requestContext = originalOptions.httpContext || originalOptions.context || Object.create(null);
-        const acl: ACL = requestContext.tego?.acl ?? app.acl;
-        // Preserve native ACL decisions and filters without exposing the mutable permission registry.
-        // 保留原生 ACL 决策与过滤条件，不向脚本暴露可修改的权限注册表。
-        const bindAcl = (sourceAcl: ACL) =>
-          Object.freeze({
-            can: (options: Parameters<ACL['can']>[0]) => {
-              assertCurrent();
-              return cloneScriptResult(sourceAcl.can(options));
-            },
-          });
-        const scriptAcl = bindAcl(acl);
-        const dataSources = requestContext.tego?.dataSourceManager?.dataSources ?? app.dataSourceManager?.dataSources;
-        const collectionManager = Object.freeze({
+        const boundOptions = createWorkflowContextOptions(originalOptions, {
+          app,
           db,
-          getCollection: db.getCollection,
-          getRepository: db.getRepository,
+          rawDb,
+          state: context.state,
+          identity: { ...tenant, ...auth },
+          currentUserId: auth.currentUserId,
+          assertCurrent,
+          cloneResult: cloneScriptResult,
         });
-        const scriptDataSources = Object.freeze({
-          has: (key: string) => {
-            assertCurrent();
-            return dataSources?.has(key) ?? false;
-          },
-          get: (key: string) => {
-            assertCurrent();
-            const source = dataSources?.get(key);
-            if (!source) return undefined;
-            const manager = source.collectionManager;
-            const current =
-              (manager === rawDb || manager?.db === rawDb) &&
-              (!requestContext.dataSource || requestContext.dataSource === source);
-            // Registry discovery is not authorization to query another data source.
-            // 查询注册表不代表获得其他数据源的数据库访问权限。
-            return Object.freeze({
-              name: source.name,
-              ...(current ? { collectionManager, acl: source.acl === acl ? scriptAcl : bindAcl(source.acl) } : {}),
-            });
-          },
-        });
-        safeContext = Object.create(requestContext);
-        Object.defineProperties(safeContext, {
-          db: { enumerable: true, configurable: false, value: db },
-          // Request extensions can attach ORM rows with non-cloneable association metadata.
-          // 请求扩展可能附带包含不可克隆关联元数据的 ORM 记录；脚本只接收其数据副本。
-          state: { enumerable: true, configurable: false, value: freezeDeep(cloneScriptResult(context.state)) },
-          tego: {
-            enumerable: true,
-            configurable: false,
-            value: Object.freeze({
-              db,
-              acl: scriptAcl,
-              dataSourceManager: Object.freeze({ dataSources: scriptDataSources }),
-            }),
-          },
-          plugin: { enumerable: false, configurable: false, value: undefined },
-          app: { enumerable: false, configurable: false, value: undefined },
-        });
+        safeContext = boundOptions.httpContext;
         scriptQueries = createWorkflowScriptQueries(rawDb, safeContext, assertCurrent, assertActor);
         const boundProcessor = Object.create(processor);
-        boundProcessor.options = {
-          ...originalOptions,
-          db,
-          context: safeContext,
-          httpContext: safeContext,
-        };
+        boundProcessor.options = boundOptions;
         Object.defineProperty(boundProcessor.options, WORKFLOW_SCRIPT_MODULE_RESOLVER, {
           value: scriptQueries.resolveModule,
         });

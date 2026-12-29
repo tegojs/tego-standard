@@ -1,3 +1,5 @@
+import { IncomingMessage, ServerResponse } from 'node:http';
+import { Socket } from 'node:net';
 import { Database, SequelizeDataSource } from '@tego/server';
 
 import { CustomActionTrigger } from '../../../../module-event-source/src/server/trigger/CustomctionTrigger';
@@ -98,7 +100,7 @@ describe('workflow script ACL context', () => {
       config: {
         type: 'ts',
         code: `import { applyTenantFilterToContext } from '@tachybase/module-tenant';
-          export default async (_data, { httpContext: ctx }) => { ${code} }`,
+          export default async (_data, scriptOptions) => { const { httpContext: ctx } = scriptOptions; ${code} }`,
       },
     });
     return flow;
@@ -125,6 +127,125 @@ describe('workflow script ACL context', () => {
     const [job] = await execution.getJobs();
     return { response, job };
   }
+
+  async function runWithContext(code: string, instruction: string, options: Record<string, unknown>) {
+    const flow = await createFlow(code, instruction);
+    await plugin.trigger(flow, {}, options);
+    await waitForWorkflowIdle(app);
+    const [execution] = await flow.getExecutions();
+    const [job] = await execution.getJobs();
+    return job;
+  }
+
+  it.each(['data-mapping', 'script'])('preserves application extensions and their receivers in %s', async (type) => {
+    const tego = Object.assign(
+      Object.create({
+        describeRequest() {
+          return { label: `${this.requestExtension.prefix}:complete`, db: this.db };
+        },
+      }),
+      { db: app.db, requestExtension: { prefix: 'custom-service' } },
+    );
+    const state = { currentTenantId: 'A', currentUser: { id: user.id, nickname: 'request-user' }, currentRole: role };
+    const job = await runWithContext(
+      `const description = ctx.tego.describeRequest();
+      return [description.label, description.db === ctx.db, ctx.state.currentUser.nickname,
+        scriptOptions.plugin.name, scriptOptions.plugin.app.db === scriptOptions.db,
+        scriptOptions.plugin.db === scriptOptions.db,
+        ctx.plugin === undefined, scriptOptions.context.state === ctx.state];`,
+      type,
+      { context: { state }, httpContext: { db: app.db, tego, state } },
+    );
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toEqual(['custom-service:complete', true, 'request-user', 'workflow', true, true, true, true]);
+  });
+
+  it.each(['data-mapping', 'script'])('preserves request state event methods and updates in %s', async (type) => {
+    const requestEvent = {
+      labels: ['requested'],
+      append(label: string) {
+        this.labels.push(label);
+        return this.labels.join(':');
+      },
+    };
+    const state = {
+      currentTenantId: 'A',
+      currentUser: { id: user.id },
+      currentRole: role,
+      requestEvent,
+      requestPhase: 'requested',
+    };
+    const job = await runWithContext(
+      `ctx.state.requestPhase = 'processed'; return ctx.state.requestEvent.append('processed');`,
+      type,
+      { context: { state }, httpContext: { db: app.db, state } },
+    );
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toBe('requested:processed');
+    expect(requestEvent.labels).toEqual(['requested', 'processed']);
+    expect(state.requestPhase).toBe('processed');
+  });
+
+  it.each(['data-mapping', 'script'])(
+    'preserves separate event and HTTP contexts with response updates in %s',
+    async (type) => {
+      const state = { currentTenantId: 'A', currentUser: { id: user.id }, currentRole: role };
+      const context = {
+        db: app.db,
+        state: { ...state, eventOnly: 'event-private', currentUser: { id: user.id, nickname: 'event-user' } },
+        source: 'database-event',
+      };
+      const request = new IncomingMessage(new Socket());
+      request.method = 'GET';
+      request.url = '/workflow?initial=yes';
+      const httpContext = Object.assign(app['_koa'].createContext(request, new ServerResponse(request)), {
+        db: app.db,
+        state: { ...state, requestOnly: 'request-private', currentUser: { id: user.id, nickname: 'request-user' } },
+        source: 'http-request',
+        status: 200,
+        body: { pending: true },
+      });
+      const job = await runWithContext(
+        `ctx.status = 202;
+      ctx.body = { accepted: true };
+      const directResponse = [ctx.status, ctx.body.accepted];
+      ctx.response.status = 207;
+      ctx.response.body = { acceptedByResponse: true };
+      ctx.request.query = { request: 'replaced' };
+      ctx.query = { ...ctx.query, context: 'replaced' };
+      ctx.query.incremental = 'updated';
+      return [scriptOptions.context.source, ctx.source, scriptOptions.context === ctx,
+        scriptOptions.context.state.eventOnly, ctx.state.requestOnly,
+        scriptOptions.context.state.requestOnly === undefined, ctx.state.eventOnly === undefined,
+        scriptOptions.context.state.currentUser.nickname, ctx.state.currentUser.nickname,
+        directResponse, ctx.response.ctx === ctx, ctx.request.ctx === ctx];`,
+        type,
+        { context, httpContext },
+      );
+
+      expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+      expect(job.result).toEqual([
+        'database-event',
+        'http-request',
+        false,
+        'event-private',
+        'request-private',
+        true,
+        true,
+        'event-user',
+        'request-user',
+        [202, true],
+        true,
+        true,
+      ]);
+      expect(httpContext.status).toBe(207);
+      expect(httpContext.body).toEqual({ acceptedByResponse: true });
+      expect(httpContext.query).toEqual({ request: 'replaced', context: 'replaced', incremental: 'updated' });
+      request.destroy();
+    },
+  );
 
   it.each(['data-mapping', 'script'])('retains ACL and tenant filters in a custom %s summary action', async (type) => {
     const { response, job } = await group(
@@ -201,10 +322,11 @@ describe('workflow script ACL context', () => {
     expect(job.result).toEqual(permission);
   });
 
-  it('finds the main data source with scoped collection reads and no raw services', async () => {
+  it('finds the main data source with scoped collection reads and resource services', async () => {
     const { response } = await group(`
       const sources = ctx.tego.dataSourceManager.dataSources;
       const source = sources.get('main');
+      const workflowPlugin = ctx.tego.pm.get('workflow');
       const rows = await source.collectionManager.getCollection('${collectionName}').repository.find({
         filter: { status: 'visible' }, sort: ['id'], context: ctx,
       });
@@ -213,8 +335,12 @@ describe('workflow script ACL context', () => {
         exists: sources.has('main'),
         labels: rows.map(row => row.toJSON().label),
         databaseBound: source.collectionManager.db === ctx.db,
+        pluginBound: workflowPlugin === scriptOptions.plugin && workflowPlugin.app.db === ctx.db
+          && workflowPlugin.db === ctx.db,
         registryMutationHidden: sources.set === undefined && sources.delete === undefined,
-        servicesHidden: source.resourceManager === undefined && source.options === undefined
+        resourceServices: Boolean(source.resourceManager) && ctx.tego.resourcer === source.resourceManager,
+        servicesHidden: source.resourceManager.db === undefined && source.resourceManager.app === undefined
+          && source.options === undefined
           && source.collectionManager.options === undefined && source.acl.define === undefined,
       };
     `);
@@ -225,7 +351,9 @@ describe('workflow script ACL context', () => {
       exists: true,
       labels: ['visible summary row', 'request excluded row'],
       databaseBound: true,
+      pluginBound: true,
       registryMutationHidden: true,
+      resourceServices: true,
       servicesHidden: true,
     });
   });

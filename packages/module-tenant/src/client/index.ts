@@ -13,10 +13,10 @@ const TENANT_CAPABLE_TEMPLATES = ['general', 'expression', 'tree', 'view'];
 
 const SQL_COLLECTION_TENANT_WARNING_KEY =
   '⚠ Tenant isolation warning: SQL collections do not support tenant isolation. The SQL statement is executed as-is with no automatic tenantId filtering. If tenant-scoped data access is needed, manually include tenantId conditions in your SQL, or use a general collection with proper tenancy configuration.';
-const VIEW_COLLECTION_TENANT_WARNING_KEY =
-  'Tenant-scoped views must expose a real tenantId column. Unconfigured views and raw database-view queries are blocked while tenant isolation is enabled.';
+const VIEW_COLLECTION_TENANT_WARNING = tval(
+  'Views without a tenant mode use existing access rules. Tenant-scoped views must expose a real tenantId column. Raw view queries are blocked when tenant isolation is enabled.',
+);
 const SQL_COLLECTION_TENANT_WARNING = `{{t("${SQL_COLLECTION_TENANT_WARNING_KEY}")}}`;
-const VIEW_COLLECTION_TENANT_WARNING = `{{t("${VIEW_COLLECTION_TENANT_WARNING_KEY}")}}`;
 const WORKFLOW_SQL_TENANT_WARNING = '{{t("SQL_NODE_TENANT_ISOLATION_WARNING", { ns: "workflow" })}}';
 
 function ensureConfigurableProperties(template: any) {

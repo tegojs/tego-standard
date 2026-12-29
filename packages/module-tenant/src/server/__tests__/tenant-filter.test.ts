@@ -616,7 +616,7 @@ describe('applyTenantFilter', () => {
     expect(ctx.body.data.target).toBeNull();
   });
 
-  it('rejects an association to a view without an explicit tenant visibility setting', () => {
+  it('preserves existing association filters for a view without a tenant mode', () => {
     const target = {
       isView: () => true,
       options: {},
@@ -633,21 +633,15 @@ describe('applyTenantFilter', () => {
         },
       },
     };
-    const context = {
-      throw(status: number, message: string): never {
-        throw Object.assign(new Error(message), { status });
-      },
-      t: (message: string) => message,
+    const options = {
+      appends: ['report'],
+      include: [{ association: 'report', where: { published: true } }],
     };
 
-    expect(() =>
-      applyTenantAssociationFilters(
-        { appends: ['report'] },
-        collection as any,
-        { currentTenantId: 'tenant-a' } as any,
-        context as any,
-      ),
-    ).toThrow(/no tenant visibility setting/i);
+    expect(applyTenantAssociationFilters(options, collection as any, { currentTenantId: 'tenant-a' })).toEqual({
+      appends: ['report'],
+      include: [{ association: 'report', where: { published: true } }],
+    });
   });
 
   it('filters a tenant-scoped view association by its physical tenantId column', () => {

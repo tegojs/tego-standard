@@ -213,6 +213,7 @@
   "View records": "查看记录",
   "View rule history": "查看规则历史",
   "View saved rules": "查看已保存规则",
+  "Views without a tenant mode use existing access rules. Tenant-scoped views must expose a real tenantId column. Raw view queries are blocked when tenant isolation is enabled.": "未设置租户模式的视图沿用现有访问规则。启用租户隔离的视图必须输出真实的 tenantId 列。启用租户隔离后，不能直接查询原始数据库视图。",
   "Visibility rules": "可见性规则",
   "Visibility rules never grant editing or deletion.": "可见性规则仅开放读取，不授予修改或删除权限。",
   "Visible only to current tenant": "仅当前租户可见",

@@ -213,6 +213,7 @@
   "View records": "View records",
   "View rule history": "View rule history",
   "View saved rules": "View saved rules",
+  "Views without a tenant mode use existing access rules. Tenant-scoped views must expose a real tenantId column. Raw view queries are blocked when tenant isolation is enabled.": "Views without a tenant mode use existing access rules. Tenant-scoped views must expose a real tenantId column. Raw view queries are blocked when tenant isolation is enabled.",
   "Visibility rules": "Visibility rules",
   "Visibility rules never grant editing or deletion.": "Visibility rules never grant editing or deletion.",
   "Visible only to current tenant": "Visible only to current tenant",

@@ -10,12 +10,12 @@ function rejectViewConfiguration(ctx: any, error: 'viewTenantModeRequired' | 'vi
   throw Object.assign(new Error(message), { status: 403 });
 }
 
-/** Require an explicit row-ownership contract before a database view can be read. */
+/** Legacy views without a tenant mode keep their existing access rules. */
 export function assertTenantViewConfiguration(ctx: any, collection: any) {
   if (!collection?.isView?.()) return;
 
   const tenancy = collection.options?.tenancy;
-  if (tenancy === 'shared') return;
+  if (tenancy == null || tenancy === '' || tenancy === 'shared') return;
   if (!TENANT_ENABLED_MODES.includes(tenancy)) {
     rejectViewConfiguration(ctx, 'viewTenantModeRequired');
   }

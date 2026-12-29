@@ -2041,6 +2041,30 @@ describe('tenant resource guard', () => {
     expect(targetResponse.body.data).toBeNull();
   });
 
+  it('lists a registered view without a tenant mode under the existing role filter', async () => {
+    app = await createTenantApp({ database: { dialect: 'sqlite', tablePrefix: '' } });
+    const viewName = 'tenant_legacy_report';
+    const roleName = 'tenant-report-reader';
+    await app.db.getRepository('roles').create({ values: { name: roleName } });
+    app.acl.define({ role: roleName }).grantAction(`${viewName}:view`, { filter: { id: 1 } });
+    const user = await app.db.getRepository('users').create({
+      values: { username: 'tenant_report_reader', roles: [roleName] },
+    });
+
+    await app.db.sequelize.query(`CREATE VIEW ${viewName} AS SELECT 1 AS id UNION ALL SELECT 2 AS id`);
+    try {
+      await app.db.getRepository('collections').create({
+        values: { name: viewName, view: true, fields: [{ type: 'integer', name: 'id', primaryKey: true }] },
+        context: {},
+      });
+      const response = await app.agent().login(user).resource(viewName).list({ paginate: false });
+      expect(response.status).toBe(200);
+      expect(response.body.data).toEqual([{ id: 1 }]);
+    } finally {
+      await app.db.sequelize.query(`DROP VIEW IF EXISTS ${viewName}`);
+    }
+  });
+
   it('blocks unscoped raw SQL and database-view queries while tenant isolation is enabled', async () => {
     app = await createTenantApp();
     const user = await app.db.getRepository('users').create({

@@ -21,12 +21,15 @@ function view(options: Record<string, unknown>, fields: Record<string, unknown> 
 }
 
 describe('tenant database view contract', () => {
-  it('requires an explicit visibility setting', () => {
-    expect(() => assertTenantViewConfiguration(context(), view({}))).toThrow(/no tenant visibility setting/i);
-  });
+  it.each([{}, { tenancy: null }, { tenancy: '' }, { tenancy: 'shared' }])(
+    'does not require a tenantId output for a legacy or shared view: %j',
+    (options) => {
+      expect(() => assertTenantViewConfiguration(context(), view(options))).not.toThrow();
+    },
+  );
 
-  it('allows only an explicitly shared view without a tenantId output', () => {
-    expect(() => assertTenantViewConfiguration(context(), view({ tenancy: 'shared' }))).not.toThrow();
+  it('rejects an invalid explicit tenant mode', () => {
+    expect(() => assertTenantViewConfiguration(context(), view({ tenancy: 'invalid' }))).toThrow();
   });
 
   it('requires a physical tenantId output for tenant-scoped views', () => {

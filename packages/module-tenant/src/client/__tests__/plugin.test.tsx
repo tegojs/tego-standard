@@ -1007,7 +1007,7 @@ describe('PluginTenantClient', () => {
       'SQL collections do not support tenant isolation',
     );
     expect(ctm.getCollectionTemplate('view').configurableProperties.databaseView.description).toContain(
-      'Tenant-scoped views must expose a real tenantId column. Unconfigured views and raw database-view queries are blocked while tenant isolation is enabled.',
+      'Views without a tenant mode use existing access rules.',
     );
   });
 

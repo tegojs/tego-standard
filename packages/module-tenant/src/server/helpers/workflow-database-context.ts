@@ -1,4 +1,4 @@
-import { Op } from '@tego/server';
+import { Op, type ACL } from '@tego/server';
 
 import { TENANT_ENABLED_MODES } from '../constants';
 import { translateTenantError } from '../locale';
@@ -385,13 +385,59 @@ export function registerWorkflowDatabaseContext(app: any) {
         const rawDb = originalOptions.httpContext?.db || originalOptions.context?.db || app.db;
         const db = bindDatabase(rawDb);
         const requestContext = originalOptions.httpContext || originalOptions.context || Object.create(null);
+        const acl: ACL = requestContext.tego?.acl ?? app.acl;
+        // Preserve native ACL decisions and filters without exposing the mutable permission registry.
+        // 保留原生 ACL 决策与过滤条件，不向脚本暴露可修改的权限注册表。
+        const bindAcl = (sourceAcl: ACL) =>
+          Object.freeze({
+            can: (options: Parameters<ACL['can']>[0]) => {
+              assertCurrent();
+              return cloneScriptResult(sourceAcl.can(options));
+            },
+          });
+        const scriptAcl = bindAcl(acl);
+        const dataSources = requestContext.tego?.dataSourceManager?.dataSources ?? app.dataSourceManager?.dataSources;
+        const collectionManager = Object.freeze({
+          db,
+          getCollection: db.getCollection,
+          getRepository: db.getRepository,
+        });
+        const scriptDataSources = Object.freeze({
+          has: (key: string) => {
+            assertCurrent();
+            return dataSources?.has(key) ?? false;
+          },
+          get: (key: string) => {
+            assertCurrent();
+            const source = dataSources?.get(key);
+            if (!source) return undefined;
+            const manager = source.collectionManager;
+            const current =
+              (manager === rawDb || manager?.db === rawDb) &&
+              (!requestContext.dataSource || requestContext.dataSource === source);
+            // Registry discovery is not authorization to query another data source.
+            // 查询注册表不代表获得其他数据源的数据库访问权限。
+            return Object.freeze({
+              name: source.name,
+              ...(current ? { collectionManager, acl: source.acl === acl ? scriptAcl : bindAcl(source.acl) } : {}),
+            });
+          },
+        });
         safeContext = Object.create(requestContext);
         Object.defineProperties(safeContext, {
           db: { enumerable: true, configurable: false, value: db },
           // Request extensions can attach ORM rows with non-cloneable association metadata.
           // 请求扩展可能附带包含不可克隆关联元数据的 ORM 记录；脚本只接收其数据副本。
           state: { enumerable: true, configurable: false, value: freezeDeep(cloneScriptResult(context.state)) },
-          tego: { enumerable: true, configurable: false, value: Object.freeze({ db }) },
+          tego: {
+            enumerable: true,
+            configurable: false,
+            value: Object.freeze({
+              db,
+              acl: scriptAcl,
+              dataSourceManager: Object.freeze({ dataSources: scriptDataSources }),
+            }),
+          },
           plugin: { enumerable: false, configurable: false, value: undefined },
           app: { enumerable: false, configurable: false, value: undefined },
         });

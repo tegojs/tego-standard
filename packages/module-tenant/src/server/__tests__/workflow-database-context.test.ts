@@ -1,7 +1,10 @@
 import { ResourceEventTrigger } from '../../../../module-event-source/src/server/trigger/ResourceEventTrigger';
+import printStyles from '../../../../module-hera/src/server/collections/printStyles';
 import WorkflowPlugin, { EXECUTION_STATUS, JOB_STATUS } from '../../../../module-workflow/src/server';
 import { waitForWorkflowIdle } from '../../../../module-workflow/src/server/__tests__/utils';
+import type { ExecutionModel } from '../../../../module-workflow/src/server/types';
 import PluginDepartmentServer from '../../../../plugin-department/src/server/plugin';
+import SequenceFieldPlugin from '../../../../plugin-field-sequence/src/server';
 import workflowTestTriggers from '../../../../plugin-workflow-test/src/server/triggers';
 import { createTenantApp } from './utils';
 
@@ -17,6 +20,10 @@ describe('workflow code database write context', () => {
     app = await createTenantApp({
       database: { dialect: 'sqlite', storage: ':memory:' },
       extraPlugins: [
+        [
+          SequenceFieldPlugin,
+          { name: 'sequence-field', packageName: '@tachybase/plugin-field-sequence', workspaceSource: true },
+        ],
         [
           PluginDepartmentServer,
           { name: 'department', packageName: '@tachybase/plugin-department', workspaceSource: true },
@@ -63,6 +70,7 @@ describe('workflow code database write context', () => {
       },
     });
     app.db.getCollection(name).setField('items', { type: 'hasMany', target: itemsName, foreignKey: 'parentId' });
+    app.db.collection(printStyles);
     await app.db.sync();
   });
   afterEach(async () => {
@@ -108,6 +116,124 @@ describe('workflow code database write context', () => {
     const [job] = await execution.getJobs();
     return { execution, job };
   }
+
+  it('preserves persisted sequence options on appended collection fields', async () => {
+    await app.db.getRepository('collections').create({
+      context: {},
+      values: {
+        name: 'workflowNumberedRows',
+        fields: [
+          {
+            name: 'number',
+            type: 'sequence',
+            patterns: [{ type: 'integer', options: { key: 42, start: 1, digits: 3 } }],
+          },
+        ],
+      },
+    });
+    const { job } = await execute(`
+      const record = await ctx.db.getRepository('collections').findOne({
+        filter: { name: 'workflowNumberedRows' }, appends: ['fields'],
+      });
+      const numberField = record.fields.find(field => field.name === 'number');
+      return {
+        key: numberField.options.patterns[0].options.key,
+        patterns: numberField.options.patterns,
+        databaseHidden: numberField.db === undefined && numberField.constructor?.database === undefined,
+        metadataHidden: numberField._options === undefined,
+      };
+    `);
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toEqual({
+      key: 42,
+      patterns: [{ type: 'integer', options: { key: 42, start: 1, digits: 3 } }],
+      databaseHidden: true,
+      metadataHidden: true,
+    });
+  });
+
+  it('loads a real print style by id through the workflow repository', async () => {
+    const style = await app.db.getRepository('printStyles').create({
+      values: {
+        name: 'Workflow print style',
+        margin: { top: 12 },
+        size: 'A4',
+        fontSize: '12',
+        orientation: 'portrait',
+        column: '1',
+        comment: '',
+      },
+    });
+    const { job } = await execute(`
+      const repository = ctx.db.getRepository('printStyles');
+      const style = await repository.findById(${style.id});
+      const absent = await repository.findById(undefined);
+      const empty = await repository.findById(null);
+      let fallback = absent;
+      if (!fallback) fallback = (await repository.find())[0];
+      style.title = 'Selected company';
+      fallback.title = 'Fallback company';
+      return { name: style.name, margin: style.get('margin'), size: style.toJSON().size, absent, empty,
+        title: style.title, fallbackName: fallback.name, fallbackTitle: fallback.title,
+        jsonTitles: [style.toJSON().title, fallback.toJSON().title], styles: [style, fallback],
+        databaseHidden: style.db === undefined && style.constructor?.database === undefined };
+    `);
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toEqual({
+      name: 'Workflow print style',
+      margin: { top: 12 },
+      size: 'A4',
+      absent: null,
+      empty: null,
+      title: 'Selected company',
+      fallbackName: 'Workflow print style',
+      fallbackTitle: 'Fallback company',
+      jsonTitles: ['Selected company', 'Fallback company'],
+      styles: [
+        expect.objectContaining({ name: 'Workflow print style', title: 'Selected company' }),
+        expect.objectContaining({ name: 'Workflow print style', title: 'Fallback company' }),
+      ],
+      databaseHidden: true,
+    });
+    const persisted = await app.db.getRepository('printStyles').findById(style.id);
+    expect(persisted.get('name')).toBe('Workflow print style');
+    expect(persisted.get('title')).toBeUndefined();
+  });
+
+  it('keeps findById on the saved tenant scope and the requested primary key', async () => {
+    const [owned, foreign] = await app.db.getCollection(name).model.bulkCreate(
+      [
+        { label: 'owned by id', tenantId: 'A' },
+        { label: 'foreign by id', tenantId: 'B' },
+      ],
+      { hooks: false },
+    );
+    const { job } = await execute(`
+      const repository = ctx.db.getRepository('${name}');
+      const owned = await repository.findById(${owned.id}, { fields: ['label'] });
+      const foreign = await repository.findById(${foreign.id}, {
+        hooks: false,
+        context: { state: { currentTenantId: 'B', currentTenant: { id: 'B' } } },
+      });
+      const redirected = await repository.findById(${foreign.id}, { filterByTk: ${owned.id} });
+      const filtered = await repository.findById(${owned.id}, { filter: { label: 'absent' } });
+      return { label: owned.label, idHidden: owned.id === undefined, foreign, redirected, filtered };
+    `);
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toEqual({
+      label: 'owned by id',
+      idHidden: true,
+      foreign: null,
+      redirected: null,
+      filtered: null,
+    });
+    const missing = await execute(`return ctx.db.getRepository('${name}').findById(${owned.id});`, { tenantId: null });
+    expect(missing.job.status).toBe(JOB_STATUS.ERROR);
+    expect(missing.job.result).toMatch(/tenant/i);
+  });
 
   it('lets an afterResource script filter the live roles:check response using scoped model reads', async () => {
     const role = 'workflow-role-reader';
@@ -162,11 +288,11 @@ describe('workflow code database write context', () => {
     expect(login.status).toBe(200);
     const response = await app
       .agent()
+      .get('/roles:check')
       .set('Authorization', 'Bearer ' + login.body.data.token)
       .set('X-Authenticator', 'basic')
       .set('X-Role', role)
-      .set('X-Tenant-Id', 'A')
-      .get('/roles:check');
+      .set('X-Tenant-Id', 'A');
 
     expect(response.status, JSON.stringify(response.body.errors)).toBe(200);
     expect(response.body.data).toMatchObject({ role, allowMenuItemIds: ['visible'] });
@@ -240,12 +366,13 @@ describe('workflow code database write context', () => {
 
     const login = await app.agent().post('/auth:signIn').set('X-Authenticator', 'basic').send({ account, password });
     expect(login.status).toBe(200);
-    const agent = app
-      .agent()
-      .set('Authorization', 'Bearer ' + login.body.data.token)
-      .set('X-Authenticator', 'basic')
-      .set('X-Role', 'admin')
-      .set('X-Tenant-Id', 'A');
+    const agent = app.agent() as ReturnType<typeof app.agent> & {
+      set(field: string, value: string): void;
+    };
+    agent.set('Authorization', 'Bearer ' + login.body.data.token);
+    agent.set('X-Authenticator', 'basic');
+    agent.set('X-Role', 'admin');
+    agent.set('X-Tenant-Id', 'A');
     let response;
     let blocked;
     try {
@@ -303,7 +430,7 @@ describe('workflow code database write context', () => {
     await app.db.getCollection(name).model.destroy({ where: {}, hooks: false });
     await app.db.getRepository('jobs').destroy({ filter: { executionId: execution.id } });
     await execution.update({ status: EXECUTION_STATUS.STARTED });
-    const reloaded = await app.db.getCollection('executions').model.findByPk(execution.id);
+    const reloaded = await app.db.getModel<ExecutionModel>('executions').findByPk(execution.id);
     const processor = plugin.createProcessor(reloaded, {});
     await processor.start();
     const [job] = await execution.getJobs();
@@ -327,7 +454,7 @@ describe('workflow code database write context', () => {
         row.set('tenantId', 'B');
         row.set('label', 'native-hook-ran');
       });
-      options.context = { state: { currentTenant: { id: 'B' } } };
+      Object.assign(options, { context: { state: { currentTenant: { id: 'B' } } } });
       options.fields = ['label'];
     });
     try {

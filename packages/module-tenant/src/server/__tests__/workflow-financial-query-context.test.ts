@@ -48,14 +48,17 @@ describe('workflow financial query context', () => {
         fields: [
           { name: 'category', type: 'string' },
           { name: 'amount', type: 'integer' },
+          { name: 'weight_or_amount', type: 'integer' },
+          { name: 'unit_price', type: 'integer' },
+          { name: 'additional_cost', type: 'integer' },
         ],
       },
     });
     await app.db.getCollection(collectionName).model.bulkCreate(
       [
-        { category: 'cash', amount: 10, tenantId: 'A' },
-        { category: 'bank', amount: 20, tenantId: 'A' },
-        { category: 'cash', amount: 90, tenantId: 'B' },
+        { category: 'cash', amount: 10, weight_or_amount: 2, unit_price: 3, additional_cost: 1, tenantId: 'A' },
+        { category: 'bank', amount: 20, weight_or_amount: null, unit_price: 5, additional_cost: 2, tenantId: 'A' },
+        { category: 'cash', amount: 90, weight_or_amount: 90, unit_price: 10, additional_cost: 5, tenantId: 'B' },
       ],
       { hooks: false },
     );
@@ -159,7 +162,7 @@ describe('workflow financial query context', () => {
       ].map((row) => ({ ...row, status: '0', approve_status: '4' })),
       { hooks: false },
     );
-    const through = app.db.getCollection(sources).model.associations.accountItemList.through.model;
+    const through = linkCollection.model;
     await through.bulkCreate(
       [1, 2, 3, 4, 5, 6].map((itemId) => ({
         entryId: 1,
@@ -222,6 +225,64 @@ describe('workflow financial query context', () => {
     expect(job.result).toEqual({ rows: [{ category: 'cash', amount: 10 }], rawCollectionHidden: true });
     expect(job.status).toBe(JOB_STATUS.RESOLVED);
     expect(execution.status).toBe(EXECUTION_STATUS.RESOLVED);
+  });
+
+  it('executes column projections and grouped sums without including foreign tenant amounts', async () => {
+    const { job } = await execute(`
+      const { sequelize } = ctx.db;
+      return ctx.db.getModel('${collectionName}').findAll({
+        attributes: [
+          [sequelize.col('${collectionName}.category'), 'category'],
+          [sequelize.fn('sum', sequelize.col('${collectionName}.amount')), 'total'],
+        ],
+        group: [sequelize.col('${collectionName}.category')], raw: true,
+      }).then(rows => rows.sort((a, b) => a.category.localeCompare(b.category)));
+    `);
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toEqual([
+      { category: 'bank', total: 20 },
+      { category: 'cash', total: 10 },
+    ]);
+  });
+
+  it('executes the transport cost SUM CAST COALESCE expression on scoped rows', async () => {
+    const { job } = await execute(`
+      const { sequelize } = ctx.db;
+      return ctx.db.getModel('${collectionName}').findAll({
+        attributes: [[sequelize.fn('sum', sequelize.cast(
+          sequelize.literal('COALESCE(weight_or_amount, 0) * COALESCE(unit_price, 0) + COALESCE(additional_cost, 0)'),
+          'double precision'
+        )), 'total']], raw: true,
+      });
+    `);
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toEqual([{ total: 9 }]);
+  });
+
+  it('groups association column sums through independently scoped includes', async () => {
+    const { job } = await execute(`
+      const { sequelize } = ctx.db;
+      return ctx.db.getModel('${sources}').findAll({
+        where: { id: 1 },
+        attributes: [
+          [sequelize.col('accountItemList.accounts.name'), 'accountName'],
+          [sequelize.fn('sum', sequelize.col('accountItemList.money')), 'total'],
+        ],
+        include: [{ association: 'accountItemList', attributes: [], through: { attributes: [] },
+          include: [{ association: 'accounts', attributes: [] }] }],
+        group: [sequelize.col('accountItemList.accounts.name')], subQuery: false, raw: true,
+      }).then(rows => rows.sort((a, b) => String(a.accountName).localeCompare(String(b.accountName))));
+    `);
+
+    expect(job.status, JSON.stringify(job.result)).toBe(JOB_STATUS.RESOLVED);
+    expect(job.result).toEqual([
+      { accountName: 'Child', total: 20 },
+      { accountName: 'Legacy', total: 40 },
+      { accountName: 'Local', total: 10 },
+      { accountName: null, total: 30 },
+    ]);
   });
 
   it('keeps inherited nested receipt associations and repository reads scoped to each target', async () => {

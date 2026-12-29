@@ -75,7 +75,10 @@ export function createWorkflowScriptQueries(
     new Map(
       [...collection.getFields()].map((field: any) => [
         field.name,
-        Object.freeze({ type: field.type || field.options?.type }),
+        Object.freeze({
+          type: field.type || field.options?.type,
+          target: typeof field.options?.target === 'string' ? field.options.target : undefined,
+        }),
       ]),
     );
 

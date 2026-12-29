@@ -1,4 +1,4 @@
-import { Op } from '@tego/server';
+import { MagicAttributeModel, Op } from '@tego/server';
 
 import { TENANT_ENABLED_MODES } from '../constants';
 import { translateTenantError } from '../locale';
@@ -64,23 +64,51 @@ export function registerWorkflowDatabaseContext(app: any) {
           if (typeof value.get === 'function' && typeof value.toJSON === 'function' && value.dataValues) {
             const result = Object.create(null);
             seen.set(value, result);
-            const dataValues = cloneScriptResult(value.get({ plain: true }), seen);
+            // Retain association models until this recursive clone; magic attributes also honor serializer visibility.
+            // 关联模型留给当前递归安全克隆处理，魔术属性同时遵守序列化的隐藏字段规则。
+            const values = value.get();
+            const serialized = value instanceof MagicAttributeModel ? value.toJSON() : values;
+            const dataValues = Object.create(null);
+            const model = value.constructor;
+            seen.set(serialized, dataValues);
+            for (const key of Reflect.ownKeys(serialized)) {
+              const descriptor = Object.getOwnPropertyDescriptor(serialized, key);
+              if (!descriptor?.enumerable || !Object.hasOwn(descriptor, 'value')) continue;
+              dataValues[key] = cloneScriptResult(model?.associations?.[key] ? values[key] : descriptor.value, seen);
+            }
+            if (value instanceof MagicAttributeModel) {
+              const key = value.magicAttribute;
+              const options = value.getDataValue(key);
+              if (options && typeof options === 'object' && !model.collection.getField(key)?.options.hidden) {
+                const safeOptions = Object.create(null);
+                for (const name of Object.keys(options)) {
+                  if (Object.hasOwn(serialized, name)) safeOptions[name] = dataValues[name];
+                }
+                dataValues[key] = safeOptions;
+              }
+            }
             if (dataValues && typeof dataValues === 'object') Object.assign(result, dataValues);
+            const snapshotRow = () => cloneScriptProperties(result);
             Object.defineProperties(result, {
-              dataValues: { enumerable: false, get: () => cloneScriptResult(dataValues) },
+              dataValues: { enumerable: false, get: snapshotRow },
               get: {
                 enumerable: false,
-                value: (key?: unknown) => (typeof key === 'string' ? result[key] : cloneScriptResult(dataValues)),
+                value: (key?: unknown) => (typeof key === 'string' ? result[key] : snapshotRow()),
               },
               getDataValue: {
                 enumerable: false,
                 value: (key: string) => (typeof key === 'string' ? result[key] : undefined),
               },
-              toJSON: { enumerable: false, value: () => cloneScriptResult(dataValues) },
+              toJSON: { enumerable: false, value: snapshotRow },
             });
-            return Object.freeze(result);
+            // Local display edits affect this detached row only; the methods above remain read-only.
+            // 显示字段的本地修改仅作用于当前行副本，上述方法仍不可覆盖。
+            return result;
           }
 
+          return cloneScriptProperties(value, seen);
+        };
+        const cloneScriptProperties = (value: any, seen = new WeakMap<object, any>()): any => {
           const result = Object.create(null);
           seen.set(value, result);
           for (const key of Reflect.ownKeys(value)) {
@@ -177,6 +205,25 @@ export function registerWorkflowDatabaseContext(app: any) {
               if (key === 'model') return bindModel(db, collection);
               if (['find', 'findOne', 'update', 'count'].includes(key)) {
                 return async (options = {}) => cloneScriptResult(await receiver[key](options));
+              }
+              if (key === 'findById') {
+                return async (id: string | number, options: any = {}) => {
+                  if (id == null) {
+                    await assertActor(db, collection);
+                    return null;
+                  }
+                  const primaryKey = collection.model.primaryKeyAttribute;
+                  if (!primaryKey || !['string', 'number'].includes(typeof id)) deny();
+                  const filter = { [primaryKey]: id };
+                  return cloneScriptResult(
+                    await receiver.findOne({
+                      ...options,
+                      targetCollection: collection.name,
+                      filterByTk: undefined,
+                      filter: options.filter ? { $and: [options.filter, filter] } : filter,
+                    }),
+                  );
+                };
               }
               const value = Reflect.get(target, method, target);
               if (['create', 'createMany', 'updateOrCreate', 'firstOrCreate'].includes(key)) {
@@ -339,6 +386,17 @@ export function registerWorkflowDatabaseContext(app: any) {
             return Object.freeze(view);
           };
           const safeSequelize = Object.freeze({
+            // These pure builders are already available through script module imports.
+            // 这些纯表达式构造器已可通过脚本模块导入使用，不暴露数据库实例。
+            ...Object.fromEntries(
+              ['col', 'fn', 'cast', 'literal'].map((method) => [
+                method,
+                (...args: any[]) => {
+                  assertCurrent();
+                  return db.sequelize[method](...args);
+                },
+              ]),
+            ),
             getDialect: () => db.sequelize.getDialect(),
             query: () => deny(),
             transaction: (optionsOrCallback?: any, callback?: (transaction: any) => unknown) => {

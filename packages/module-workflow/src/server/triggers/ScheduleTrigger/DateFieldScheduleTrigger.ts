@@ -2,6 +2,7 @@ import { fn, literal, Op, parseCollectionName, Transactionable, where } from '@t
 
 import parser from 'cron-parser';
 
+import { markDateFieldScheduleWorkflowExecution } from '../../execution-provenance';
 import { getDescendantTenantIds } from '../../helpers/tenant-context';
 import type Plugin from '../../Plugin';
 import type { WorkflowModel } from '../../types';
@@ -668,7 +669,7 @@ export default class ScheduleTrigger {
         date: new Date(nextTime),
         state: context?.state,
       },
-      { context, transaction },
+      markDateFieldScheduleWorkflowExecution({ context, transaction }),
     );
 
     if (!enabled.config.repeat || (enabled.config.limit && enabled.allExecuted >= enabled.config.limit - 1)) {

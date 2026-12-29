@@ -1,6 +1,7 @@
 import { ICollection, Model, parseCollectionName, Transactionable } from '@tego/server';
 
 import Trigger from '.';
+import { markCollectionWorkflowExecution } from '../execution-provenance';
 import { getCurrentTenantIdFromState } from '../helpers/tenant-context';
 import type WorkflowPlugin from '../Plugin';
 import type { WorkflowModel } from '../types';
@@ -176,14 +177,14 @@ async function handler(
   const fallbackTenantId = json && !Array.isArray(json) ? json.tenantId : undefined;
   const state = pickTenantState(context?.state, fallbackTenantId);
   const triggerContext = state ? { data: json, stack: context?.stack, state } : { data: json, stack: context?.stack };
-  const triggerOptions = {
+  const triggerOptions = markCollectionWorkflowExecution({
     context: state
       ? {
           ...context,
           state: { ...context?.state, ...state },
         }
       : context,
-  };
+  });
 
   if (workflow.sync) {
     await this.workflow.trigger(workflow, triggerContext, {

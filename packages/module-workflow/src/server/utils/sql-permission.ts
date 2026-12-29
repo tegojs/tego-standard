@@ -1,4 +1,4 @@
-import { EVENT_SOURCE_EXECUTION_ORIGIN } from '../execution-provenance';
+import { isTrustedWorkflowExecutionOrigin } from '../execution-provenance';
 import type Processor from '../Processor';
 import { getExecutionField } from '../Processor';
 
@@ -73,13 +73,9 @@ function resolveAcl(httpContext: any): any | null {
  *   was already gated at creation time by the API-level check in nodes.ts.
  */
 export function checkSqlExecutionPermission(processor: Processor): void {
-  // Event-source handlers are registered by an authorized workflow owner and
-  // execute through a server-side action. They may retain the request context
-  // for tenant/user templates without being treated as an arbitrary workflow
-  // API invocation.
-  if (
-    getExecutionField<string | null>(processor.execution, 'executionOrigin', null) === EVENT_SOURCE_EXECUTION_ORIGIN
-  ) {
+  // Authorized internal dispatchers retain the actor/tenant context for templates.
+  // Manual API/test/retry executions do not inherit their private dispatch grant.
+  if (isTrustedWorkflowExecutionOrigin(getExecutionField(processor.execution, 'executionOrigin', null))) {
     return;
   }
 
@@ -109,8 +105,7 @@ export function checkSqlExecutionPermission(processor: Processor): void {
 
 /** Revalidate persisted request actors on dequeue/retry; internal automation retains its creation-time grant. */
 export async function checkSqlExecutionActor(processor: Processor): Promise<void> {
-  if (getExecutionField<string | null>(processor.execution, 'executionOrigin', null) === EVENT_SOURCE_EXECUTION_ORIGIN)
-    return;
+  if (isTrustedWorkflowExecutionOrigin(getExecutionField(processor.execution, 'executionOrigin', null))) return;
   const auth = getExecutionField<AuthContext>(processor.execution, 'authContext', {});
   if (!auth.currentRole) return;
   if (auth.currentUserId == null) throw new Error('SQL instruction execution requires a valid persisted request actor');

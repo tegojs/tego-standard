@@ -212,6 +212,11 @@ export const BlockProvider = (props: {
   const parentRecordFromHook = useCompatDataBlockParentRecord(props);
   const fieldSchema = useFieldSchema();
   const { dataBlocks, inProvider } = useFilterBlock();
+  const { getCollection, getCollectionField, getCollectionFields } = useCollectionManager_deprecated(dataSource);
+  const collectionName = props.association
+    ? getCollectionField(props.association, dataSource)?.target
+    : props.collection;
+  const collection = getCollection(collectionName, dataSource);
 
   // 新版（1.0）已弃用 useParams，这里之所以继续保留是为了兼容旧版的 UISchema
   const paramsFromHook = useParams?.();
@@ -223,8 +228,22 @@ export const BlockProvider = (props: {
     if (!inProvider || !uid) {
       return props.params?.filter;
     }
-    return mergeIncomingFiltersFromSourceBlocks(props.params?.filter, uid, dataBlocks);
-  }, [props.params?.filter, fieldSchema, dataBlocks, inProvider]);
+    return mergeIncomingFiltersFromSourceBlocks(props.params?.filter, uid, dataBlocks, {
+      uid,
+      collection,
+      associatedFields: getCollectionFields(collectionName, dataSource),
+      sourceFilter: props.params?.filter,
+    });
+  }, [
+    props.params?.filter,
+    fieldSchema,
+    dataBlocks,
+    inProvider,
+    collection,
+    collectionName,
+    dataSource,
+    getCollectionFields,
+  ]);
 
   const params = useMemo(() => {
     const baseParams = { ...props.params, filter: mergedFilter };
@@ -239,7 +258,15 @@ export const BlockProvider = (props: {
     <BlockContext.Provider value={blockValue}>
       <DataBlockProvider {...(props as any)} params={params} parentRecord={parentRecord || parentRecordFromHook}>
         <BlockRequestProvider_deprecated {...props} updateAssociationValues={updateAssociationValues} params={params}>
-          <DataBlockCollector {...props} params={params}>
+          <DataBlockCollector
+            {...props}
+            params={params}
+            sourceFilter={
+              (Object.prototype.hasOwnProperty.call(paramsFromHook || {}, 'filter')
+                ? paramsFromHook.filter
+                : props.params?.filter) || {}
+            }
+          >
             {props.children}
           </DataBlockCollector>
         </BlockRequestProvider_deprecated>

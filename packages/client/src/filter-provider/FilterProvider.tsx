@@ -51,12 +51,8 @@ export interface DataBlock {
   foreignKeyFields?: ForeignKeyField[];
   /** 数据卡片已经存在的过滤条件（通过 `设置数据范围` 或者其它能设置筛选条件的功能） */
   defaultFilter?: FilterParam;
-  /** 原始数据范围，不含连接来源的范围；用于向其它块传播，避免循环合并。 */
-  sourceFilter?: FilterParam;
   /** 本块作为连接发起方时，x-filter-targets 中的目标块 uid（用于把发起方的数据范围合并到被连接块） */
   filterTargetUids?: string[];
-  /** 完整连接配置；field 是目标表内用于匹配源记录的路径。 */
-  filterTargets?: { uid: string; field?: string }[];
   /** 数据卡片用于请求数据的接口 */
   service?: any;
   /** 数据卡片所的 DOM 容器 */
@@ -94,11 +90,9 @@ export const FilterBlockProvider = ({ children }) => {
 export const DataBlockCollector = ({
   children,
   params,
-  sourceFilter,
 }: {
   children: React.ReactNode;
   params?: { filter: FilterParam };
-  sourceFilter?: FilterParam;
 }) => {
   const collection = useCollection_deprecated();
   const { recordDataBlocks, removeDataBlock } = useFilterBlock();
@@ -115,11 +109,11 @@ export const DataBlockCollector = ({
     field.decoratorProps.blockType !== 'filter';
 
   const addBlockToDataBlocks = useCallback(() => {
-    let filterTargets: DataBlock['filterTargets'] = [];
+    let filterTargetUids: string[] = [];
     let s = fieldSchema;
     while (s) {
       if (s['x-filter-targets']) {
-        filterTargets = s['x-filter-targets'];
+        filterTargetUids = (s['x-filter-targets'] as { uid: string }[]).map((t) => t.uid);
         break;
       }
       s = s.parent;
@@ -132,9 +126,7 @@ export const DataBlockCollector = ({
       associatedFields,
       foreignKeyFields: collection.foreignKeyFields as ForeignKeyField[],
       defaultFilter: params?.filter || {},
-      sourceFilter: sourceFilter ?? params?.filter ?? {},
-      filterTargetUids: filterTargets.map((target) => target.uid),
-      filterTargets,
+      filterTargetUids,
       service,
       dom: container.current,
       dataLoadingMode,
@@ -160,17 +152,7 @@ export const DataBlockCollector = ({
         this.service.mutate(undefined);
       },
     });
-  }, [
-    associatedFields,
-    collection,
-    dataLoadingMode,
-    sourceFilter,
-    field,
-    fieldSchema,
-    params?.filter,
-    recordDataBlocks,
-    service,
-  ]);
+  }, [associatedFields, collection, dataLoadingMode, field, fieldSchema, params?.filter, recordDataBlocks, service]);
 
   useEffect(() => {
     if (shouldApplyFilter) addBlockToDataBlocks();
@@ -207,21 +189,14 @@ export const useFilterBlock = () => {
 
     if (existingBlock) {
       const prevDf = JSON.stringify(existingBlock.defaultFilter);
-      const prevSourceFilter = JSON.stringify(existingBlock.sourceFilter);
       const prevTg = JSON.stringify(existingBlock.filterTargetUids);
-      const prevTargets = JSON.stringify(existingBlock.filterTargets);
       existingBlock.service = block.service;
-      existingBlock.clearFilter = block.clearFilter;
       existingBlock.defaultFilter = block.defaultFilter;
-      existingBlock.sourceFilter = block.sourceFilter;
       existingBlock.filterTargetUids = block.filterTargetUids;
-      existingBlock.filterTargets = block.filterTargets;
       existingBlock.dataLoadingMode = block.dataLoadingMode;
       if (
         JSON.stringify(existingBlock.defaultFilter) !== prevDf ||
-        JSON.stringify(existingBlock.sourceFilter) !== prevSourceFilter ||
-        JSON.stringify(existingBlock.filterTargetUids) !== prevTg ||
-        JSON.stringify(existingBlock.filterTargets) !== prevTargets
+        JSON.stringify(existingBlock.filterTargetUids) !== prevTg
       ) {
         setDataBlocks((prev) => [...prev]);
       }

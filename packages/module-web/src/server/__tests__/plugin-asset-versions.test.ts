@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { mockServer, type MockServer } from '@tachybase/test';
 
 import heraPackage from '../../../../module-hera/package.json';
@@ -9,10 +8,19 @@ import { ModuleWeb } from '../server';
 
 vi.mock('../plugin-static-files', () => ({ registerPluginStaticFiles: vi.fn() }));
 
-const appVersion = JSON.parse(
-  readFileSync(existsSync('.version.json') ? '.version.json' : 'package.json', 'utf8'),
-).version;
-const encodedVersion = encodeURIComponent(appVersion);
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...fs,
+    existsSync: (file) => String(file).endsWith('.version.json') || fs.existsSync(file),
+    readFileSync: (file, options) =>
+      String(file).endsWith('.version.json')
+        ? JSON.stringify({ version: '1.6.69-beta.2+build.7-abcdef0@release/test' })
+        : fs.readFileSync(file, options),
+  };
+});
+
+const encodedVersion = '1.6.69-beta.2%2Bbuild.7-abcdef0%40release%2Ftest';
 
 describe('plugin asset versions over HTTP', () => {
   let app: MockServer;
@@ -94,7 +102,7 @@ describe('plugin asset versions over HTTP', () => {
         name: 'third-party',
         packageName: '@tachybase/plugin-third-party',
         version: '3.0.0',
-        url: '/static/plugins/@tachybase/plugin-third-party/dist/client/index.js?version=3.0.0',
+        url: 'https://cdn.example.com/plugin-third-party/index.js?token=a%20b&version=3.0.0#entry',
       },
       { ...items[0], type: 'upload' },
       { ...items[1], type: 'npm' },

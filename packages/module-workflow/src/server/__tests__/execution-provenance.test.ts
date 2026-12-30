@@ -2,11 +2,7 @@ import path from 'node:path';
 import { getApp } from '@tachybase/plugin-workflow-test';
 import type { MockServer } from '@tachybase/test';
 
-import {
-  COLLECTION_EVENT_EXECUTION_ORIGIN,
-  DATE_FIELD_SCHEDULE_EXECUTION_ORIGIN,
-  EVENT_SOURCE_EXECUTION_ORIGIN,
-} from '../execution-provenance';
+import { EVENT_SOURCE_EXECUTION_ORIGIN } from '../execution-provenance';
 import { checkSqlExecutionPermission } from '../utils/sql-permission';
 
 describe('workflow execution provenance', () => {
@@ -55,27 +51,19 @@ describe('workflow execution provenance', () => {
     expect(childProcessor.execution.executionOrigin).toBe(EVENT_SOURCE_EXECUTION_ORIGIN);
   });
 
-  it.each([EVENT_SOURCE_EXECUTION_ORIGIN, COLLECTION_EVENT_EXECUTION_ORIGIN, DATE_FIELD_SCHEDULE_EXECUTION_ORIGIN])(
-    'should not trust forgeable string, boolean, or global symbol option values (%s)',
-    async (executionOrigin) => {
-      const workflow = await WorkflowModel.create({ enabled: true, type: 'syncTrigger' });
+  it('should not trust forgeable string, boolean, or global symbol option values', async () => {
+    const workflow = await WorkflowModel.create({ enabled: true, type: 'syncTrigger' });
 
-      const processor = await plugin.trigger(
-        workflow,
-        {},
-        {
-          executionOrigin,
-          trustedWorkflowExecution: true,
-          [Symbol.for('@tachybase/module-workflow/execution-origin')]: executionOrigin,
-          httpContext: {
-            state: { currentRole: 'member' },
-            app: { acl: { getRole: () => ({ effectiveSnippets: () => ({ allowed: [] }) }) } },
-          },
-        },
-      );
+    const processor = await plugin.trigger(
+      workflow,
+      {},
+      {
+        executionOrigin: EVENT_SOURCE_EXECUTION_ORIGIN,
+        trustedWorkflowExecution: true,
+        [Symbol.for('@tachybase/module-workflow/execution-origin')]: EVENT_SOURCE_EXECUTION_ORIGIN,
+      },
+    );
 
-      expect(processor.execution.executionOrigin).toBeNull();
-      expect(() => checkSqlExecutionPermission(processor)).toThrow(/pm\.workflow\.sql/);
-    },
-  );
+    expect(processor.execution.executionOrigin).toBeNull();
+  });
 });

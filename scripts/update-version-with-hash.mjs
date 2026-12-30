@@ -263,7 +263,7 @@ function updateVersion() {
     const isTagStandard = isStandardVersion(currentTag);
 
     // 构建新版本号
-    let newVersion = isTagStandard ? currentTag.replace(/^v/, '') : baseVersion;
+    let newVersion = `${baseVersion}`;
 
     // 只要当前不是 tag，或者是 tag 但 tag 的格式不是标准版本号，就添加 @branch
     if (!isTagStandard) {

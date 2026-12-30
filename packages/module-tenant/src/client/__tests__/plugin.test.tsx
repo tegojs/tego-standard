@@ -975,26 +975,18 @@ describe('PluginTenantClient', () => {
     }
   });
 
-  it('should inject tenancy fields only into templates that can enforce tenant visibility', async () => {
+  it('should not inject tenancy fields into SQL or view templates', async () => {
     const app = createAppWithTemplates();
 
     await app.load();
 
     const ctm = app.dataSourceManager.collectionTemplateManager;
-    const sqlTemplate = ctm.getCollectionTemplate('sql');
-    expect(sqlTemplate.configurableProperties.tenancy).toBeUndefined();
-    expect(sqlTemplate.configurableProperties.legacyDataTenantIds).toBeUndefined();
-    expect(sqlTemplate.configurableProperties.allowEditingLegacyData).toBeUndefined();
-
-    const viewTemplate = ctm.getCollectionTemplate('view');
-    expect(viewTemplate.configurableProperties.tenancy.type).toBe('string');
-    expect(viewTemplate.configurableProperties.tenancy.enum.map(({ value }) => value)).toEqual([
-      'shared',
-      'tenantScoped',
-      'tenantInherited',
-    ]);
-    expect(viewTemplate.configurableProperties.legacyDataTenantIds).toBeDefined();
-    expect(viewTemplate.configurableProperties.allowEditingLegacyData).toBeDefined();
+    for (const name of ['sql', 'view']) {
+      const tpl = ctm.getCollectionTemplate(name);
+      expect(tpl.configurableProperties.tenancy).toBeUndefined();
+      expect(tpl.configurableProperties.legacyDataTenantIds).toBeUndefined();
+      expect(tpl.configurableProperties.allowEditingLegacyData).toBeUndefined();
+    }
   });
 
   it('should inject tenant warnings into SQL and view templates on load', async () => {
@@ -1007,7 +999,7 @@ describe('PluginTenantClient', () => {
       'SQL collections do not support tenant isolation',
     );
     expect(ctm.getCollectionTemplate('view').configurableProperties.databaseView.description).toContain(
-      'Views without a tenant mode use existing access rules.',
+      'View collections do not support tenant isolation',
     );
   });
 

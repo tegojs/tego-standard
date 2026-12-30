@@ -239,15 +239,7 @@ export const BlockProvider = (props: {
     <BlockContext.Provider value={blockValue}>
       <DataBlockProvider {...(props as any)} params={params} parentRecord={parentRecord || parentRecordFromHook}>
         <BlockRequestProvider_deprecated {...props} updateAssociationValues={updateAssociationValues} params={params}>
-          <DataBlockCollector
-            {...props}
-            params={params}
-            sourceFilter={
-              (Object.prototype.hasOwnProperty.call(paramsFromHook || {}, 'filter')
-                ? paramsFromHook.filter
-                : props.params?.filter) || {}
-            }
-          >
+          <DataBlockCollector {...props} params={params}>
             {props.children}
           </DataBlockCollector>
         </BlockRequestProvider_deprecated>

@@ -37,15 +37,7 @@ export class SystemSettingsPlugin extends Plugin {
   beforeLoad() {
     const cmd = this.app.findCommand('install');
     if (cmd) {
-      const language = cmd.options.find((option) => option.long === '--lang');
-      if (language) {
-        if (!language.short) {
-          language.short = '-l';
-          language.flags = '-l, ' + language.flags;
-        }
-      } else {
-        cmd.option('-l, --lang [lang]');
-      }
+      cmd.option('-l, --lang [lang]');
     }
 
     this.app.acl.registerSnippet({

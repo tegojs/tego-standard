@@ -16,9 +16,6 @@ import {
   getExportTenantId,
   normalizeExportColumns,
 } from './utils';
-import { findExportRows } from './utils/export-query-execution';
-import { restoreExportQueryOptions } from './utils/export-query-options';
-import { cleanupPrivateExports, privateExportRoot, writeExportDigest } from './utils/private-export';
 
 export {
   captureExportXlsxRequest,
@@ -216,23 +213,14 @@ export class ExportPlugin extends Plugin {
       displayName: '{{t("Export")}}',
       allowConfigureFields: true,
     });
-    const cleanup = () => cleanupPrivateExports(this.xlsxStorageDir()).catch((error) => this.app.logger.error(error));
-    this.app.on('afterStart', async () => {
-      await cleanup();
-      this.exportCleanupTimer = setInterval(cleanup, 60_000);
-      this.exportCleanupTimer.unref();
-    });
-    this.app.on('beforeStop', () => clearInterval(this.exportCleanupTimer));
   }
-
-  private exportCleanupTimer?: ReturnType<typeof setInterval>;
 
   async install(options: InstallOptions) {}
 
-  public static defaultSavePath = 'storage/private-exports';
+  public static defaultSavePath = 'storage/uploads';
 
   xlsxStorageDir() {
-    return privateExportRoot(process.env.TEGO_RUNTIME_HOME || process.cwd(), this.app.name);
+    return path.resolve(process.env.TEGO_RUNTIME_HOME, ExportPlugin.defaultSavePath);
   }
 
   async workerExportXlsx(params) {
@@ -245,17 +233,12 @@ export class ExportPlugin extends Plugin {
       appends,
       resourceName,
       resourceOf,
-      dataSource = 'main',
       timezone,
       currentTenantId,
       tenantContext: rawTenantContext,
-      repositoryQueryOptions: rawRepositoryQueryOptions,
     } = params;
     let columns = normalizeExportColumns(params?.columns);
-    const db =
-      dataSource === 'main' ? this.db : this.app.dataSourceManager.dataSources.get(dataSource)?.collectionManager?.db;
-    if (!db) throw new Error(`Export data source ${dataSource} is unavailable or does not support database exports`);
-    const repository = db.getRepository(resourceName, resourceOf) as Repository;
+    const repository = this.db.getRepository<any>(resourceName, resourceOf) as Repository;
     const collection = repository.collection;
     const tenantState = buildWorkerTenantState(currentTenantId, rawTenantContext);
     const tenantId = getExportTenantId({ state: tenantState });
@@ -264,7 +247,6 @@ export class ExportPlugin extends Plugin {
           state: tenantState,
         }
       : undefined;
-    const repositoryQueryOptions = restoreExportQueryOptions(rawRepositoryQueryOptions);
     const findOptions = applyTenantScopeToWorkerFindOptions(
       {
         filter,
@@ -272,7 +254,6 @@ export class ExportPlugin extends Plugin {
         appends,
         except,
         sort,
-        ...repositoryQueryOptions,
       },
       collection,
       tenantState,
@@ -285,7 +266,7 @@ export class ExportPlugin extends Plugin {
     let hasMore = true;
 
     while (hasMore) {
-      const pageData = await findExportRows(repository, {
+      const pageData = await repository.find({
         ...findOptions,
         offset: (page - 1) * pageSize,
         limit: pageSize,
@@ -297,7 +278,7 @@ export class ExportPlugin extends Plugin {
       page++;
     }
     const collectionFields = columns.map((col) => collection.fields.get(col.dataIndex[0]));
-    const { rows, ranges } = await render({ columns, fields: collectionFields, data, utcOffset: timezone }, db);
+    const { rows, ranges } = await render({ columns, fields: collectionFields, data, utcOffset: timezone }, this.db);
     // TODO: 合并到render中处理
     if (timezone) {
       for (const data of rows) {
@@ -319,12 +300,11 @@ export class ExportPlugin extends Plugin {
     ]);
     const savePath = buildWorkerExportSavePath(this.xlsxStorageDir(), tenantId);
     if (!existsSync(savePath)) {
-      mkdirSync(savePath, { recursive: true, mode: 0o700 });
+      mkdirSync(savePath, { recursive: true });
     }
     const fileName = buildWorkerExportFileName(resourceName, title, tenantId);
     const rawFile = `${savePath}/${fileName}`;
-    writeFileSync(rawFile, Buffer.from(stream), { mode: 0o600, flag: 'wx' });
-    await writeExportDigest(rawFile, data);
+    writeFileSync(rawFile, Buffer.from(stream));
     return buildWorkerExportRelativePath(fileName, tenantId, ExportPlugin.defaultSavePath);
   }
 }

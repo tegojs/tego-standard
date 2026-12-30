@@ -24,7 +24,7 @@ import {
   getDefaultFilterOperatorValue,
 } from '../schema-component/antd/form-item/SchemaSettingOptions';
 import { DataBlock, useFilterBlock } from './FilterProvider';
-import { mergeIncomingFiltersFromSourceBlocks } from './incomingFilterFromSources';
+import { getFilterSourceDefaultFilter } from './incomingFilterFromSources';
 
 export enum FilterBlockType {
   FORM,
@@ -313,8 +313,12 @@ export const useFilterAPI = () => {
         const target = targets.find((target) => target.uid === block.uid);
         if (!target) return;
 
-        const filterField = _.isFunction(field) ? field(target) : field;
-        const filterOperator = _.isFunction(operator) ? operator(target) : operator;
+        if (_.isFunction(field)) {
+          field = field(target);
+        }
+        if (_.isFunction(operator)) {
+          operator = operator(target);
+        }
 
         const param = block.service.params?.[0] || {};
         // 保留原有的 filter
@@ -324,8 +328,8 @@ export const useFilterAPI = () => {
           storedFilter[uid] = {
             $and: [
               {
-                [filterField]: {
-                  [filterOperator]: value,
+                [field]: {
+                  [operator]: value,
                 },
               },
             ],
@@ -336,7 +340,8 @@ export const useFilterAPI = () => {
 
         const mergedFilter = mergeFilter([
           ...Object.values(storedFilter).map((filter) => removeNullCondition(filter)),
-          mergeIncomingFiltersFromSourceBlocks(block.sourceFilter ?? block.defaultFilter, block.uid, dataBlocks),
+          getFilterSourceDefaultFilter(dataBlocks, uid),
+          block.defaultFilter,
         ]);
 
         block.doFilter(

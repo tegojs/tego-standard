@@ -3,7 +3,7 @@
  *
  * Compares the local chart query tenant-scope middleware output against the
  * authoritative applyTenantFilterToContext from @tachybase/module-tenant.
- * The runtime imports the shared database-view guard; chart filter parity is verified below.
+ * Also verifies the runtime source does NOT import from module-tenant.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -79,11 +79,10 @@ const SCENARIOS = [
 ];
 
 describe('charts > tenant helper drift', () => {
-  it('imports only the shared tenant-view guard from module-tenant', () => {
+  it('should not import from @tachybase/module-tenant in runtime source', () => {
     for (const file of chartTenantAwareFiles) {
       const source = readFileSync(resolve(__dirname, '..', file), 'utf8');
-      expect(source).toContain("import { assertTenantViewConfiguration } from '@tachybase/module-tenant'");
-      expect(source).not.toContain('applyTenantFilterToContext');
+      expect(source, `runtime file ${file} should not import module-tenant`).not.toContain('@tachybase/module-tenant');
     }
   });
 

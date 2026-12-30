@@ -114,12 +114,14 @@ describe('remotePlugins', () => {
       'https://third-party.example/index.js?version=2.6.7&token=a%20b#entry',
     ],
   ])('preserves backend plugin version and RequireJS path resolution for %s', (url, expected) => {
+    const globalRequirejs = (window as any).requirejs;
     vi.stubEnv('FRONTEND_VERSION', '1.6.72-alpha.1-abcdef0@feature/cache');
     try {
       const requirejs = getRequireJs();
       configRequirejs(requirejs, [{ packageName: '@tachybase/demo', url } as any]);
       const resolved = (requirejs.requirejs as any).s.contexts._.nameToUrl('@tachybase/demo');
       expect(resolved).toBe(expected);
+      expect((window as any).requirejs).toBe(globalRequirejs);
     } finally {
       vi.unstubAllEnvs();
     }

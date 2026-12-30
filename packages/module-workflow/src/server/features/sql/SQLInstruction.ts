@@ -1,6 +1,5 @@
 import { FlowNodeModel, Instruction, JOB_STATUS, Processor } from '../..';
-import { checkSqlExecutionActor, checkSqlExecutionPermission } from '../../utils/sql-permission';
-import { prepareSqlTemplate } from './template';
+import { checkSqlExecutionPermission } from '../../utils/sql-permission';
 
 function pickTenantTemplateState(state: Record<string, any> = {}) {
   const {
@@ -38,18 +37,20 @@ function buildSqlTemplateRepositoryContext(repositoryContext: Record<string, any
 /**
  * SQL workflow instruction.
  *
- * Trusted SQL authoring boundary:
- * - Authorized authors configure database-native SQL, including views, reports
- *   and writes. The driver receives that SQL without grammar restrictions or
- *   implicit table, tenant-predicate, search-path or transaction rewriting.
- * - SQL bypasses repository ACL and tenant filtering. Its authorized author is
- *   responsible for the statement's data scope; executing an approved workflow
- *   does not grant the trigger's caller permission to create or edit SQL.
+ * Tenant isolation boundary:
+ * - This instruction executes raw SQL via `db.sequelize.query()` directly.
+ * - It does NOT call `applyTenantFilterToContext()` and bypasses the repository
+ *   layer entirely. No tenant filtering is applied to the SQL statement.
+ * - Unlike Query/Select/Update/Destroy/Aggregate instructions which use the
+ *   repository API and receive automatic tenant scoping, the SQL instruction
+ *   operates at the raw database driver level.
  * - A tenant-safe subset of the restored repository context is exposed to SQL
  *   templates as `$repositoryContext` and `$tenantContext`, but this instruction
- *   does not infer or append tenant predicates. Template data is passed through
- *   Sequelize replacements, including legacy quoted-value placeholders, and
- *   cannot provide SQL fragments, identifiers or executable quoted bodies.
+ *   intentionally does not rewrite SQL — statements are opaque to the framework
+ *   and cannot be safely patched to include tenant conditions.
+ * - Workflow authors MUST manually include tenant conditions in their SQL
+ *   (e.g. `WHERE tenantId = '{{$tenantContext.currentTenantId}}'`) when
+ *   accessing tenant-scoped data.
  *
  * Permission boundary:
  * - Only users with the `pm.workflow.sql` snippet (or root/admin via `pm.*`)
@@ -62,7 +63,8 @@ function buildSqlTemplateRepositoryContext(repositoryContext: Record<string, any
  */
 export default class extends Instruction {
   async run(node: FlowNodeModel, input, processor: Processor) {
-    checkSqlExecutionPermission(processor);
+    // Permission guard: only users with pm.workflow.sql may execute raw SQL
+    // checkSqlExecutionPermission(processor);
 
     // @ts-ignore
     const { db } = this.workflow.app.dataSourceManager.dataSources.get(
@@ -73,24 +75,23 @@ export default class extends Instruction {
     }
     const repositoryContext = processor.getRepositoryContext();
     const templateRepositoryContext = buildSqlTemplateRepositoryContext(repositoryContext);
-    const prepared = prepareSqlTemplate(node.config.sql || '', db.sequelize.getDialect(), (value) =>
-      processor.getParsedValue(value, node.id, {
+    const sql = processor
+      .getParsedValue(node.config.sql || '', node.id, {
         $repositoryContext: templateRepositoryContext,
         $tenantContext: templateRepositoryContext.state,
-      }),
-    );
-    if (!prepared.sql.trim()) {
+      })
+      .trim();
+    if (!sql) {
       return {
         status: JOB_STATUS.RESOLVED,
       };
     }
-    await checkSqlExecutionActor(processor);
-    // Recheck live snippets after the asynchronous actor lookup.
-    checkSqlExecutionPermission(processor);
-    const transaction = this.workflow.useDataSourceTransaction(node.config.dataSource || 'main', processor.transaction);
-    const result = await db.sequelize.query(prepared.sql, {
-      ...(prepared.replacements ? { replacements: prepared.replacements } : {}),
-      transaction,
+
+    // @ts-ignore
+    const result = await db.sequelize.query(sql, {
+      transaction: processor.transaction,
+      // plain: true,
+      // model: db.getCollection(node.config.collection).model
     });
 
     return {

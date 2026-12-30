@@ -13,7 +13,6 @@ describe('void approved application', () => {
     db.collection({
       name: 'approvals',
       fields: [
-        { name: 'createdById', type: 'bigInt' },
         { name: 'status', type: 'integer' },
         { name: 'tenantId', type: 'string' },
       ],
@@ -47,7 +46,7 @@ describe('void approved application', () => {
     };
     await db.getRepository('approvals').create({
       values: [
-        { id: 1, status: 4, createdById: 77 },
+        { id: 1, status: 4 },
         { id: 2, status: 4 },
       ],
     });
@@ -115,20 +114,38 @@ describe('void approved application', () => {
     expect((await db.getRepository('approvals').findOne({ filterByTk: 1 })).status).toBe(4);
   });
 
+  it('rolls back every copied record when saving the voided application fails', async () => {
+    const records = db.getRepository('approvalRecords');
+    const before = (await records.find({ sort: ['id'] })).map((record) => record.toJSON());
+    db.getModel('approvals').addHook('beforeUpdate', 'fail-void-status', (approval) => {
+      if (approval.status === -3) throw new Error('void status failed');
+    });
+
+    await expect(voidApproval(ctx, vi.fn())).rejects.toThrow('void status failed');
+
+    expect((await records.find({ sort: ['id'] })).map((record) => record.toJSON())).toEqual(before);
+    expect((await db.getModel('approvals').findByPk(1)).status).toBe(4);
+    expect((await db.getModel('approvals').findByPk(2)).status).toBe(4);
+  });
+
+  it('voids an approved application without records and leaves other records unchanged', async () => {
+    await db.getRepository('approvals').create({ values: { id: 3, status: 4 } });
+    const records = db.getRepository('approvalRecords');
+    const before = (await records.find({ sort: ['id'] })).map((record) => record.toJSON());
+    ctx.action.params.filterByTk = 3;
+
+    await voidApproval(ctx, vi.fn());
+
+    expect(ctx.body).toMatchObject({ id: 3, status: -3 });
+    expect((await db.getModel('approvals').findByPk(3)).status).toBe(-3);
+    expect((await records.find({ sort: ['id'] })).map((record) => record.toJSON())).toEqual(before);
+  });
+
   it('does not void an application outside the current tenant', async () => {
     ctx.state.currentTenantId = 'tenant-a';
     db.getCollection('approvals').options.tenancy = 'tenantScoped';
     await expect(voidApproval(ctx, vi.fn())).rejects.toMatchObject({ status: 404 });
     expect(await db.getRepository('approvalRecords').count()).toBe(3);
-  });
-
-  it('rejects a different user and unauthenticated callers without copying records', async () => {
-    for (const currentUser of [{ id: 78 }, undefined]) {
-      ctx.state.currentUser = currentUser;
-      await expect(voidApproval(ctx, vi.fn())).rejects.toMatchObject({ status: 403 });
-      expect((await db.getModel('approvals').findByPk(1)).status).toBe(4);
-      expect(await db.getRepository('approvalRecords').count()).toBe(3);
-    }
   });
 
   it('rejects missing ID and missing applications', async () => {

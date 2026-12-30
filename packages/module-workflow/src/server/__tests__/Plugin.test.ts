@@ -2,10 +2,8 @@ import { getApp } from '@tachybase/plugin-workflow-test';
 import { MockServer } from '@tachybase/test';
 import Database, { type Transaction } from '@tego/server';
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import Plugin from '..';
-import { EXECUTION_STATUS } from '../constants';
+import { EXECUTION_STATUS, JOB_STATUS } from '../constants';
 import { waitForFastAssertion as waitForAssertion, waitForWorkflowIdle } from './utils';
 
 describe('workflow > Plugin', () => {
@@ -254,43 +252,8 @@ describe('workflow > Plugin', () => {
   });
 
   describe('dispatcher', () => {
-    it('drains queued events after an existing scheduled preparation settles', async () => {
-      const workflow = await WorkflowModel.create({ enabled: false, type: 'asyncTrigger' });
-      const previousReady = plugin.ready;
-      const previousPreparing = plugin.preparing;
-      plugin.ready = false;
-      let finishPreparation!: () => void;
-      plugin.preparing = new Promise<void>((resolve) => {
-        finishPreparation = resolve;
-      }).finally(() => {
-        plugin.preparing = null;
-      });
-      plugin.events.push([workflow, {}, {}]);
-      plugin.eventsCount = plugin.events.length;
-      const createExecution = vi.spyOn(plugin as any, 'createExecution').mockResolvedValue(null);
-
-      try {
-        const draining = (plugin as any).drainQueuedEvents();
-        await Promise.resolve();
-        expect(createExecution).not.toHaveBeenCalled();
-
-        finishPreparation();
-        await draining;
-
-        expect(createExecution).toHaveBeenCalledTimes(1);
-        expect(plugin.events).toHaveLength(0);
-        expect(plugin.eventsCount).toBe(0);
-      } finally {
-        createExecution.mockRestore();
-        plugin.events = [];
-        plugin.eventsCount = 0;
-        plugin.preparing = previousPreparing ?? null;
-        plugin.ready = previousReady;
-      }
-    });
-
     it.each(['discovery', 'execution start'])(
-      'recovers a persisted tenant task after a transient queue %s failure',
+      'releases failed queue %s and resumes the persisted tenant task on the next restart',
       async (stage) => {
         if (!db.getCollection('queueFailureTenantResults'))
           db.collection({
@@ -368,15 +331,9 @@ describe('workflow > Plugin', () => {
           expect((await execution.reload()).status).toBe(EXECUTION_STATUS.QUEUEING);
           expect(await db.getCollection('queueFailureTenantResults').model.count()).toBe(0);
 
-          if (stage === 'discovery') {
-            await waitForAssertion(async () => {
-              expect((await execution.reload()).status).toBe(EXECUTION_STATUS.RESOLVED);
-            });
-          } else {
-            await app.stop();
-            await app.start();
-            await waitForWorkflowIdle(app);
-          }
+          await app.stop();
+          await app.start();
+          await waitForWorkflowIdle(app);
           expect((await execution.reload()).status).toBe(EXECUTION_STATUS.RESOLVED);
           const results = await db.getCollection('queueFailureTenantResults').model.findAll();
           expect(results.map((row) => [row.get('tenantId'), row.get('title')])).toEqual([
@@ -440,10 +397,18 @@ describe('workflow > Plugin', () => {
     it('multiple events on same workflow', async () => {
       const w1 = await WorkflowModel.create({
         enabled: true,
+        sync: false,
         type: 'collection',
         config: {
           mode: 1,
           collection: 'posts',
+        },
+      });
+      await w1.createNode({
+        type: 'create',
+        config: {
+          collection: 'categories',
+          params: { values: { title: 'queued-{{$context.data.title}}' } },
         },
       });
 
@@ -457,6 +422,20 @@ describe('workflow > Plugin', () => {
         expect(executions.map((item) => item.status)).toEqual(Array(3).fill(EXECUTION_STATUS.RESOLVED));
       });
       await waitForWorkflowIdle(app);
+
+      const executions = await w1.getExecutions();
+      expect(executions.map((execution) => execution.context.data.id).sort()).toEqual([p1.id, p2.id, p3.id].sort());
+      for (const execution of executions) {
+        const jobs = await execution.getJobs();
+        expect(jobs).toHaveLength(1);
+        expect(jobs[0].status).toBe(JOB_STATUS.RESOLVED);
+        expect(jobs[0].result).toMatchObject({ title: `queued-${execution.context.data.title}` });
+      }
+      const categories = await db.getRepository('categories').find({
+        filter: { title: { $in: ['queued-t1', 'queued-t2', 'queued-t3'] } },
+        sort: ['title'],
+      });
+      expect(categories.map((category) => category.title)).toEqual(['queued-t1', 'queued-t2', 'queued-t3']);
     });
 
     it('when server starts, process all created executions', async () => {

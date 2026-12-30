@@ -1,4 +1,4 @@
-import { DataTypes, Migration, parseCollectionName, snakeCase } from '@tego/server';
+import { DataTypes, Migration, snakeCase } from '@tego/server';
 
 import { COLLECTION_NAME_APPROVAL_CARBON_COPY } from '../../common/constants';
 
@@ -11,14 +11,6 @@ function getModel(db: any, collectionName: string) {
     return db.getCollection?.(collectionName)?.model || db.getModel?.(collectionName) || null;
   } catch {
     return null;
-  }
-}
-
-function getRegisteredModel(db: any, collectionName: string) {
-  try {
-    return db.getModel?.(collectionName) || db.getCollection?.(collectionName)?.model || null;
-  } catch {
-    return db.getCollection?.(collectionName)?.model || null;
   }
 }
 
@@ -48,47 +40,6 @@ async function addIndexIfMissing(queryInterface: any, tableName: string, columnN
 
   if (!exists) {
     await queryInterface.addIndex(tableName, [columnName], { name: indexName });
-  }
-}
-
-export async function backfillApprovalTenantIds(db: any) {
-  const approvals = getRegisteredModel(db, 'approvals');
-  const tenants = getRegisteredModel(db, 'tenants');
-  if (!approvals || !tenants) return;
-
-  const approvalRows = await approvals.findAll();
-  const childModels = ['approvalExecutions', 'approvalRecords', COLLECTION_NAME_APPROVAL_CARBON_COPY]
-    .map((name) => getRegisteredModel(db, name))
-    .filter(Boolean);
-
-  for (const approval of approvalRows) {
-    const [dataSourceName, collectionName] = parseCollectionName(approval.get('collectionName'));
-    if (dataSourceName !== 'main' || !collectionName) continue;
-
-    const collection = db.getCollection?.(collectionName);
-    if (!collection || !['tenantScoped', 'tenantInherited'].includes(collection.options?.tenancy)) continue;
-
-    const source = await collection.repository?.findOne?.({
-      filterByTk: approval.get('dataKey'),
-      fields: ['tenantId'],
-    });
-    const tenantId = source?.get?.('tenantId') ?? source?.tenantId;
-    if (tenantId === undefined || tenantId === null || tenantId === '') continue;
-
-    const tenant = await tenants.findOne({ where: { id: tenantId, enabled: true } });
-    if (!tenant) continue;
-
-    const existingTenantId = approval.get('tenantId');
-    if (existingTenantId !== undefined && existingTenantId !== null && `${existingTenantId}` !== `${tenantId}`) {
-      continue;
-    }
-
-    if (existingTenantId === undefined || existingTenantId === null) {
-      await approval.update({ tenantId }, { hooks: false });
-    }
-    for (const child of childModels) {
-      await child.update({ tenantId }, { where: { approvalId: approval.get('id'), tenantId: null }, hooks: false });
-    }
   }
 }
 
@@ -124,7 +75,5 @@ export default class AddTenantFieldsToWorkflowApprovalMigration extends Migratio
 
       await addIndexIfMissing(queryInterface, tableName, tenantId, `${tableName}_tenant_id`);
     }
-
-    await backfillApprovalTenantIds(this.db);
   }
 }

@@ -54,57 +54,6 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
     expect(processor.getParsedValue).toHaveBeenNthCalledWith(2, 'items', 1);
   });
 
-  it('provides the application database to TypeScript scripts', async () => {
-    const db = {
-      getRepository: vi.fn(() => 'users-repository'),
-    };
-    const instruction = new ScriptInstruction({ app: { db, modules: {}, logger: { error: vi.fn() } } } as any);
-    const result = await instruction.run(
-      {
-        id: 1,
-        config: {
-          type: 'ts',
-          code: `export default async (_data, options) => options.context.db.getRepository('users');`,
-        },
-      } as any,
-      undefined,
-      {
-        options: { plugin: instruction.workflow },
-      } as any,
-    );
-
-    expect(result).toEqual({
-      result: 'users-repository',
-      status: JOB_STATUS.RESOLVED,
-    });
-    expect(db.getRepository).toHaveBeenCalledWith('users');
-  });
-  it('prefers the event database context when processor options omit a database', async () => {
-    const eventDb = {
-      getRepository: vi.fn(() => 'event-users-repository'),
-    };
-    const instruction = new ScriptInstruction({} as any);
-    const result = await instruction.run(
-      {
-        id: 1,
-        config: {
-          type: 'ts',
-          code: `export default async (_data, options) => options.db.getRepository('users');`,
-        },
-      } as any,
-      undefined,
-      {
-        options: { plugin: {}, httpContext: { db: eventDb } },
-      } as any,
-    );
-
-    expect(result).toEqual({
-      result: 'event-users-repository',
-      status: JOB_STATUS.RESOLVED,
-    });
-    expect(eventDb.getRepository).toHaveBeenCalledWith('users');
-  });
-
   it('passes the original request and database event options to TypeScript scripts', async () => {
     const instruction = new ScriptInstruction({ name: 'workflow' } as any);
     const httpContext = Object.assign(Object.create({ get: () => 'test-request' }), {
@@ -158,89 +107,24 @@ ctx.body = [emptyItems, items].filter((item) => item.length > 0);`,
     expect(options.customOption).toBe('extension');
   });
 
-  it('exposes the resolved database through httpContext.tego.db', async () => {
-    const tenantDb = {
-      getRepository: vi.fn(() => 'tenant-users-repository'),
-    };
-    const applicationDb = {
-      getRepository: vi.fn(() => 'application-users-repository'),
-    };
+  it('keeps explicitly registered legacy modules available to TypeScript imports', async () => {
     const instruction = new ScriptInstruction({
-      app: { db: applicationDb, modules: {}, logger: { error: vi.fn() } },
+      app: { modules: { '@tachybase/database': { marker: 'registered' } } },
     } as any);
     const result = await instruction.run(
       {
         id: 1,
         config: {
           type: 'ts',
-          code: `export default async (_data, { httpContext: ctx }) =>
-            [ctx.tego.resourceName, ctx.tego.db.getRepository('users')];`,
+          code: `import { marker } from '@tachybase/database';
+            export default async () => marker;`,
         },
       } as any,
       undefined,
-      {
-        options: {
-          plugin: instruction.workflow,
-          context: { db: tenantDb },
-          httpContext: { tego: { db: applicationDb, resourceName: 'roles' } },
-        },
-      } as any,
+      { options: { plugin: instruction.workflow } } as any,
     );
 
-    expect(result).toEqual({
-      result: ['roles', 'tenant-users-repository'],
-      status: JOB_STATUS.RESOLVED,
-    });
-    expect(tenantDb.getRepository).toHaveBeenCalledWith('users');
-    expect(applicationDb.getRepository).not.toHaveBeenCalled();
-  });
-
-  it('writes HTTP responses back when the event supplies a different database', async () => {
-    const db = {};
-    const instruction = new ScriptInstruction({ app: { db, modules: {} } } as any);
-    const context = { db, source: 'database-event' };
-    const httpContext = Object.assign(
-      Object.create({
-        getRequestTag() {
-          return this.requestTag;
-        },
-      }),
-      {
-        tego: Object.assign(
-          Object.create({
-            getDatabase() {
-              return this.db;
-            },
-          }),
-          { db: {} },
-        ),
-        requestTag: 'request-extension',
-        status: 200,
-        body: { pending: true },
-      },
-    );
-    const result = await instruction.run(
-      {
-        id: 1,
-        config: {
-          type: 'ts',
-          code: `export default async (_data, { context, httpContext: ctx }) => {
-            ctx.status = 202;
-            ctx.body = { accepted: true };
-            return [context.source, ctx.getRequestTag(), ctx.tego.getDatabase() === ctx.db];
-          }`,
-        },
-      } as any,
-      undefined,
-      { options: { plugin: instruction.workflow, context, httpContext } } as any,
-    );
-
-    expect(result).toEqual({
-      result: ['database-event', 'request-extension', true],
-      status: JOB_STATUS.RESOLVED,
-    });
-    expect(httpContext.status).toBe(202);
-    expect(httpContext.body).toEqual({ accepted: true });
+    expect(result).toEqual({ status: JOB_STATUS.RESOLVED, result: 'registered' });
   });
 
   it('preserves undefined sources so scripts can distinguish missing paths', async () => {

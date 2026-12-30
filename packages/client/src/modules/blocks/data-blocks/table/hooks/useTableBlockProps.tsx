@@ -7,8 +7,8 @@ import _ from 'lodash';
 import { filterByCleanedFields, findFilterTargets } from '../../../../../block-provider/hooks';
 import { useTableBlockContext } from '../../../../../block-provider/TableBlockProvider';
 import { useFilterBlock } from '../../../../../filter-provider/FilterProvider';
-import { mergeIncomingFiltersFromSourceBlocks } from '../../../../../filter-provider/incomingFilterFromSources';
-import { isSameCollection, mergeFilter } from '../../../../../filter-provider/utils';
+import { getFilterSourceDefaultFilter } from '../../../../../filter-provider/incomingFilterFromSources';
+import { mergeFilter } from '../../../../../filter-provider/utils';
 import { removeNullCondition } from '../../../../../schema-component';
 
 export const useTableBlockProps = () => {
@@ -88,6 +88,7 @@ export const useTableBlockProps = () => {
     onClickRow(record, setSelectedRow, selectedRow) {
       const { targets, uid: filterSourceUid } = findFilterTargets(fieldSchema);
       const dataBlocks = getDataBlocks();
+      const sourceDefaultFilter = getFilterSourceDefaultFilter(dataBlocks, filterSourceUid);
 
       // 如果是之前创建的卡片是没有 x-filter-targets 属性的，所以这里需要判断一下避免报错
       if (!targets || !targets.some((target) => dataBlocks.some((dataBlock) => dataBlock.uid === target.uid))) {
@@ -99,16 +100,11 @@ export const useTableBlockProps = () => {
 
       const value = [record[ctx.rowKey]];
       let prevMergedFilter = {};
-      let prevCollection;
       dataBlocks.forEach((block) => {
         const target = targets.find((target) => {
           return target.uid === block.uid;
         });
         if (!target) return;
-        if (!prevCollection || !isSameCollection(prevCollection, block.collection)) {
-          prevMergedFilter = {};
-        }
-        prevCollection = block.collection;
 
         const param = block.service.params?.[0] || {};
         // 保留原有的 filter
@@ -138,7 +134,8 @@ export const useTableBlockProps = () => {
         const mergeList = [
           ...Object.values(storedFilter).map((filter) => removeNullCondition(filter)),
           flat.unflatten(items),
-          mergeIncomingFiltersFromSourceBlocks(block.sourceFilter ?? block.defaultFilter, block.uid, dataBlocks),
+          sourceDefaultFilter,
+          block.defaultFilter,
           prevMergedFilter,
         ];
 

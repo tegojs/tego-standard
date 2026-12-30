@@ -2,7 +2,6 @@ import { fn, literal, Op, parseCollectionName, Transactionable, where } from '@t
 
 import parser from 'cron-parser';
 
-import { markDateFieldScheduleWorkflowExecution } from '../../execution-provenance';
 import { getDescendantTenantIds } from '../../helpers/tenant-context';
 import type Plugin from '../../Plugin';
 import type { WorkflowModel } from '../../types';
@@ -163,26 +162,6 @@ function bindTenantContext(record, context) {
 
 function getBoundTenantContext(record) {
   return record.__workflowTenantContext;
-}
-
-function snapshotScheduleContext(context) {
-  const state = context?.state;
-  if (!state || typeof state !== 'object') {
-    return context;
-  }
-
-  return {
-    ...context,
-    state: {
-      ...state,
-      currentTenant: state.currentTenant
-        ? { ...(state.currentTenant.toJSON?.() ?? state.currentTenant) }
-        : state.currentTenant,
-      currentTenantDescendantIds: [...(state.currentTenantDescendantIds || [])],
-      currentLegacyDataTenantIds: [...(state.currentLegacyDataTenantIds || [])],
-      currentUser: state.currentUser ? { ...(state.currentUser.toJSON?.() ?? state.currentUser) } : state.currentUser,
-    },
-  };
 }
 
 export default class ScheduleTrigger {
@@ -669,7 +648,7 @@ export default class ScheduleTrigger {
         date: new Date(nextTime),
         state: context?.state,
       },
-      markDateFieldScheduleWorkflowExecution({ context, transaction }),
+      { context, transaction },
     );
 
     if (!enabled.config.repeat || (enabled.config.limit && enabled.allExecuted >= enabled.config.limit - 1)) {
@@ -697,9 +676,7 @@ export default class ScheduleTrigger {
     const listener = async (data, { transaction, context }) => {
       const eventTime = new Date();
       const savedAt = data.get?.('updatedAt') ?? data.updatedAt ?? eventTime;
-      const tenantContext = context
-        ? snapshotScheduleContext(context)
-        : await buildEnabledTenantContext(this.workflow.app.db, collection, data);
+      const tenantContext = context || (await buildEnabledTenantContext(this.workflow.app.db, collection, data));
       if (
         !isCurrent() ||
         this.workflow.app.dataSourceManager.dataSources.get(dataSourceName) !== dataSource ||

@@ -4,7 +4,6 @@ import { buildExecutionTenantFilter } from '../helpers/tenant-context';
 import Plugin from '../Plugin';
 import { WorkflowModel } from '../types';
 import { triggerWorkflowAndGetExecution } from '../utils';
-import { assertSqlNodeTreePermission } from './nodes';
 import {
   getCategoriesForWorkflow,
   getEventSourceNameForWorkflow,
@@ -14,12 +13,6 @@ import {
   setEventSourceName,
   setLatestExecutedTime,
 } from './workflows.helpers';
-
-/** Nested node creation is SQL authoring, just like workflows.nodes:create. */
-export async function create(ctx: Context, next: Next) {
-  assertSqlNodeTreePermission(ctx, ctx.action.params.values?.nodes);
-  return actions.create(ctx, next);
-}
 
 /**
  * 扩展的 list action，在返回工作流列表时附加额外字段
@@ -176,8 +169,6 @@ export async function load(ctx: Context, next: Next) {
   const plugin = ctx.tego.pm.get(Plugin);
   const repository = utils.getRepositoryFromParams(ctx);
   const { values = {} } = ctx.action.params;
-
-  assertSqlNodeTreePermission(ctx, values.workflow?.nodes);
 
   ctx.body = await ctx.db.sequelize.transaction(async (transaction) => {
     const origin = values.workflow;

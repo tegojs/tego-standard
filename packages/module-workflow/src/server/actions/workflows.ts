@@ -319,6 +319,7 @@ export async function revision(ctx: Context, next: Next) {
           sync: origin.sync,
           initAt: origin.initAt,
           ...values,
+          sort: origin.sort,
         }
       : values;
 

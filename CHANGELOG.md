@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 🐛 Fixed
+
+- keep the sort field unchanged when creating a new workflow revision ([#433](https://github.com/tegojs/tego-standard/pull/433)) [5e6c851](https://github.com/tegojs/tego-standard/commit/5e6c85136a6504bbf00d78196dac7eb044a05fb6) (@dududuna)
+- **client**: scope linked filters to their target collection [04f09de](https://github.com/tegojs/tego-standard/commit/04f09de86165233e065fe92489492dd6c707a647) (@TomyJan)
+- **standard**: align workflows and web assets with Tego 1.6.34 [8500e39](https://github.com/tegojs/tego-standard/commit/8500e393bc8aec75dc8e269c76ed9e147afe7e70) (@TomyJan)
+
 
 
 ## [1.6.72] - 2026-12-29
